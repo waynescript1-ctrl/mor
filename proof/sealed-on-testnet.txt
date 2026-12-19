@@ -1,0 +1,6 @@
+mor - sample document sealed on Zcash testnet.
+
+This file was sealed with `python -m mor seal` from a zecd testnet wallet: the memo of a shielded
+self-send holds `MOR1|<sha256 of this file>`. Change one byte and `python -m mor verify` reports
+NOT FOUND. The seal proves this exact text existed no later than the block that mined it. It does
+not prove that the text is true, who wrote it, or who owns it.
