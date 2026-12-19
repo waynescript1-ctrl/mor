@@ -1,0 +1,20 @@
+[project]
+name = "mor"
+version = "0.1.0"
+description = "Seal file commitments in Zcash shielded memos and verify them with a viewing key"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+mor = "mor.cli:main"
+
+[tool.setuptools]
+packages = ["mor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
