@@ -1,6 +1,7 @@
 """Batch proofs handed out one per document: each verifies alone and says nothing about the others."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -95,6 +96,26 @@ def test_a_proof_reveals_nothing_about_the_other_files(batch):
             assert hashing.commit_bytes(DOCS[other["name"]]) not in text  # not the plain hash of the content
         # and every element of the path is a Merkle node hash, not some file's data
         assert all(len(h) == 64 for h in proof["path"])
+
+
+EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "ashyq-qor-q4"
+
+
+def test_ashyq_qor_example_sealed_on_testnet(tmp_path):
+    """examples/ashyq-qor-q4: five public fund documents, one testnet seal, one proof each."""
+    seals = json.loads((EXAMPLE / "seals.testnet.json").read_text())
+    batch_seal = next(s for s in seals["seals"] if s["kind"] == "batch")
+    docs = sorted((EXAMPLE / "documents").iterdir())
+    assert len(docs) == batch_seal["leaves"] == 5
+    for doc in docs:
+        proof_path = EXAMPLE / "proofs" / (doc.name + ".mor-proof.json")
+        proof = json.loads(proof_path.read_text())
+        assert proof["root"] == batch_seal["digest"] and proof["sealed"]["height"] == batch_seal["height"]
+        assert proof["sealed"]["txid"] == batch_seal["txid"]
+        assert main(["verify", str(doc), "--proof", str(proof_path)]) == 0
+        changed = tmp_path / doc.name
+        changed.write_bytes(doc.read_bytes() + b" ")
+        assert main(["verify", str(changed), "--proof", str(proof_path)]) == 1
 
 
 def test_web_checker_accepts_file_and_proof_without_a_seal_list(batch, tmp_path):

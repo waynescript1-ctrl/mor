@@ -1,0 +1,45 @@
+$ python -m mor verify documents/live-run-2.audit.json --proof proofs/live-run-2.audit.json.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --chain zecd
+SEALED  commitment 0f8054421a9ce34a6b448a713244a10d17939680ea3ba6ebf698e42d4ac6c464
+        in batch root a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84 (leaf 1 of 5)
+        existed no later than block 4762217 (2026-12-19T11:24:25+00:00 UTC), tx 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080
+        5 confirmation(s); file is byte-for-byte unchanged since then
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ python -m mor verify documents/paid-report-live.books.txt --proof proofs/paid-report-live.books.txt.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --chain zecd
+SEALED  commitment 14a8dfc78906f159dfb208a5b839c4e35b55e2acde425a459091f8a0f4e76fc8
+        in batch root a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84 (leaf 2 of 5)
+        existed no later than block 4762217 (2026-12-19T11:24:25+00:00 UTC), tx 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080
+        5 confirmation(s); file is byte-for-byte unchanged since then
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ python -m mor verify documents/paid-report-live.reports.txt --proof proofs/paid-report-live.reports.txt.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --chain zecd
+SEALED  commitment ea43c68719c105c483012b1bb815ed38f077ab5721a2f2c1f54bab37986321c2
+        in batch root a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84 (leaf 3 of 5)
+        existed no later than block 4762217 (2026-12-19T11:24:25+00:00 UTC), tx 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080
+        5 confirmation(s); file is byte-for-byte unchanged since then
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ python -m mor verify documents/quarterly-0-4761185.csv --proof proofs/quarterly-0-4761185.csv.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --chain zecd
+SEALED  commitment 195284a526e0492bd36c2ede36a32584c898acd3e478157a5e90277755e9f623
+        in batch root a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84 (leaf 4 of 5)
+        existed no later than block 4762217 (2026-12-19T11:24:25+00:00 UTC), tx 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080
+        5 confirmation(s); file is byte-for-byte unchanged since then
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ python -m mor verify documents/quarterly-0-4761185.md --proof proofs/quarterly-0-4761185.md.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --chain zecd
+SEALED  commitment 33c31e7452c7099d2c1d55a0e3cdd04d15d20806395de41b96f807f5c666d6fa
+        in batch root a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84 (leaf 5 of 5)
+        existed no later than block 4762217 (2026-12-19T11:24:25+00:00 UTC), tx 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080
+        5 confirmation(s); file is byte-for-byte unchanged since then
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ # the same report with the closing balance changed from 0.02000000 to 0.02100000
+$ python -m mor verify quarterly-tampered.md --proof proofs/quarterly-0-4761185.md.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --chain zecd
+NOT FOUND  commitment e38021b72dbfee710e1c8ca3dbbce029ed26279d6d911643142fda7dac70fe4f
+        the batch proof does not match this file (changed, or wrong salt)
+exit 1

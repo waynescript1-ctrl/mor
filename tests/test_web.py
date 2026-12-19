@@ -72,3 +72,15 @@ def test_live_testnet_seal_list(tmp_path):
         {"file": str(ROOT / "proof" / "sealed-on-testnet.txt"), "seals": str(ROOT / "proof" / "seals.testnet.json")}]}
     out = run_node(job, tmp_path)
     assert out["checks"] == [{"found": True, "height": 4762100, "superseded": 0}]
+
+
+def test_live_testnet_batch_of_fund_documents(tmp_path):
+    """examples/ashyq-qor-q4: each document with its own proof, against the exported seal list and alone."""
+    ex = ROOT / "examples" / "ashyq-qor-q4"
+    docs = sorted((ex / "documents").iterdir())
+    pairs = [{"file": str(d), "proof": str(ex / "proofs" / (d.name + ".mor-proof.json"))} for d in docs]
+    job = {"commits": [], "paths": [], "memos": [], "proofOnly": pairs,
+           "checks": [{**p, "seals": str(ex / "seals.testnet.json")} for p in pairs]}
+    out = run_node(job, tmp_path)
+    assert out["checks"] == [{"found": True, "height": 4762217, "superseded": 0}] * len(docs)
+    assert out["proofOnly"] == [{"inBatch": True, "height": 4762217}] * len(docs)
