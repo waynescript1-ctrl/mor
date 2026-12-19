@@ -1,0 +1,74 @@
+"""The browser checker (web/mor.js) must give the same answers as the Python code. Needs Node 18+."""
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from mor import hashing, memo
+from mor.cli import main
+
+ROOT = Path(__file__).resolve().parent.parent
+pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
+
+MEMOS = [memo.seal_memo("aa" * 32), memo.seal_memo("aa" * 32, True), memo.batch_memo("bb" * 32, 9),
+         memo.supersede_memo("aa" * 32, "cc" * 32), "MOR1|" + "AA" * 32, "hello", "MOR1|" + "aa" * 32 + "|B0",
+         "MOR1|SUPERSEDE|" + "aa" * 32 + "|" + "aa" * 32, ""]
+
+
+def run_node(job, tmp_path):
+    f = tmp_path / "job.json"
+    f.write_text(json.dumps(job))
+    r = subprocess.run(["node", str(ROOT / "tests" / "web_check.js"), str(f)], capture_output=True, text=True,
+                       timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_same_answers_as_python(tmp_path):
+    demo = tmp_path / "demo"
+    assert main(["demo", "--out", str(demo)]) == 0
+    seals = str(demo / "seals.json")
+    contract_salt = json.loads((demo / "contract_rent.txt.mor.json").read_text())["salt"]
+    files = [demo / "contract_rent.txt", demo / "thesis_draft_v1.txt", demo / "lab_notebook" / "page_02.txt"]
+    cs = [hashing.merkle_root([hashing.commit_bytes(bytes([i]))]) for i in range(11)]
+    paths = [{"commitment": cs[i], "index": i, "size": 11, "path": hashing.merkle_path(cs, i)} for i in range(11)]
+    job = {
+        "commits": [{"file": str(f), "salt": s} for f in files for s in (None, contract_salt)],
+        "paths": paths,
+        "memos": MEMOS,
+        "checks": [
+            {"file": str(demo / "contract_rent.txt"), "seals": seals, "salt": contract_salt},
+            {"file": str(demo / "contract_rent.txt"), "seals": seals},
+            {"file": str(demo / "thesis_draft_v1.txt"), "seals": seals},  # edited after sealing
+            {"file": str(demo / "lab_notebook" / "page_04.txt"), "seals": seals,
+             "proof": str(demo / "lab_notebook" / "page_04.txt.mor-proof.json")},
+            {"file": str(demo / "receipt_0001.txt"), "seals": seals},
+        ],
+    }
+    out = run_node(job, tmp_path)
+    assert out["commits"] == [hashing.commit_file(f, s) for f in files for s in (None, contract_salt)]
+    assert out["roots"] == [hashing.merkle_root(cs)] * 11
+    assert out["kinds"] == [memo.parse(m).kind for m in MEMOS]
+    assert [c["found"] for c in out["checks"]] == [True, False, False, True, True]
+
+
+def test_page_is_offline_and_trilingual():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert "connect-src 'none'" in html
+    assert not re.search(r"<script[^>]+src=\"https?:", html)
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    keys = [set(re.findall(r"^\s{6}(\w+):", block, re.M)) for block in re.split(r"\n    (?:en|ru|kk): \{", app)[1:]]
+    assert len(keys) == 3 and keys[0] == keys[1] == keys[2]
+    assert "fetch(" not in app and "XMLHttpRequest" not in app
+
+
+def test_live_testnet_seal_list(tmp_path):
+    """proof/seals.testnet.json was exported from a watch-only zecd wallet built from proof/sealer.ufvk.txt."""
+    job = {"commits": [], "paths": [], "memos": [], "checks": [
+        {"file": str(ROOT / "proof" / "sealed-on-testnet.txt"), "seals": str(ROOT / "proof" / "seals.testnet.json")}]}
+    out = run_node(job, tmp_path)
+    assert out["checks"] == [{"found": True, "height": 4762100, "superseded": 0}]
