@@ -150,3 +150,15 @@ entity; where the key was published is the trust anchor.
 
 What a positive answer does not say: that the content is true, who wrote it, who owns it, or that the file
 did not exist earlier. See [SECURITY.md](SECURITY.md).
+
+## 9. Optional explorer check (no viewing key)
+
+`chainCheck` in `web/mor.js` and `mor/explorer.py` (`python -m mor check-explorer`) take a seal's `txid` and
+stated `height` (from a seal list or a proof's `sealed`) and ask the public CipherScan testnet API
+(`https://api.testnet.cipherscan.app`): `GET /api/tx/<txid>` and `GET /api/block/<height>`. Steps, each pass or
+fail, stopping at the first failure: `tx` (known; HTTP 404 fails), `mined` (`blockHeight` set, not `pending`, not
+off the canonical chain), `height` (equals the stated height), `block` (its `hash` equals the transaction's
+`blockHash` and, when the block lists all its transactions, the txid is among them). An unreachable explorer is
+an `error`, never a verdict. A txid that is not 64 lower-case hex, or a network other than testnet, sends no
+request. This confirms the transaction and its block, not the memo: a memo is encrypted and only the viewing key
+(section 8) shows which commitment it carries.
