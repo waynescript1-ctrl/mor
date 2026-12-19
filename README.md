@@ -203,7 +203,7 @@ Also in Mör beyond the page: versions of a record (`seal --replaces TXID`, `tes
   python -m mor demo
   ```
   GitHub Actions (`.github/workflows/ci.yml`) runs both on Python 3.10, 3.12 and 3.13 with Node 20.
-- **Expected results:** `pytest` ends with `216 passed` and no failures (`tests/test_readme.py` checks this number against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
+- **Expected results:** `pytest` ends with `216 passed` and no failures (`215 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; `tests/test_readme.py` checks the number against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
 
 ### Proof (live testnet)
 The first of the wallet's eight live seals (all eight in [PROOF.md](PROOF.md#every-seal-of-the-wallet)), made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:
