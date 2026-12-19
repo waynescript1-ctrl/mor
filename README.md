@@ -6,6 +6,27 @@
 > Mör proves that an exact document existed at a block, without publishing the document. It is one of four
 > tools built on the same idea: [docs/ACCOUNTABLE_PRIVACY.md](docs/ACCOUNTABLE_PRIVACY.md).
 
+![Path of one donation: payment link checked (zip321-kit), paid from a wallet in tenge terms (Unstoppable KZ), recipient name verified (Zingo × ZNS), fund books, votes, audit and paid AI report (Ashyq Qor), documents sealed with a proof (Mör)](docs/path-of-money.svg)
+
+## Demo
+
+- **Link to your video presentation:** will be added with the submission.
+- **Link to your application:** the web verifier is a static page, `web/index.html`; there is no hosted copy. To open it locally, double-click the file (or open it in any browser): it hashes a file inside the browser and checks it against a seal list, with no network connection.
+
+**Try it in 60 seconds** (Python 3, no dependencies):
+
+```
+python -m mor demo
+```
+
+The demo ends with `DEMO OK: every step behaved as expected`. Then open `web/index.html`, load `demo-out/seals.json`, and drop any file from `demo-out/`. To check a real sealed Ashyq Qor document with its proof:
+
+```
+python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md \
+    --proof examples/ashyq-qor-q4/proofs/quarterly-0-4761185.md.mor-proof.json
+```
+
+
 ## 1. Team
 - Name: Begzat
 - Role: author: product, use cases, testnet wallets and the live run (code written with AI assistance, see section 8)
