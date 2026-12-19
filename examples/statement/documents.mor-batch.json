@@ -1,0 +1,59 @@
+{
+  "format": "mor-batch/1",
+  "dir": "documents",
+  "size": 9,
+  "root": "eac303703bebbb13438cd461ca60d24cc0179660184dfdcd3702909e3165ddb0",
+  "salted": true,
+  "memo": "MOR1|eac303703bebbb13438cd461ca60d24cc0179660184dfdcd3702909e3165ddb0|B9",
+  "replaces": null,
+  "files": [
+    {
+      "name": "sealer-statement-row-001.csv",
+      "commitment": "7571f601c0b13e65b7a099936f7a5798cb31153caf60939e1bef89cee2650102",
+      "salt": "0274a3803a0b3acd8aab2a05798fc2c58c319a1c6bb617e3b78b69c7b06478dd"
+    },
+    {
+      "name": "sealer-statement-row-002.csv",
+      "commitment": "4782d0818bd773dbf0873119e0a4068f8ef5763c6aa8ff7de3345134841c0c17",
+      "salt": "9a57e2499d6c6a3fd03c28f453fbeca4de021ec54736bb54b1a29b30f6bf6681"
+    },
+    {
+      "name": "sealer-statement-row-003.csv",
+      "commitment": "0eba6f3483cd93b9bb2feec4cf39d73877c25b8d778f2ee67774190b8bd0eaaa",
+      "salt": "0463861a0a7b3919d5366e74582ee18987d0c8679760394d47ee0c127d34a87c"
+    },
+    {
+      "name": "sealer-statement-row-004.csv",
+      "commitment": "58b2a4d5fcba023fee78a020a5be43044786c7f9c6ebac241a837b0dc99cf8a0",
+      "salt": "86d52d288470604f66560e204484f98d826ed438d66281e74c38bd32b4ed6955"
+    },
+    {
+      "name": "sealer-statement-row-005.csv",
+      "commitment": "1900299f33aab26e55352b198dda749a09e763bee373ade6a791be11aaf214a7",
+      "salt": "0a1e9e2a472610200e2491785b5e688c09327eafcb9c681555c61efdbda00237"
+    },
+    {
+      "name": "sealer-statement-row-006.csv",
+      "commitment": "66ee934fa2c3d8666213f0357f6f904f8bf2adbb3ae7c88bbcd00716d511cf19",
+      "salt": "00a9ed66cfc3abacaace9809b484edd6afc2c8e5ebf1b85482b4b6c79a7a23e6"
+    },
+    {
+      "name": "sealer-statement-row-007.csv",
+      "commitment": "1ac7155028380c65e344350778d24b408b950529d1830f9dc79fd53dde34ab0a",
+      "salt": "6b931945438a3b7563f29c08ab758036695c968263621f51053f18efe4dae2e6"
+    },
+    {
+      "name": "sealer-statement-row-008.csv",
+      "commitment": "07202009e56070e1ebc9742a2a2b992c9531603e92c01db4a66ed03eb36d16d3",
+      "salt": "cb63842281993b27aec2516e526612aaac7cb19db0e3d7f87d9ed50ea74e2242"
+    },
+    {
+      "name": "sealer-statement-row-009.csv",
+      "commitment": "405d3a88860843447e75d1820864d9365bf613ee7ad4368b717c045b17a96d68",
+      "salt": "440f3b8bd4ff8d0fa22266342c3dffee338b4a3b1cd82a29d1cada80e4d84a50"
+    }
+  ],
+  "txid": "dbec1b5f04443ec97402605a9b2f5e967a3ff1f8d393351ec2ee52c7a8cde41f",
+  "chain": "zecd",
+  "created_at": "2026-12-19T21:29:34+00:00"
+}

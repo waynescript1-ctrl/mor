@@ -21,14 +21,17 @@ LIVE_SEALS = {
     "85baacf9": (4762782, "batch", 7, "ashyq-qor-2026-q4"),
     "664ba365": (4763093, "batch", 4, "ashyq-qor-path-live"),
     "f3fc8270": (4763167, "batch", 1, "ashyq-qor-run3-dispute"),
+    "66a988ce": (4763700, "batch", 5, "certificates"),          # five demo diplomas
+    "2d0509e8": (4763705, "salted", None, None),                  # examples/sealed-submission/entry.md
+    "dbec1b5f": (4763711, "batch", 9, "statement"),             # the wallet's own statement, one row per leaf
 }
 
 
 def test_offline_all_documents_ok_and_control_rejected(capsys):
     assert main(["check-testnet", "--offline"]) == 0
     out = capsys.readouterr().out
-    # 5 + 7 + 4 + 1 documents, and one changed-copy control per folder
-    assert out.count("  OK  ") == 17 + 4 and out.count("CONTROL changed copy") == 4
+    # 5 + 7 + 4 + 1 + 5 + 9 documents, and one changed-copy control per folder
+    assert out.count("  OK  ") == 31 + 6 and out.count("CONTROL changed copy") == 6
     assert "FAIL" not in out.replace("OFFLINE FAIL", "X") and "OFFLINE OK" in out
 
 

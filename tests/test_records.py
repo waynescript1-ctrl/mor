@@ -152,3 +152,74 @@ def test_disclosed_batch_root_needs_the_matching_size():
     assert records.check_disclosed("cd" * 32, d, {"root": root, "size": 5})[0]
     assert not records.check_disclosed("cd" * 32, d, {"root": root, "size": 4})[0]
     assert not records.check_disclosed(root, d)[0]  # a batch memo is not a single-file seal
+
+
+# --- the live examples of 2026-12-19 (testnet, published sealer wallet) -------------------------
+
+import base64
+
+from mor.testnet import _seal_memos
+from mor.verify import check_proof, find
+
+EX = ROOT / "examples"
+SEALS = _seal_memos(ROOT / "proof" / "seals.testnet.json")
+
+
+def _proof(folder, name):
+    return json.loads((EX / folder / "proofs" / (name + ".mor-proof.json")).read_text(encoding="utf-8"))
+
+
+def test_each_diploma_verifies_alone_and_shows_no_other_graduate(capsys):
+    names = ["Aru Demo", "Dana Example", "Erlan Sample", "Madi Placeholder", "Zhanna Testcase"]
+    for i, name in enumerate(names, 1):
+        doc = EX / "certificates" / "documents" / f"diploma-{i:02d}.md"
+        proof = _proof("certificates", doc.name)
+        root = check_proof(proof, hashing.commit_file(doc, proof["salt"]))
+        r = find(hashing.commit_file(doc, proof["salt"]), SEALS, batch_root=root, batch_size=5)
+        assert r.first.txid.startswith("66a988ce") and r.first.height == 4763700
+        text = json.dumps(proof)
+        assert not any(other in text for other in names if other != name)
+        assert not any(f"diploma-{j:02d}" in text for j in range(1, 6) if j != i)
+    changed = (EX / "certificates" / "documents" / "diploma-02.md").read_bytes().replace(b"3.88", b"3.98")
+    proof = _proof("certificates", "diploma-02.md")
+    assert check_proof(proof, hashing.commit_bytes(changed, proof["salt"])) is None
+
+
+def test_the_sealed_submission_was_on_time():
+    receipt = json.loads((EX / "sealed-submission" / "entry.md.mor.json").read_text(encoding="utf-8"))
+    c = hashing.commit_file(EX / "sealed-submission" / "entry.md", receipt["salt"])
+    r = find(c, SEALS)
+    assert r.first.txid == receipt["txid"] and r.first.txid.startswith("2d0509e8") and r.first.height == 4763705
+    assert records.deadline_verdict(r.first.height, r.first.time, by_time="2026-12-20T23:59:00+05:00").on_time
+    assert not find(hashing.commit_file(EX / "sealed-submission" / "entry.md"), SEALS).found  # unsalted: nothing
+
+
+def test_statement_rows_match_the_statement_and_the_payment_receipt():
+    st = (EX / "statement" / "sealer-statement.csv").read_bytes().splitlines(keepends=True)
+    rows = sorted((EX / "statement" / "documents").iterdir())
+    assert [p.read_bytes() for p in rows] == [st[0] + ln for ln in st[1:]]
+    for p in rows:
+        proof = _proof("statement", p.name)
+        root = check_proof(proof, hashing.commit_file(p, proof["salt"]))
+        r = find(hashing.commit_file(p, proof["salt"]), SEALS, batch_root=root, batch_size=9)
+        assert r.first.txid.startswith("dbec1b5f") and r.first.height == 4763711
+    # row 4, the expense, is the payment zreceipt disclosed: same txid and the same 0.001 TAZ
+    row4 = (EX / "statement" / "documents" / "sealer-statement-row-004.csv").read_text(encoding="utf-8").splitlines()[1].split(",")
+    paid = records.load_disclosed(ROOT / "docs" / "receipts" / "9f76e7ed.verified.json")
+    assert row4[2] == paid["txid"] and row4[3] == "sent" and row4[6] == "0.00100000" and paid["value_zat"] == 100_000
+
+
+def test_every_zreceipt_shows_the_memo_the_seal_list_holds():
+    by_txid = {m.txid: m for m in SEALS}
+    found = 0
+    for f in sorted((ROOT / "docs" / "receipts").glob("*.verified.json")):
+        d = records.load_disclosed(f)
+        code = (f.parent / f.name.replace(".verified.json", ".zrcpt.txt")).read_text(encoding="ascii").strip()
+        assert code.startswith("zrcpt1")
+        body = json.loads(base64.urlsafe_b64decode(code[6:] + "=" * (-len(code[6:]) % 4)))
+        assert body["txid"] == d["txid"] and body["net"] == "test" and body["index"] == d["index"]
+        assert set(body) == {"v", "net", "txid", "pool", "index", "ock"}  # one output key, nothing else
+        if d["txid"] in by_txid:
+            assert by_txid[d["txid"]].memo == d["memo"]
+            found += 1
+    assert found == 5  # five seals disclosed; the sixth receipt is the payment 9f76e7ed

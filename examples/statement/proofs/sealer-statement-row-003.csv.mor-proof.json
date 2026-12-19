@@ -1,0 +1,24 @@
+{
+  "format": "mor-proof/1",
+  "file": "sealer-statement-row-003.csv",
+  "commitment": "0eba6f3483cd93b9bb2feec4cf39d73877c25b8d778f2ee67774190b8bd0eaaa",
+  "salt": "0463861a0a7b3919d5366e74582ee18987d0c8679760394d47ee0c127d34a87c",
+  "index": 2,
+  "size": 9,
+  "path": [
+    "dfdac802b389c3668a5cb2b0ae3518e90252265b56fcfb6a6d258801b8728333",
+    "83e298e6c14780f81d67749c676074176671da7894fd7092d0e45ce9cf1ffbf5",
+    "ce7a524b5c33ae67d4a176115d5f6aa73eb062c528697345bed1c472808a359a",
+    "de8f49199e5276d83b495d45f6f1adc051c0d9cb576d5b9247fd96d401e9c1e6"
+  ],
+  "root": "eac303703bebbb13438cd461ca60d24cc0179660184dfdcd3702909e3165ddb0",
+  "memo": "MOR1|eac303703bebbb13438cd461ca60d24cc0179660184dfdcd3702909e3165ddb0|B9",
+  "txid": "dbec1b5f04443ec97402605a9b2f5e967a3ff1f8d393351ec2ee52c7a8cde41f",
+  "sealed": {
+    "txid": "dbec1b5f04443ec97402605a9b2f5e967a3ff1f8d393351ec2ee52c7a8cde41f",
+    "height": 4763711,
+    "time": "2026-12-19T21:30:38+00:00",
+    "network": "test",
+    "block_hash": "00000ee3fb35297239d3fec64a89ae2dd8597c684a3ba7d47445dce30bfb0f45"
+  }
+}

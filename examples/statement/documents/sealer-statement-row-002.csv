@@ -1,0 +1,2 @@
+block_height,time_utc,txid,kind,net_zec,fee_zec,to_others_zec,memo
+4762100,2026-12-19T10:34:10Z,dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4,seal,-0.00010000,0.00010000,0.00000000,MOR1|1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d

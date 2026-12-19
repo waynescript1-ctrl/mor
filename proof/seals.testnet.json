@@ -1,19 +1,104 @@
 {
   "format": "mor-seals/1",
   "network": "test",
-  "exported_at": "2026-12-19T10:34:46+00:00",
+  "exported_at": "2026-12-19T21:34:55+00:00",
   "viewing_key_sha256": "cd34007cf666d89c",
   "seals": [
     {
       "txid": "dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4",
       "height": 4762100,
       "time": "2026-12-19T10:34:10+00:00",
-      "confirmations": 1,
+      "confirmations": 1621,
       "kind": "file",
       "digest": "1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d",
       "old": null,
       "leaves": null,
+      "prev": null,
       "memo": "MOR1|1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d"
+    },
+    {
+      "txid": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+      "height": 4762217,
+      "time": "2026-12-19T11:24:25+00:00",
+      "confirmations": 1504,
+      "kind": "batch",
+      "digest": "a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84",
+      "old": null,
+      "leaves": 5,
+      "prev": null,
+      "memo": "MOR1|a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84|B5"
+    },
+    {
+      "txid": "85baacf915970db92a149750a0feb67757f2c200747417d6b3a4a8f0b369f89d",
+      "height": 4762782,
+      "time": "2026-12-19T15:10:11+00:00",
+      "confirmations": 939,
+      "kind": "batch",
+      "digest": "48a672f3bfc8798e1b4ac874f34ef88670e4b81575c814324d3c9fe66a9ac662",
+      "old": null,
+      "leaves": 7,
+      "prev": null,
+      "memo": "MOR1|48a672f3bfc8798e1b4ac874f34ef88670e4b81575c814324d3c9fe66a9ac662|B7"
+    },
+    {
+      "txid": "664ba365f4461601a49533c48dd9bf7a53108103ee2dc1b126cd7dd050a64bc7",
+      "height": 4763093,
+      "time": "2026-12-19T17:22:04+00:00",
+      "confirmations": 628,
+      "kind": "batch",
+      "digest": "0ce9dd237bffebce5318714b8d5a2e3b85689635b3b569c585d1c902931f2573",
+      "old": null,
+      "leaves": 4,
+      "prev": null,
+      "memo": "MOR1|0ce9dd237bffebce5318714b8d5a2e3b85689635b3b569c585d1c902931f2573|B4"
+    },
+    {
+      "txid": "f3fc827004a33d5175bfec89c2ddd4ee3fa3a3d42207398482c50f2932f26eb3",
+      "height": 4763167,
+      "time": "2026-12-19T17:53:48+00:00",
+      "confirmations": 554,
+      "kind": "batch",
+      "digest": "3f4971a093a55d59734a9a7b08ca274bb6e8830c4184fa3149ea37251798b6fa",
+      "old": null,
+      "leaves": 1,
+      "prev": null,
+      "memo": "MOR1|3f4971a093a55d59734a9a7b08ca274bb6e8830c4184fa3149ea37251798b6fa|B1"
+    },
+    {
+      "txid": "66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a",
+      "height": 4763700,
+      "time": "2026-12-19T21:23:59+00:00",
+      "confirmations": 21,
+      "kind": "batch",
+      "digest": "9dc58505ceab98d3622c1e2d151cf289eb86adbe2b7544f36db17ea556ca9143",
+      "old": null,
+      "leaves": 5,
+      "prev": null,
+      "memo": "MOR1|9dc58505ceab98d3622c1e2d151cf289eb86adbe2b7544f36db17ea556ca9143|B5"
+    },
+    {
+      "txid": "2d0509e8bbf9470ed7c0f009786f5aa4895f6f23a6b98e0d2d8e00bfef89eae0",
+      "height": 4763705,
+      "time": "2026-12-19T21:27:39+00:00",
+      "confirmations": 16,
+      "kind": "salted",
+      "digest": "1d14472a950624dc0a1b2439ca08bdc41ecd03b23c0295e76cd04e6e3447c5ae",
+      "old": null,
+      "leaves": null,
+      "prev": null,
+      "memo": "MOR1|1d14472a950624dc0a1b2439ca08bdc41ecd03b23c0295e76cd04e6e3447c5ae|S"
+    },
+    {
+      "txid": "dbec1b5f04443ec97402605a9b2f5e967a3ff1f8d393351ec2ee52c7a8cde41f",
+      "height": 4763711,
+      "time": "2026-12-19T21:30:38+00:00",
+      "confirmations": 10,
+      "kind": "batch",
+      "digest": "eac303703bebbb13438cd461ca60d24cc0179660184dfdcd3702909e3165ddb0",
+      "old": null,
+      "leaves": 9,
+      "prev": null,
+      "memo": "MOR1|eac303703bebbb13438cd461ca60d24cc0179660184dfdcd3702909e3165ddb0|B9"
     }
   ]
 }

@@ -8,9 +8,12 @@ memo, and the hash in it, are readable only with the viewing key.
 
 ## Every seal of the wallet
 
-Five seals, all from this wallet (the seal list exported from it at 17:54:58 UTC, after the last one, is
+Eight seals, all from this wallet (the seal list exported from it after the last one is
+[`proof/seals.testnet.json`](proof/seals.testnet.json), also copied into `examples/certificates/` and
+`examples/statement/`; the list exported at 17:54:58 UTC after seal 5 is
 [`examples/ashyq-qor-run3-dispute/seals.testnet.json`](examples/ashyq-qor-run3-dispute/seals.testnet.json);
-every `seals.testnet.json` here carries the fingerprint `cd34007cf666d89c`):
+every `seals.testnet.json` here carries the fingerprint `cd34007cf666d89c`). Seals 6 to 8 were made on
+2026-12-19 after 21:00 UTC for the Category III ideas (certificates, sealed submissions, selective disclosure):
 
 | # | Transaction | Block (UTC) | Memo | What was sealed | Who used it | Files here |
 |---|---|---|---|---|---|---|
@@ -19,10 +22,20 @@ every `seals.testnet.json` here carries the fingerprint `cd34007cf666d89c`):
 | 3 | [`85baacf9…f89d`](https://testnet.zcashexplorer.app/transactions/85baacf915970db92a149750a0feb67757f2c200747417d6b3a4a8f0b369f89d) | 4762782 (15:10:11) | `MOR1\|48a672f3…c662\|B7` | batch of 7, Ashyq Qor period `2026-Q4`: quarterly report of the live round (md, csv), its audit export, public books of the paid reports, delivered report texts and their books, the ZCG replay report | Ashyq Qor's own `python -m tools seal`, which calls Mör ([SEALING.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/SEALING.md)) | [`examples/ashyq-qor-2026-q4/`](examples/ashyq-qor-2026-q4) |
 | 4 | [`664ba365…4bc7`](https://testnet.zcashexplorer.app/transactions/664ba365f4461601a49533c48dd9bf7a53108103ee2dc1b126cd7dd050a64bc7) | 4763093 (17:22:04) | `MOR1\|0ce9dd23…2573\|B4` | batch of 4, period `2026-Q4-path-live`: the fund's export holding the donation `37dad241…` (block 4763020, paid from Unstoppable KZ), the auditor's view, the quarterly report of blocks 4762253..4763084 (md, csv) | Ashyq Qor, `python -m tools seal`: step 5 of one live donation ([PATH_LIVE.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/PATH_LIVE.md)) | [`examples/ashyq-qor-path-live/`](examples/ashyq-qor-path-live) |
 | 5 | [`f3fc8270…6eb3`](https://testnet.zcashexplorer.app/transactions/f3fc827004a33d5175bfec89c2ddd4ee3fa3a3d42207398482c50f2932f26eb3) | 4763167 (17:53:48) | `MOR1\|3f4971a0…b6fa\|B1` | batch of 1: the committee's written reasoning on a donor's dispute of payout M1 (decision `uphold`) | Ashyq Qor live run 3: the committee's `RESOLVE` transaction `ac36c9bd…` (block 4763171) names this seal, and the fund's audit counts the next payout only with it ([LIVE_RUN_3.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/LIVE_RUN_3.md)) | [`examples/ashyq-qor-run3-dispute/`](examples/ashyq-qor-run3-dispute) |
+| 6 | [`66a988ce…ac5a`](https://testnet.zcashexplorer.app/transactions/66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a) | 4763700 (21:23:59) | `MOR1\|9dc58505…9143\|B5` | salted batch of 5 diplomas of a fictional institution (DEMO DATA): certificate verification | `mor batch --salt` from this repository | [`examples/certificates/`](examples/certificates) |
+| 7 | [`2d0509e8…eae0`](https://testnet.zcashexplorer.app/transactions/2d0509e8bbf9470ed7c0f009786f5aa4895f6f23a6b98e0d2d8e00bfef89eae0) | 4763705 (21:27:39) | `MOR1\|1d14472a…c5ae\|S` | one salted file, `entry.md`: a sealed submission, revealed with its receipt; ON TIME against 2026-12-20 23:59 UTC+5 | `mor seal --salt` | [`examples/sealed-submission/`](examples/sealed-submission) |
+| 8 | [`dbec1b5f…e41f`](https://testnet.zcashexplorer.app/transactions/dbec1b5f04443ec97402605a9b2f5e967a3ff1f8d393351ec2ee52c7a8cde41f) | 4763711 (21:30:38) | `MOR1\|eac30370…ddb0\|B9` | salted batch of 9: the wallet's own statement (`mor statement`), one row per leaf (`mor rows`), for selective disclosure to an auditor | `mor statement`, `mor rows`, `mor batch --salt` | [`examples/statement/`](examples/statement) |
 
-`python -m mor check-testnet --offline` checks every document of seals 2 to 5 against these lists (17
-documents, one changed-copy control per batch); `tests/test_check_testnet.py` pins the five transactions,
-blocks and batch sizes. The documents of seals 3 to 5 are byte-for-byte copies of the files in ashyq-qor
+`python -m mor check-testnet --offline` checks every document of the batch seals 2 to 6 and 8 against these
+lists (31 documents, one changed-copy control per batch); `tests/test_check_testnet.py` pins the eight
+transactions, blocks and batch sizes, `tests/test_records.py` the diplomas, the submission and the statement.
+Seals 1, 2 and 6 to 8, and the wallet's one payment, can also be shown **without the viewing key**: a
+[zreceipt](https://github.com/Cosmiq2025/zreceipt) receipt for one output of each, with the raw transaction
+and what `zreceipt verify` printed, is in [`docs/receipts/`](docs/receipts) ([how](docs/COMPARE.md#zreceipt)).
+All eight transactions were re-checked on the public explorer after seal 8:
+[`docs/runs/explorer-check-eight-seals.txt`](docs/runs/explorer-check-eight-seals.txt) (8 × MATCH).
+A separate watch-only wallet built from the published viewing key alone then found every document of the six
+batches, the diplomas and statement rows included: [`docs/runs/check-testnet-eight-seals.txt`](docs/runs/check-testnet-eight-seals.txt) (`ALL OK`). The documents of seals 3 to 5 are byte-for-byte copies of the files in ashyq-qor
 (`docs/seals/2026-Q4/`, `docs/seals/2026-Q4-path-live/`, `docs/runs/live-run-3.mor/`); the seal lists are
 the `seals.json` exported there, renamed.
 
@@ -61,7 +74,7 @@ root and the memo from them.
 is a 0.001 TAZ test payment the sealer wallet made to pay a ZIP 321 link built by our sister project
 zip321-kit. Its memo is not a `MOR1` memo and `mor` ignores it. The wallet's history also holds its 0.01 TAZ
 funding. A viewing key shows all of this: that is why the wallet is used for nothing else.
-Apart from the five seals, this payment and the funding, these files record no other transaction of the
+Apart from the eight seals, this payment and the funding, these files record no other transaction of the
 wallet.
 
 ## What the independent check found

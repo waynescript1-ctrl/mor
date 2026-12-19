@@ -1,0 +1,53 @@
+$ python -m mor check-explorer --seals proof/seals.testnet.json   # 2026-12-19 21:35 UTC, all eight seals
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx dacf40f5e30d0ce0... block 4762100 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4762100, the height the seal list or proof states
+  OK    block 00000d99a9ba... lists it
+  OK    1621 confirmations: final (needs 10)
+tx 975cd7e78cebe229... block 4762217 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4762217, the height the seal list or proof states
+  OK    block 00000d28838a... lists it
+  OK    1504 confirmations: final (needs 10)
+tx 85baacf915970db9... block 4762782 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4762782, the height the seal list or proof states
+  OK    block 00001b3dd4c2... lists it
+  OK    939 confirmations: final (needs 10)
+tx 664ba365f4461601... block 4763093 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4763093, the height the seal list or proof states
+  OK    block 0000056ece56... lists it
+  OK    628 confirmations: final (needs 10)
+tx f3fc827004a33d51... block 4763167 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4763167, the height the seal list or proof states
+  OK    block 0000254ae62b... lists it
+  OK    554 confirmations: final (needs 10)
+tx 66a988ce0031327c... block 4763700 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4763700, the height the seal list or proof states
+  OK    block 000020e443c5... lists it
+  OK    21 confirmations: final (needs 10)
+tx 2d0509e8bbf9470e... block 4763705 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4763705, the height the seal list or proof states
+  OK    block 00000128ccb3... lists it
+  OK    16 confirmations: final (needs 10)
+tx dbec1b5f04443ec9... block 4763711 (proof/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4763711, the height the seal list or proof states
+  OK    block 00000ee3fb35... lists it
+  OK    10 confirmations: final (needs 10)
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.

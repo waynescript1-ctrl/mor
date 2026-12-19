@@ -1,0 +1,23 @@
+{
+  "format": "mor-proof/1",
+  "file": "diploma-01.md",
+  "commitment": "2107c4eec17cdbb798c8dc3c7787c2e19224a1d6928c41f9e66e23f93518daf3",
+  "salt": "d15fb77cbae99ff278d4518c5d8d9d8ef245f384a93d63bd3009eea253420732",
+  "index": 0,
+  "size": 5,
+  "path": [
+    "71e2febf5ac10798040624459f622fd29c9eb68160bd6a95cc1ab61fa1752a1f",
+    "7da63c6b77106640fc642fb3a30878a4b3402f62838d1845ebdc68fc12aabd8f",
+    "6412f7fbf3a5772e074db82ac040be47eae4eda70f59afd106d9f5a50f24d1d8"
+  ],
+  "root": "9dc58505ceab98d3622c1e2d151cf289eb86adbe2b7544f36db17ea556ca9143",
+  "memo": "MOR1|9dc58505ceab98d3622c1e2d151cf289eb86adbe2b7544f36db17ea556ca9143|B5",
+  "txid": "66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a",
+  "sealed": {
+    "txid": "66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a",
+    "height": 4763700,
+    "time": "2026-12-19T21:23:59+00:00",
+    "network": "test",
+    "block_hash": "000020e443c54e3b54734b90d2986cfb544892bb9c98af215900952c2321973f"
+  }
+}

@@ -1,0 +1,108 @@
+$ python -m mor check-testnet   # 2026-12-19 21:35 UTC
+1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-2026-q4\seals.testnet.json)
+  OK    live-round.audit.json: leaf 2 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
+  OK    paid-report-books.public.json: leaf 3 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
+  OK    paid-report-live.books.txt: leaf 4 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
+  OK    paid-report-live.reports.txt: leaf 5 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
+  OK    quarterly-4762185-4762252.csv: leaf 6 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
+  OK    quarterly-4762185-4762252.md: leaf 7 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
+  OK    REPORT.md: leaf 1 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
+  OK    CONTROL changed copy of live-round.audit.json: rejected, as it must be
+1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-path-live\seals.testnet.json)
+  OK    path-live.audit.json: leaf 1 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
+  OK    path-live.audit.txt: leaf 2 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
+  OK    quarterly-4762253-4763084.csv: leaf 3 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
+  OK    quarterly-4762253-4763084.md: leaf 4 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
+  OK    CONTROL changed copy of path-live.audit.json: rejected, as it must be
+1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-q4\seals.testnet.json)
+  OK    live-run-2.audit.json: leaf 1 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
+  OK    paid-report-live.books.txt: leaf 2 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
+  OK    paid-report-live.reports.txt: leaf 3 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
+  OK    quarterly-0-4761185.csv: leaf 4 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
+  OK    quarterly-0-4761185.md: leaf 5 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
+  OK    CONTROL changed copy of quarterly-0-4761185.md: rejected, as it must be
+1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-run3-dispute\seals.testnet.json)
+  OK    P4-M1-dispute-reasoning.md: leaf 1 of 1, root 3f4971a093a5..., block 4763167, tx f3fc827004a3... (the published seal list)
+  OK    CONTROL changed copy of P4-M1-dispute-reasoning.md: rejected, as it must be
+1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\certificates\seals.testnet.json)
+  OK    diploma-01.md: leaf 1 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
+  OK    diploma-02.md: leaf 2 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
+  OK    diploma-03.md: leaf 3 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
+  OK    diploma-04.md: leaf 4 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
+  OK    diploma-05.md: leaf 5 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
+  OK    CONTROL changed copy of diploma-01.md: rejected, as it must be
+1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\statement\seals.testnet.json)
+  OK    sealer-statement-row-001.csv: leaf 1 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-002.csv: leaf 2 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-003.csv: leaf 3 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-004.csv: leaf 4 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-005.csv: leaf 5 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-006.csv: leaf 6 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-007.csv: leaf 7 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-008.csv: leaf 8 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    sealer-statement-row-009.csv: leaf 9 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
+  OK    CONTROL changed copy of sealer-statement-row-001.csv: rejected, as it must be
+2/2 online: a separate watch-only wallet built from the published viewing key
+  reusing the existing wallet 'morcheck'
+morcheck: started (RPC 127.0.0.1:18332)
+  wallet read the chain: viewing-key fingerprint cd34007cf666d89c, height 4762791, watch-only
+  OK    live-round.audit.json: leaf 2 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the chain, through your own watch-only wallet)
+  OK    paid-report-books.public.json: leaf 3 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the chain, through your own watch-only wallet)
+  OK    paid-report-live.books.txt: leaf 4 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the chain, through your own watch-only wallet)
+  OK    paid-report-live.reports.txt: leaf 5 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the chain, through your own watch-only wallet)
+  OK    quarterly-4762185-4762252.csv: leaf 6 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the chain, through your own watch-only wallet)
+  OK    quarterly-4762185-4762252.md: leaf 7 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the chain, through your own watch-only wallet)
+  OK    REPORT.md: leaf 1 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the chain, through your own watch-only wallet)
+  OK    CONTROL changed copy of live-round.audit.json: rejected, as it must be
+  (the wallet 'morcheck' keeps running for next time; stop it with: python tools/zecd_wallet.py --name morcheck --port 18332 down)
+  reusing the existing wallet 'morcheck'
+morcheck: running (RPC 127.0.0.1:18332)
+  syncing ... chain height 4762791, seals found 3/4
+  wallet read the chain: viewing-key fingerprint cd34007cf666d89c, height 4763720, watch-only
+  OK    path-live.audit.json: leaf 1 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the chain, through your own watch-only wallet)
+  OK    path-live.audit.txt: leaf 2 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the chain, through your own watch-only wallet)
+  OK    quarterly-4762253-4763084.csv: leaf 3 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the chain, through your own watch-only wallet)
+  OK    quarterly-4762253-4763084.md: leaf 4 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the chain, through your own watch-only wallet)
+  OK    CONTROL changed copy of path-live.audit.json: rejected, as it must be
+  (the wallet 'morcheck' keeps running for next time; stop it with: python tools/zecd_wallet.py --name morcheck --port 18332 down)
+  reusing the existing wallet 'morcheck'
+morcheck: running (RPC 127.0.0.1:18332)
+  wallet read the chain: viewing-key fingerprint cd34007cf666d89c, height 4763720, watch-only
+  OK    live-run-2.audit.json: leaf 1 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the chain, through your own watch-only wallet)
+  OK    paid-report-live.books.txt: leaf 2 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the chain, through your own watch-only wallet)
+  OK    paid-report-live.reports.txt: leaf 3 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the chain, through your own watch-only wallet)
+  OK    quarterly-0-4761185.csv: leaf 4 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the chain, through your own watch-only wallet)
+  OK    quarterly-0-4761185.md: leaf 5 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the chain, through your own watch-only wallet)
+  OK    CONTROL changed copy of quarterly-0-4761185.md: rejected, as it must be
+  (the wallet 'morcheck' keeps running for next time; stop it with: python tools/zecd_wallet.py --name morcheck --port 18332 down)
+  reusing the existing wallet 'morcheck'
+morcheck: running (RPC 127.0.0.1:18332)
+  wallet read the chain: viewing-key fingerprint cd34007cf666d89c, height 4763720, watch-only
+  OK    P4-M1-dispute-reasoning.md: leaf 1 of 1, root 3f4971a093a5..., block 4763167, tx f3fc827004a3... (the chain, through your own watch-only wallet)
+  OK    CONTROL changed copy of P4-M1-dispute-reasoning.md: rejected, as it must be
+  (the wallet 'morcheck' keeps running for next time; stop it with: python tools/zecd_wallet.py --name morcheck --port 18332 down)
+  reusing the existing wallet 'morcheck'
+morcheck: running (RPC 127.0.0.1:18332)
+  wallet read the chain: viewing-key fingerprint cd34007cf666d89c, height 4763720, watch-only
+  OK    diploma-01.md: leaf 1 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the chain, through your own watch-only wallet)
+  OK    diploma-02.md: leaf 2 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the chain, through your own watch-only wallet)
+  OK    diploma-03.md: leaf 3 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the chain, through your own watch-only wallet)
+  OK    diploma-04.md: leaf 4 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the chain, through your own watch-only wallet)
+  OK    diploma-05.md: leaf 5 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the chain, through your own watch-only wallet)
+  OK    CONTROL changed copy of diploma-01.md: rejected, as it must be
+  (the wallet 'morcheck' keeps running for next time; stop it with: python tools/zecd_wallet.py --name morcheck --port 18332 down)
+  reusing the existing wallet 'morcheck'
+morcheck: running (RPC 127.0.0.1:18332)
+  wallet read the chain: viewing-key fingerprint cd34007cf666d89c, height 4763720, watch-only
+  OK    sealer-statement-row-001.csv: leaf 1 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-002.csv: leaf 2 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-003.csv: leaf 3 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-004.csv: leaf 4 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-005.csv: leaf 5 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-006.csv: leaf 6 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-007.csv: leaf 7 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-008.csv: leaf 8 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    sealer-statement-row-009.csv: leaf 9 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the chain, through your own watch-only wallet)
+  OK    CONTROL changed copy of sealer-statement-row-001.csv: rejected, as it must be
+  (the wallet 'morcheck' keeps running for next time; stop it with: python tools/zecd_wallet.py --name morcheck --port 18332 down)
+ALL OK
