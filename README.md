@@ -177,6 +177,7 @@ What was sealed, on 2026-12-19, by the same dedicated sealer wallet as above (no
 | Block height | **4762217** (Zcash testnet), block time 2026-12-19 11:24:25 UTC |
 | Proofs | [`examples/ashyq-qor-q4/proofs`](examples/ashyq-qor-q4/proofs): one per document, with tx and height |
 | Verification log | [`examples/ashyq-qor-q4/verify-testnet.txt`](examples/ashyq-qor-q4/verify-testnet.txt): `SEALED` for all 5, `NOT FOUND` for the report with its closing balance changed by 0.001 ZEC |
+| Independent check | [`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt): the same, read through a separate watch-only wallet built from the published UFVK only |
 | Seal list | [`examples/ashyq-qor-q4/seals.testnet.json`](examples/ashyq-qor-q4/seals.testnet.json) |
 
 Check one document, offline, with nothing else:
@@ -189,7 +190,7 @@ or open `web/index.html`, drop the document and choose its proof: the page answe
 python -m mor batch examples/ashyq-qor-q4/documents --salt --proofs examples/ashyq-qor-q4/proofs --chain zecd --rpc http://127.0.0.1:18292/
 python -m mor proofs examples/ashyq-qor-q4/documents.mor-batch.json --ufvk-file proof/sealer.ufvk.txt --out examples/ashyq-qor-q4/proofs --chain zecd --rpc ...
 ```
-Honest notes: the documents are copies (line endings normalized to LF; `examples/** -text` keeps the bytes exact in git); ashyq-qor does not call Mör by itself yet, the sealing is a manual step after each report. The live check above was read through the sealer's own wallet, not a separate watch-only wallet (the watch-only wallet route is the one shown for the first seal in section 5). Because these documents are public anyway, the batch manifest with all salts is published too ([`documents.mor-batch.json`](examples/ashyq-qor-q4/documents.mor-batch.json)); for private documents keep the manifest private and hand out only proofs.
+Honest notes: the documents are copies (line endings normalized to LF; `examples/** -text` keeps the bytes exact in git); ashyq-qor does not call Mör by itself yet, the sealing is a manual step after each report. The batch was then checked again through a **new watch-only wallet** made from the published viewing key alone (`morindep`, not the sealer's wallet): all 5 `SEALED`, the tampered report `NOT FOUND`, `mor who` matches the transaction, and that wallet's own export contains every published seal ([`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt); the commands are the section 5 route with `--name morindep --port 18312`). Because these documents are public anyway, the batch manifest with all salts is published too ([`documents.mor-batch.json`](examples/ashyq-qor-q4/documents.mor-batch.json)); for private documents keep the manifest private and hand out only proofs.
 
 ## 7. Project Limitations
 - **Incomplete features:**
