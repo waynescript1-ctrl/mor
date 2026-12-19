@@ -9,8 +9,25 @@ forum posts as of 2026-12-20.
 
 [AbdelStark/zopentimestamps](https://github.com/AbdelStark/zopentimestamps), commit
 `a83e060c2fe753657e0d7bc94895dea60da33e47` (2025-12-18), [discussion](https://forum.zcashcommunity.com/t/zopentimestamps-zcash-blockchain-timestamping/53868). Read: README, `crates/zots-zcash/src/memo.rs`,
-`crates/zots-zcash/src/wallet.rs` (`verify_timestamp_tx`). Not built or run by us (Rust workspace pinned to
-librustzcash rev `9f47de6`).
+`crates/zots-zcash/src/wallet.rs` (`verify_timestamp_tx`). Run on 2026-12-20 (2026-12-19 23:35-23:55 UTC) on
+testnet, on the file Mör sealed in seal 1 (`proof/sealed-on-testnet.txt`): full log in
+[runs/zots-2026-12-20.txt](runs/zots-2026-12-20.txt).
+
+### Run side by side, same file
+
+| | zOpenTimestamps (a83e060c) | Mör |
+|---|---|---|
+| Setup | `cargo build --release` failed on Windows after 197 s: `crates/ikki/src-tauri` needs `icons/icon.ico`, not in the repo; `cargo build --release -p zots-cli` then built in 63 s (rustup first installed the pinned Rust 1.88.0); a 24-word seed in `.env`; `zots wallet sync` 1 s from a recent birthday | Python 3.10+, no dependencies, no build; sealing needs a zecd wallet (`tools/zecd_wallet.py`), verifying a synced watch-only zecd wallet from the UFVK, or nothing but a zreceipt file, or only the public explorer |
+| Cost | 0.0016 TAZ left our sealer wallet to fund the zots wallet (0.0015 + 0.0001 fee); the stamp itself was never sent | one fee per seal, 0.0001 TAZ (the 0.0001 sent to itself comes back); verifying is free |
+| Stamp the file | **failed**: the funding tx `589ad662…` (block 4764016, v6, NU8, zecd reports the output in the `ironwood` pool) is inside the scanned range, yet `zots wallet balance` stays `0 zatoshis`, so `zots stamp` stops with `Insufficient funds` | sealed earlier, seal 1 `dacf40f5…` (block 4762100) |
+| Verify | **failed**: a hand-written `.zots` for seal 1, and one for the funding tx, both give `Failed to parse transaction: … "Unknown transaction format"` (`verify_timestamp_tx` parses with `BranchId::Nu6`) | `SEALED` with the published UFVK in a watch-only wallet, `DISCLOSED` from a zreceipt with no key, `MATCH` on the public explorer |
+| Verifier needs | the creator's seed (`ZOTS_SEED`) and a lightwalletd; no explorer step | the UFVK and a synced watch-only zecd, or a zreceipt for one output, or only a public explorer (block, not memo) |
+| Privacy of the stamp | memo encrypted to the stamper; plain hash, so a key holder can confirm a guessed file | memo encrypted to the sealer; with `--salt`, a guessed file cannot be confirmed |
+| Failure modes seen | whole-workspace build fails on Windows; no notes seen on NU8 testnet; no v6 transaction parses; zots does not warn about the network upgrade, it reports a zero balance | none in this run; the watch-only wallet must be synced past the seal block |
+
+What failed is the age of zots's pinned librustzcash (`9f47de6`, 2025, `orchard 0.11`) against the NU8
+testnet; zreceipt hit the same upgrade and worked after a dependency bump ([below](#zreceipt)). We did not
+patch zots. The rows below compare the design, as read in its code.
 
 | | zOpenTimestamps | Mör | Stronger |
 |---|---|---|---|
@@ -28,7 +45,7 @@ librustzcash rev `9f47de6`).
 | Versions, corrections | no | `--replaces TXID`, `supersede` | **Mör** |
 | Deadline check | no | `verify --deadline-height H` / `--deadline T` → ON TIME / LATE | **Mör** |
 | Finality, reorgs | waits for confirmation | `SEALED` after 10 confirmations, `PENDING` before, `REORGED` if the recorded block hash changed | **Mör** |
-| Live evidence | Bitcoin whitepaper stamped on testnet (README screenshot) | 8 seals of one published wallet, [PROOF.md](../PROOF.md) | — |
+| Live evidence | Bitcoin whitepaper stamped on testnet (README screenshot); our run on 2026-12-20 could neither stamp nor verify on the NU8 testnet ([log](runs/zots-2026-12-20.txt)) | 8 seals of one published wallet, [PROOF.md](../PROOF.md) | **Mör** (works on today's testnet) |
 | Tests | 31 Rust `#[test]` functions | the pytest suite ([TESTING.md](TESTING.md)) plus Node parity of the web code | — |
 | Network | testnet only, mainnet discouraged | testnet run; mainnet needs `--allow-mainnet` and was not run | equal |
 
