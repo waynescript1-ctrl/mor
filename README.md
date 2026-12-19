@@ -5,6 +5,8 @@
 > **Accountable privacy.** Zcash lets people stay private while what must be accountable can be proven.
 > Mör proves that an exact document existed at a block, without publishing the document. It is one of four
 > tools built on the same idea: [docs/ACCOUNTABLE_PRIVACY.md](docs/ACCOUNTABLE_PRIVACY.md).
+>
+> **Who you trust.** `mor verify` against your own watch-only wallet trusts nobody: it reads the seal from the chain with the sealer's public viewing key. The web page does not read the chain; it checks against an exported `seals.json` and **trusts whoever gave you that file**.
 
 ![Path of one donation: payment link checked (zip321-kit), paid from a wallet in tenge terms (Unstoppable KZ), recipient name verified (Zingo × ZNS), fund books, votes, audit and paid AI report (Ashyq Qor), documents sealed with a proof (Mör)](docs/path-of-money.svg)
 
@@ -71,11 +73,11 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
 
 ## 3. Zcash Integration
 - **How does your project use or contribute to Zcash?**
-  Every seal is a real shielded Zcash transaction (Orchard) whose encrypted 512-byte memo carries the commitment. Verification reads those memos back through a **watch-only wallet built from the sealer's UFVK alone** (`zecd init --ufvk`), so the verifier needs no seed, no spending key, and no trust in our server: there is no server.
+  Every seal is a real shielded Zcash transaction to the sealer's own Orchard receiver (`z_sendmany` from `ANY_ORCHARD`). On today's testnet (NU8, after NU6.3) zecd reports both seal transactions in the **Ironwood** pool, which is where payments to Orchard receivers land now (`pool=ironwood` in [`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt)). Its encrypted 512-byte memo carries the commitment. Verification reads those memos back through a **watch-only wallet built from the sealer's UFVK alone** (`zecd init --ufvk`), so the verifier needs no seed, no spending key, and no trust in our server: there is no server.
   The rule that makes seals unforgeable: a viewing key also shows memos that *other people sent to* the sealer's address, and anyone can send any memo to a published address. `mor` accepts a memo only from a transaction **in which the sealer's wallet spent** (it has a `send` entry), which only the spending-key holder can create. A memo that merely arrived is never a seal (`tests/test_chain.py::test_memo_from_a_stranger_is_never_a_seal`).
 - **Which Zcash tools, libraries or protocols does it use?**
   - [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc1 (Bitcoin-Core-style JSON-RPC wallet server, light client over the public `testnet.zec.rocks` lightwalletd): `z_sendmany`, `z_waitforoperation`, `getnewaddress`, `z_listtransactions`, `getblockchaininfo`, `getwalletinfo`.
-  - Shielded memos (ZIP 302 text memos), Unified Addresses and Unified Full Viewing Keys (ZIP 316), Orchard.
+  - Shielded memos (ZIP 302 text memos), Unified Addresses and Unified Full Viewing Keys (ZIP 316), Orchard receivers (Ironwood pool on current testnet).
   - Python standard library only (`hashlib`, `urllib`); the web page uses only the browser's `crypto.subtle`.
 - **What information remains private, if applicable?**
   - The file never leaves the owner's machine; only its hash is committed.
