@@ -15,3 +15,4 @@ demo-out/
 !examples/**/*.mor-batch.json
 !examples/**/*.mor-proof.json
 !dist/site/example/**/*.mor-proof.json
+!examples/**/*.mor.json

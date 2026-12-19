@@ -10,6 +10,10 @@
     supersede OLD NEW                        mark an earlier commitment as replaced
     export --ufvk-file F -o seals.json       seal list for the offline web checker (web/index.html)
     check-testnet [--offline]                re-check examples/ documents; online: via your own watch-only wallet
+    rows STATEMENT.csv [--out DIR]           one file per row (header + row), to batch-seal and disclose row by row
+    statement -o FILE.csv                    per-transaction CSV of the zecd wallet (to seal, then disclose rows)
+    verify ... --deadline-height H           sealed submission: ON TIME / LATE against a deadline (or --deadline T)
+    verify FILE --zreceipt D.json            a seal disclosed with a zreceipt payment receipt, no viewing key
     demo                                     the whole flow offline on the mock chain
 
 Chain: --chain mock (default, offline file) or --chain zecd (a zecd wallet over JSON-RPC: --rpc URL,
@@ -29,10 +33,10 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import __version__, finality, hashing, memo, pending
+from . import __version__, finality, hashing, memo, pending, records
 from .chain import ChainError, MockChain, ZecdChain
-from .verify import (TRUST_NOTE, check_proof, describe, find, key_network, parse_viewing_key, read_viewing_key,
-                     sealer_report)
+from .verify import (NOTE as NOTE_LINE, TRUST_NOTE, check_proof, describe, find, key_network, parse_viewing_key,
+                     read_viewing_key, sealer_report)
 
 RECEIPT_SUFFIX = ".mor.json"
 BATCH_SUFFIX = ".mor-batch.json"
@@ -204,8 +208,34 @@ def _salt_from(a: argparse.Namespace) -> str | None:
     return None
 
 
+def _deadline(a: argparse.Namespace) -> bool:
+    return a.deadline_height is not None or bool(a.deadline)
+
+
+def _print_deadline(a: argparse.Namespace, height, time, claimed: bool = False) -> bool:
+    d = records.deadline_verdict(height, time, by_height=a.deadline_height, by_time=a.deadline, claimed=claimed)
+    print(d.line)
+    return d.on_time
+
+
+def _verify_disclosed(a: argparse.Namespace, c: str, proof: dict[str, Any] | None) -> int:
+    d = records.load_disclosed(a.zreceipt)
+    ok, what = records.check_disclosed(c, d, proof)
+    if not ok:
+        print(f"NOT FOUND  {what}\n        the disclosed memo of tx {d['txid']} is not a seal of it"
+              f" (memo: {str(d.get('memo'))[:80]})")
+        return 1
+    print(f"DISCLOSED  {what}\n        is the memo of output {d.get('index')} ({d.get('pool')}) of tx {d['txid']},"
+          " as zreceipt recovered it from the raw transaction with a receipt for that one output")
+    print(f"        where it is mined: python -m mor check-explorer {d['txid']}")
+    print("        no viewing key was used; this shows the hash was in that transaction, not who sent it"
+          " (use mor who with the viewing key for that)")
+    print(NOTE_LINE)
+    return 0
+
+
 def cmd_verify(a: argparse.Namespace) -> int:
-    if not a.ufvk_file and not a.proof:
+    if not a.ufvk_file and not a.proof and not a.zreceipt:
         raise ValueError("verify needs --ufvk-file (or, for the offline batch check only, --proof)")
     salt = _salt_from(a)
     proof = json.loads(Path(a.proof).read_text(encoding="utf-8")) if a.proof else None
@@ -217,6 +247,9 @@ def cmd_verify(a: argparse.Namespace) -> int:
         if not root:
             print(f"NOT FOUND  commitment {c}\n        the batch proof does not match this file (changed, or wrong salt)")
             return 1
+    if a.zreceipt:
+        return _verify_disclosed(a, c, proof)
+    if proof:
         if not a.ufvk_file:
             s = proof.get("sealed") or {}
             print(f"IN BATCH  commitment {c}\n        leaf {int(proof['index']) + 1} of {proof['size']}"
@@ -225,6 +258,8 @@ def cmd_verify(a: argparse.Namespace) -> int:
                 print(f"        the proof says: root sealed in tx {s.get('txid')} at block {s.get('height')}"
                       f" ({s.get('time')} UTC, {s.get('network')})")
             print("        offline check only: add --ufvk-file KEY to confirm the root on chain")
+            if _deadline(a):
+                return 0 if _print_deadline(a, s.get("height"), s.get("time"), claimed=True) else 1
             return 0
     key = read_viewing_key(a.ufvk_file)
     chain = open_chain(a, key)
@@ -239,7 +274,10 @@ def cmd_verify(a: argparse.Namespace) -> int:
         print(json.dumps({**r.to_dict(), "finality": fin.to_dict() if fin else None}, indent=2))
     else:
         print("\n".join(describe(r, fin)))
-    return 0 if r.found and (fin is None or fin.state == "final") else 1
+    ok = r.found and (fin is None or fin.state == "final")
+    if _deadline(a) and r.found:
+        ok = _print_deadline(a, r.first.height, r.first.time) and ok
+    return 0 if ok else 1
 
 
 def _key_from(a: argparse.Namespace) -> str:
@@ -458,6 +496,34 @@ def cmd_export(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rows(a: argparse.Namespace) -> int:
+    src = Path(a.file)
+    out = Path(a.out) if a.out else src.with_name(src.stem + ".rows")
+    paths = records.split_rows(src, out)
+    print(f"{len(paths)} row file(s) -> {out}  (header + one row each)")
+    print(f"next: python -m mor batch {out} --salt --proofs {out}.proofs   then hand out only the rows asked for,"
+          " each with its proof")
+    return 0
+
+
+def cmd_statement(a: argparse.Namespace) -> int:
+    if a.chain != "zecd":
+        raise ValueError("statement reads a zecd wallet: add --chain zecd --rpc URL")
+    chain = open_chain(a)
+    entries: list[dict[str, Any]] = []
+    skip = 0
+    while True:
+        page = chain.rpc.call("z_listtransactions", 500, skip, False) or []
+        entries.extend(page)
+        if len(page) < 500:
+            break
+        skip += 500
+    rows = records.statement_from_entries(entries)
+    Path(a.out).write_bytes(records.statement_csv(rows))
+    print(f"{len(rows)} transaction(s) -> {a.out}  (network: {chain.network()}; addresses are left out)")
+    return 0
+
+
 def cmd_site(a: argparse.Namespace) -> int:
     from .site import build
     out = Path(a.out)
@@ -527,6 +593,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--receipt", help="take the salt from a seal receipt")
     p.add_argument("--proof", help=f"batch inclusion proof ({PROOF_SUFFIX})")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--deadline-height", type=int, metavar="H", help="sealed submission: ON TIME only if mined at block H or earlier")
+    p.add_argument("--deadline", metavar="TIME", help="the same by block time, e.g. 2026-12-20T18:59:00Z (approximate)")
+    p.add_argument("--zreceipt", metavar="FILE", help="what `zreceipt verify` printed for one output of the seal"
+                   " transaction: check the file against it without any viewing key")
     p.set_defaults(fn=cmd_verify)
 
     p = sub.add_parser("who", parents=[common], help="was this sealed by the wallet whose viewing key an organization published?")
@@ -599,6 +669,15 @@ def build_parser() -> argparse.ArgumentParser:
                    help=f"confirmations before a seal counts as final (default {finality.DEFAULT_MIN_CONF})")
     p.add_argument("--block-hash", help="the block hash recorded for TXID earlier: a different one now means a reorg")
     p.set_defaults(fn=cmd_check_explorer)
+
+    p = sub.add_parser("rows", help="one file per row of a CSV statement, to seal as a batch and disclose row by row")
+    p.add_argument("file")
+    p.add_argument("--out", help="output directory (default <stem>.rows next to the file)")
+    p.set_defaults(fn=cmd_rows)
+
+    p = sub.add_parser("statement", parents=[common], help="per-transaction CSV of a zecd wallet (no addresses)")
+    p.add_argument("-o", "--out", default="statement.csv")
+    p.set_defaults(fn=cmd_statement)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")
