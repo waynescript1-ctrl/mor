@@ -18,11 +18,29 @@
   1. `python -m mor seal FILE [--salt]` computes `sha256(file)` (or `sha256(salt || file)` with a random 32-byte salt kept by the owner) and sends a **shielded transaction from the sealer to the sealer's own address** with the memo `MOR1|<hash>` (`MOR1|<hash>|S` if salted). The value comes back to the sealer; only the network fee (0.0001 ZEC) is spent.
   2. The sealer gives a verifier three things: the file, the wallet's **Unified Full Viewing Key (UFVK)**, and, for a salted seal, the salt.
   3. `python -m mor verify FILE --ufvk-file KEY [--salt S]` recomputes the hash and looks for it in the memos the key holder wrote. Result: `SEALED … existed no later than block H (time T)` or `NOT FOUND` (the file changed, the salt is wrong, or this key never sealed it).
-  4. `python -m mor batch DIR [--salt]` seals every file in a folder with **one** memo `MOR1|<merkle root>|B<n>` (RFC 9162 Merkle tree over the file commitments). `python -m mor prove FILE --batch MANIFEST` makes a short inclusion proof for one file, which can be checked alone.
+  4. `python -m mor batch DIR --salt --proofs OUT` seals every file in a folder with **one** memo `MOR1|<merkle root>|B<n>` (RFC 9162 Merkle tree over salted file commitments) and writes one inclusion proof per file. Once the seal is mined, `python -m mor proofs MANIFEST --ufvk-file KEY` records its transaction, block height and time in every proof. Each document is then handed out with its own proof and checked alone (`mor verify FILE --proof P`, or the web page); the proof shows nothing about the other documents of the batch. `python -m mor prove FILE --batch MANIFEST` makes the proof for a single file.
   5. `python -m mor supersede OLD NEW` writes `MOR1|SUPERSEDE|<old>|<new>`: the sealer states that a newer version replaces an older one. Verifying the old file then reports `SUPERSEDED by …`.
   6. `python -m mor export --ufvk-file KEY -o seals.json` writes the seal list (only `MOR1` memos, nothing else from the wallet) for **web/index.html**, a static page in Kazakh, Russian and English that hashes a file inside the browser and checks it against that list. Nothing is uploaded; the page's Content-Security-Policy forbids any network connection.
 
   **What a seal proves, and what it does not.** A seal proves that these exact bytes existed no later than the block that mined the seal, that they have not changed since, and that the seal was made by whoever holds the spending key behind the given viewing key. **Timestamping does not prove that the content is true, who wrote it, or who owns it.** Anyone can seal a copy of someone else's file. A seal also does not prove the file did not exist earlier. `mor` prints this reminder with every result.
+
+### Category III: what is asked → where it is in Mör
+The left column paraphrases the Records & Verification brief on buildz.cash.
+
+| Asked | Where it is in Mör | Status |
+|---|---|---|
+| Minimum demo: register a commitment to a file using Zcash and verify whether the file has changed | `mor seal` / `mor verify`; live testnet seal at block 4762100, and a copy with one letter changed gives `NOT FOUND` ([proof](proof/verify-testnet.txt)) | done, live |
+| Do not publish the file's contents | only `sha256` (salted with `--salt`) goes on chain, inside an encrypted shielded memo; the file never leaves the machine | done |
+| Evidence of when the commitment was included | block height and block time of the seal transaction, read back through the viewing key | done (block time is approximate, height exact) |
+| A verification receipt another person can check | `.mor.json` receipt (single seal), `.mor-proof.json` (one document of a batch), `seals.json` for the web page | done |
+| Proof of existence and integrity | the above; many documents per transaction with `batch` | done, live (also a batch of 5, see [Used by Ashyq Qor](#used-by-ashyq-qor)) |
+| Selective disclosure | a batch proof reveals one document and nothing of the others (per-file salts; `tests/test_batch_proofs.py`); the salt goes only to whoever should check that one file; the viewing key only to verifiers | done |
+| Commit-reveal | a salted seal is a commitment: publish nothing now, reveal the file and its salt later | works with the existing commands; no dedicated "reveal" flow |
+| Digital attestations (milestones, certificates) | a seal says "the holder of this key sealed these bytes by block H"; publish the sealer's UFVK on your own site to tie seals to you. Ashyq Qor's milestone and quarterly reports are sealed this way | partial: no named-issuer registry |
+| History and provenance, audit trails | `supersede OLD NEW` links a corrected version to the one it replaces; both stay verifiable; batches over time form a sealed series | partial: no automatic schedule |
+| Ownership and rights registries | not covered: a timestamp does not prove ownership, and Mör says so | no |
+| Timestamping does not prove truth, authorship or ownership | printed with every result, on the CLI and the web page | done |
+| Patterns: memo stones, watch-only keys | the `MOR1\|...` memo is a memo stone; verification runs on a watch-only wallet made from the UFVK alone | done |
 
 ## 3. Zcash Integration
 - **How does your project use or contribute to Zcash?**
@@ -93,7 +111,7 @@
   python -m mor demo
   ```
   GitHub Actions (`.github/workflows/ci.yml`) runs both on Python 3.10, 3.12 and 3.13 with Node 20.
-- **Expected results:** `92 passed`, and the demo ends with `DEMO OK: every step behaved as expected`. The tests cover: the memo grammar (strict, no case folding, ZIP 302 non-text memos ignored); salted and streamed hashing; Merkle proofs for every leaf of trees of size 1–33 and 100, and tampered proofs (other content, position, size, path) failing; zecd reply shapes taken from real testnet output (self-send rows, the watch-only shape, a stranger's memo rejected, expired and unmined transactions); the CLI end to end on the mock chain (a different key sees nothing, wrong salt fails, the export leaves non-seal memos out, mainnet needs a flag); and the browser code (`web/mor.js`, run under Node) giving the same hashes, roots, memo parsing and verdicts as the Python code, including on the real testnet seal list.
+- **Expected results:** `100 passed`, and the demo ends with `DEMO OK: every step behaved as expected`. The tests cover: the memo grammar (strict, no case folding, ZIP 302 non-text memos ignored); salted and streamed hashing; Merkle proofs for every leaf of trees of size 1–33 and 100, and tampered proofs (other content, position, size, path) failing; zecd reply shapes taken from real testnet output (self-send rows, the watch-only shape, a stranger's memo rejected, expired and unmined transactions); the CLI end to end on the mock chain (a different key sees nothing, wrong salt fails, the export leaves non-seal memos out, mainnet needs a flag); and the browser code (`web/mor.js`, run under Node) giving the same hashes, roots, memo parsing and verdicts as the Python code, including on the real testnet seal list; batch proofs handed out one per document (each verifies alone, offline and on the mock chain; one changed byte, a changed index, size, path, root or salt fails; a proof holds no other file's name, salt, commitment or plain hash), and the five sealed Ashyq Qor documents against their proofs and seal list in Python and in the browser code.
 
 ### Proof (live testnet)
 One real seal, made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:
@@ -111,12 +129,46 @@ One real seal, made on 2026-12-19 from a dedicated zecd testnet sealer wallet (f
 
 On a block explorer the transaction is an ordinary shielded transaction: the memo and the hash are not visible without the viewing key.
 
+### Used by Ashyq Qor
+Ashyq Qor, our sister project, is a public fund on Zcash testnet: donations, votes and payouts are recounted from a viewing key, and it publishes a quarterly report and paid AI reports. The weak point of any published report is that it can be edited quietly afterwards. Mör seals the fund's documents as one batch, so a donor or an auditor who is given one report and its proof can check that this exact report is the one the fund had at that block, without receiving the others.
+
+What was sealed, on 2026-12-19, by the same dedicated sealer wallet as above (not a fund or donor wallet):
+
+| Document (in [`examples/ashyq-qor-q4/documents`](examples/ashyq-qor-q4/documents)) | What it is |
+|---|---|
+| `quarterly-0-4761185.md`, `quarterly-0-4761185.csv` | quarterly report: incoming, decisions, payouts, flags, audit 8/8, made with `python -m tools quarterly --from-export docs/runs/live-run-2.audit.json` in ashyq-qor |
+| `live-run-2.audit.json` | the fund's public audit export the report is computed from |
+| `paid-report-live.reports.txt`, `paid-report-live.books.txt` | the two paid AI reports delivered on testnet and the fund's books for them |
+
+| | |
+|---|---|
+| Memo | `MOR1\|a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84\|B5` (Merkle root of 5 salted commitments) |
+| Transaction id | `975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080` |
+| Block height | **4762217** (Zcash testnet), block time 2026-12-19 11:24:25 UTC |
+| Proofs | [`examples/ashyq-qor-q4/proofs`](examples/ashyq-qor-q4/proofs): one per document, with tx and height |
+| Verification log | [`examples/ashyq-qor-q4/verify-testnet.txt`](examples/ashyq-qor-q4/verify-testnet.txt): `SEALED` for all 5, `NOT FOUND` for the report with its closing balance changed by 0.001 ZEC |
+| Seal list | [`examples/ashyq-qor-q4/seals.testnet.json`](examples/ashyq-qor-q4/seals.testnet.json) |
+
+Check one document, offline, with nothing else:
+```
+python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md \
+       --proof examples/ashyq-qor-q4/proofs/quarterly-0-4761185.md.mor-proof.json
+```
+or open `web/index.html`, drop the document and choose its proof: the page answers "This exact document is in the sealed batch", with the leaf, the root, and the tx and height the proof records; load the seal list as well (or run `mor verify ... --ufvk-file proof/sealer.ufvk.txt --chain zecd`) to confirm the tx and height against the chain. How it was made:
+```
+python -m mor batch examples/ashyq-qor-q4/documents --salt --proofs examples/ashyq-qor-q4/proofs --chain zecd --rpc http://127.0.0.1:18292/
+python -m mor proofs examples/ashyq-qor-q4/documents.mor-batch.json --ufvk-file proof/sealer.ufvk.txt --out examples/ashyq-qor-q4/proofs --chain zecd --rpc ...
+```
+Honest notes: the documents are copies (line endings normalized to LF; `examples/** -text` keeps the bytes exact in git); ashyq-qor does not call Mör by itself yet, the sealing is a manual step after each report. The live check above was read through the sealer's own wallet, not a separate watch-only wallet (the watch-only wallet route is the one shown for the first seal in section 5). Because these documents are public anyway, the batch manifest with all salts is published too ([`documents.mor-batch.json`](examples/ashyq-qor-q4/documents.mor-batch.json)); for private documents keep the manifest private and hand out only proofs.
+
 ## 7. Project Limitations
 - **Incomplete features:**
   - Sealing goes through zecd's RPC. Any wallet that can send a memo to its own address can make a valid seal by hand (`MOR1|<sha256>`), but there is no mobile-wallet flow or ZIP 321 link yet.
   - Verification needs a watch-only wallet synced from the sealer's wallet birthday (`tools/zecd_wallet.py init`). There is no hosted verifier, on purpose.
   - The web page checks against an exported seal list; it does not read the chain itself. Whoever hands you `seals.json` could hand you a fake one, so the page is a convenience for people who trust the exporter. For a check that trusts nobody, run `mor verify` against your own watch-only wallet.
-  - Mainnet is supported in code but was not run; only testnet was exercised (one live seal).
+  - Mainnet is supported in code but was not run; only testnet was exercised (two live seals: one file, one batch of 5).
+  - A batch proof checked without a seal list or a viewing key proves only that the document is a leaf of the proof's root; the tx and height in the proof are the proof maker's claim until the seal list or `mor verify --ufvk-file` confirms them. The page labels them that way.
+  - In an unsalted batch, the sibling hashes in a proof let someone who guesses a neighbouring document confirm the guess; use `--salt` for batches you hand out piece by piece.
 - **Known issues:**
   - Block time is set by miners within consensus limits, so "no later than" time is approximate (normally minutes, at most a couple of hours); the block height is exact.
   - The viewing key shows the whole history of the wallet and cannot be revoked: use a wallet only for seals. Our published testnet key belongs to a fresh wallet made only for this demo (`tools/zecd_wallet.py create`); it shows its 0.01 TAZ funding and its seals, nothing else.
