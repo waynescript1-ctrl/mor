@@ -28,5 +28,27 @@ const job = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
     const r = await Mor.checkProof(fs.readFileSync(c.file), JSON.parse(fs.readFileSync(c.proof, "utf8")), c.salt);
     out.proofOnly.push({ inBatch: r.inBatch, height: r.inBatch && r.claimed ? r.claimed.height : null });
   }
+  if (job.example) {
+    const EX = require(job.example);
+    out.example = [];
+    for (const d of EX.docs) {
+      const bytes = Mor.fromB64(d.b64);
+      const orig = await Mor.verifyExample(bytes, d.proof, EX.seals, EX.orgKeyFingerprint);
+      const changed = Mor.tamper(bytes, d.tamper.find, d.tamper.replace);
+      const bad = await Mor.verifyExample(changed, d.proof, EX.seals, EX.orgKeyFingerprint);
+      const cheats = [];
+      for (const c of await Mor.cheats(bytes, d.proof, EX.seals, changed)) {
+        const r = await Mor.verifyExample(c.bytes, c.proof, c.seals, EX.orgKeyFingerprint);
+        cheats.push({ id: c.id, expectFail: c.expectFail, ok: r.ok, failed: r.failed });
+      }
+      out.example.push({
+        name: d.name, b64: d.b64, changedB64: Buffer.from(changed).toString("base64"),
+        orig: { ok: orig.ok, failed: orig.failed, height: orig.hit && orig.hit.height, txid: orig.hit && orig.hit.txid,
+                steps: orig.steps.map((s) => s.id + ":" + s.status) },
+        changed: { ok: bad.ok, failed: bad.failed, leaf: bad.leaf, root: bad.root, steps: bad.steps.map((s) => s.id + ":" + s.status) },
+        line: Mor.changedLine(bytes, changed), cheats,
+      });
+    }
+  }
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { console.error(e); process.exit(1); });

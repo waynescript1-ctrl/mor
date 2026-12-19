@@ -208,7 +208,127 @@
     return find(sealList.seals, c);
   }
 
-  const Mor = { viewingKeyProblem, keyFingerprint, commit, rootFromPath, parseMemo, find, check, checkProof, toHex, fromHex };
+  /** base64 -> bytes (the bundled example documents are stored this way to keep their bytes exact). */
+  function fromB64(s) {
+    const bin = atob(String(s));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  /** A copy of bytes with the first occurrence of `find` replaced by `replace` (same length, ASCII).
+   * Used by the page's "changed copy" button: the change happens in memory only. */
+  function tamper(bytes, find, replace) {
+    const enc = new TextEncoder();
+    const f = enc.encode(find), r = enc.encode(replace);
+    if (f.length !== r.length || f.length === 0) throw new Error("tamper: find and replace must have the same length");
+    const b = new Uint8Array(bytes);
+    outer: for (let i = 0; i + f.length <= b.length; i++) {
+      for (let j = 0; j < f.length; j++) if (b[i + j] !== f[j]) continue outer;
+      const out = new Uint8Array(b);
+      out.set(r, i);
+      return out;
+    }
+    throw new Error("tamper: text not found in the document");
+  }
+
+  /** First line where two byte strings differ: {line (1-based), before, after}; null if equal. */
+  function changedLine(a, b) {
+    a = new Uint8Array(a); b = new Uint8Array(b);
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    if (i === a.length && i === b.length) return null;
+    let start = i;
+    while (start > 0 && a[start - 1] !== 10) start--;
+    let line = 1;
+    for (let k = 0; k < start; k++) if (a[k] === 10) line++;
+    const dec = new TextDecoder();
+    const lineAt = (x) => { let e = start; while (e < x.length && x[e] !== 10) e++; return dec.decode(x.subarray(start, e)).replace(/\r$/, ""); };
+    return { line, before: lineAt(a), after: lineAt(b) };
+  }
+
+  /** Every step of a batch-proof check, for showing a person why it passes or fails:
+   * the file's leaf vs the proof's leaf, and the root recomputed from the file vs the sealed root. */
+  async function explainProof(fileBytes, proof) {
+    if (!proof || proof.format !== "mor-proof/1") throw new Error("not a mor batch proof (mor-proof/1)");
+    const leaf = await commit(fileBytes, proof.salt || null);
+    const root = await rootFromPath(leaf, proof.index, proof.size, proof.path || []);
+    const leafOk = leaf === proof.commitment;
+    const rootOk = root !== null && root === proof.root && memoBinds(proof, root);
+    return { leaf, expectedLeaf: proof.commitment, leafOk, root, expectedRoot: proof.root, rootOk,
+             index: proof.index, size: proof.size, inBatch: leafOk && rootOk };
+  }
+
+  /** One verification of a document + batch proof + seal list, every step with its own verdict, so a page can
+   * say in plain words why something passed or failed. The page's buttons and all "try to cheat" cases go
+   * through this one function. orgFingerprint: 16-hex fingerprint of the organization's published UFVK.
+   * Steps: leaf (document hash = proof leaf), root (leaf + path = proof root, memo names it), sealed (that root
+   * and size are a mined batch memo in the seal list), claim (the tx and block the proof states are that seal),
+   * who (the seal list was exported with the organization's key). */
+  async function verifyExample(fileBytes, proof, sealList, orgFingerprint) {
+    const e = await explainProof(fileBytes, proof);
+    const steps = [];
+    steps.push({ id: "leaf", status: e.leafOk ? "pass" : "fail", expected: e.expectedLeaf, got: e.leaf, index: e.index, size: e.size });
+    steps.push({ id: "root", status: e.rootOk ? "pass" : "fail", expected: e.expectedRoot, got: e.root });
+    let hit = null;
+    if (!e.rootOk) steps.push({ id: "sealed", status: "skip" });
+    else {
+      const f = find((sealList && sealList.seals) || [], e.leaf, e.root, proof.size);
+      hit = f.first;
+      steps.push({ id: "sealed", status: hit ? "pass" : "fail", root: e.root, size: proof.size,
+                   height: hit ? hit.height : null, txid: hit ? hit.txid : null });
+    }
+    const c = proof.sealed;
+    if (!hit) steps.push({ id: "claim", status: "skip" });
+    else if (!c || typeof c.txid !== "string") steps.push({ id: "claim", status: "skip" });
+    else steps.push({ id: "claim", status: c.txid === hit.txid && c.height === hit.height ? "pass" : "fail",
+                      claimedTx: c.txid, claimedHeight: c.height, txid: hit.txid, height: hit.height });
+    const listFp = sealList && sealList.viewing_key_sha256;
+    steps.push({ id: "who", status: !orgFingerprint || !listFp ? "skip" : listFp === orgFingerprint ? "pass" : "fail",
+                 expected: orgFingerprint || null, got: listFp || null });
+    const failed = steps.find((s) => s.status === "fail");
+    return { ok: !failed && !!hit, failed: failed ? failed.id : null, steps, leaf: e.leaf, root: e.root, hit };
+  }
+
+  /** The "try to cheat" cases, built from a real document, its proof and the seal list it was checked with.
+   * Each returns {id, bytes, proof, seals, expectFail}: what verifyExample must reject, and at which step. */
+  async function cheats(bytes, proof, sealList, changedBytes) {
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const out = [];
+    // 1. one character of the document changed (the first digit is bumped)
+    let changed = changedBytes ? new Uint8Array(changedBytes) : null;
+    if (!changed) {
+      const b = new Uint8Array(bytes);
+      const at = b.findIndex((x) => x >= 48 && x <= 57);
+      changed = new Uint8Array(b); changed[at] = changed[at] === 57 ? 48 : changed[at] + 1;
+    }
+    out.push({ id: "changed", bytes: changed, proof, seals: sealList, expectFail: "leaf" });
+    // 2. a proof into another batch: the document really is a leaf of it, but that root was never sealed
+    const sib = toHex(await sha256(new TextEncoder().encode("a document that was never sealed")));
+    const foreign = clone(proof);
+    foreign.index = 0; foreign.size = 2; foreign.path = [sib];
+    foreign.root = await rootFromPath(proof.commitment, 0, 2, [sib]);
+    foreign.memo = `MOR1|${foreign.root}|B2`;
+    out.push({ id: "foreignRoot", bytes, proof: foreign, seals: sealList, expectFail: "sealed" });
+    // 3. right document and root, but the proof claims another transaction and block
+    const other = sealList.seals.find((s) => s.txid !== (proof.sealed && proof.sealed.txid) && s.height !== null);
+    const wrongClaim = clone(proof);
+    wrongClaim.sealed = { ...wrongClaim.sealed, txid: other.txid, height: other.height, time: other.time };
+    wrongClaim.txid = other.txid;
+    out.push({ id: "wrongClaim", bytes, proof: wrongClaim, seals: sealList, expectFail: "claim" });
+    // 4. the leaf presented at another position of the batch
+    const moved = clone(proof);
+    moved.index = (proof.index + 1) % proof.size;
+    out.push({ id: "indexSwap", bytes, proof: moved, seals: sealList, expectFail: "root" });
+    // 5. the same seals, but in a list exported by a wallet that is not the organization's
+    const strange = clone(sealList);
+    strange.viewing_key_sha256 = await keyFingerprint("uviewtest1" + "anotherwalletnotpublishedbytheorganization".repeat(2));
+    out.push({ id: "otherWallet", bytes, proof, seals: strange, expectFail: "who" });
+    return out;
+  }
+
+  const Mor = { viewingKeyProblem, keyFingerprint, commit, rootFromPath, parseMemo, find, check, checkProof, toHex, fromHex,
+                fromB64, tamper, changedLine, explainProof, verifyExample, cheats };
   if (typeof module !== "undefined" && module.exports) module.exports = Mor;
   else root.Mor = Mor;
 })(typeof globalThis !== "undefined" ? globalThis : this);

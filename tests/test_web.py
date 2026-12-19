@@ -105,7 +105,7 @@ def test_page_is_offline_and_trilingual():
     assert "connect-src 'none'" in html
     assert not re.search(r"<script[^>]+src=\"https?:", html)
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    keys = [set(re.findall(r"^\s{6}(\w+):", block, re.M)) for block in re.split(r"\n    (?:en|ru|kk): \{", app)[1:]]
+    keys = [set(re.findall(r"^\s{6}(\w+):", block.split("\n    },")[0], re.M)) for block in re.split(r"\n    (?:en|ru|kk): \{", app)[1:]]
     assert len(keys) == 3 and keys[0] == keys[1] == keys[2]
     assert "fetch(" not in app and "XMLHttpRequest" not in app
 
@@ -128,3 +128,63 @@ def test_live_testnet_batch_of_fund_documents(tmp_path):
     out = run_node(job, tmp_path)
     assert out["checks"] == [{"found": True, "height": 4762217, "superseded": 0}] * len(docs)
     assert out["proofOnly"] == [{"inBatch": True, "height": 4762217}] * len(docs)
+
+
+def test_bundled_example_original_changed_and_cheats(tmp_path):
+    """web/example.js: the page's buttons and every "try to cheat" case, through the same verifyExample."""
+    import base64
+    from mor.site import DOCS
+    out = run_node({"commits": [], "paths": [], "memos": [], "example": str(ROOT / "web" / "example.js")},
+                   tmp_path)["example"]
+    assert [e["name"] for e in out] == [d[0] for d in DOCS]
+    ex = ROOT / "examples" / "ashyq-qor-q4"
+    for e, (name, find, replace, _) in zip(out, DOCS):
+        raw = (ex / "documents" / name).read_bytes()
+        assert base64.b64decode(e["b64"]) == raw                       # bundled bytes are the sealed bytes
+        assert e["orig"]["ok"] and e["orig"]["failed"] is None
+        assert e["orig"]["height"] == 4762217
+        assert e["orig"]["txid"].startswith("975cd7e7")
+        assert e["orig"]["steps"] == ["leaf:pass", "root:pass", "sealed:pass", "claim:pass", "who:pass"]
+        proof = json.loads((ex / "proofs" / (name + ".mor-proof.json")).read_text(encoding="utf-8"))
+        changed = base64.b64decode(e["changedB64"])
+        assert changed == raw.replace(find.encode(), replace.encode(), 1) and changed != raw
+        # the Python code agrees: the changed copy's leaf is not the sealed one and its root is not the sealed root
+        leaf = hashing.commit_bytes(changed, proof["salt"])
+        assert e["changed"]["leaf"] == leaf != proof["commitment"]
+        assert e["changed"]["root"] == hashing.root_from_path(leaf, proof["index"], proof["size"], proof["path"])
+        assert e["changed"]["root"] != proof["root"]
+        assert not e["changed"]["ok"] and e["changed"]["failed"] == "leaf"
+        assert e["changed"]["steps"][:3] == ["leaf:fail", "root:fail", "sealed:skip"]
+        n = raw[:raw.index(find.encode())].count(b"\n") + 1
+        assert e["line"]["line"] == n and replace in e["line"]["after"] and find in e["line"]["before"]
+        assert [(c["id"], c["ok"], c["failed"]) for c in e["cheats"]] == [
+            ("changed", False, "leaf"), ("foreignRoot", False, "sealed"), ("wrongClaim", False, "claim"),
+            ("indexSwap", False, "root"), ("otherWallet", False, "who")]
+
+
+def test_example_and_site_are_up_to_date(tmp_path):
+    """web/example.js and dist/site are what `python -m mor site` writes from examples/ashyq-qor-q4."""
+    from mor import site
+    from mor.verify import key_fingerprint, read_viewing_key
+    assert (ROOT / "web" / "example.js").read_text(encoding="utf-8") == site.example_js()
+    data = site.example_data()
+    assert data["orgKeyFingerprint"] == key_fingerprint(read_viewing_key(ROOT / "proof" / "sealer.ufvk.txt"))
+    assert data["orgKeyFingerprint"] == data["seals"]["viewing_key_sha256"]
+    assert "uview" not in site.example_js()                             # only the fingerprint, never the key
+    dist = ROOT / "dist" / "site"
+    for f in site.PAGE_FILES:
+        assert (dist / f).read_bytes() == (ROOT / "web" / f).read_bytes(), f
+    for name, *_ in site.DOCS:
+        assert (dist / "example" / "documents" / name).read_bytes() == \
+            (ROOT / "examples" / "ashyq-qor-q4" / "documents" / name).read_bytes()
+        assert (dist / "example" / "proofs" / (name + ".mor-proof.json")).is_file()
+
+
+def test_page_builds_text_safely():
+    """Everything shown comes from textContent / createElement; no HTML strings are ever parsed."""
+    for f in ("app.js", "mor.js"):
+        src = (ROOT / "web" / f).read_text(encoding="utf-8")
+        for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+            assert bad not in src, (f, bad)
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert '<script src="example.js"></script>' in html and "connect-src 'none'" in html
