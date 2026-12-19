@@ -106,6 +106,30 @@
     return r;
   }
 
+  /** Same as mor/verify.py check_proof: the proof's memo (what the chain holds) must name its root and size. */
+  function memoBinds(proof, root) {
+    if (proof.memo === undefined || proof.memo === null) return true;
+    const m = parseMemo(proof.memo);
+    return m.kind === "batch" && m.digest === root && m.leaves === proof.size;
+  }
+
+  /** File + batch proof alone, no seal list: is this exact file a leaf of the proof's batch root?
+   * proof.sealed (tx, height, time) is what the proof's maker recorded; it is reported as a claim,
+   * to be confirmed against a seal list or a watch-only wallet. */
+  async function checkProof(fileBytes, proof, salt) {
+    if (!proof || proof.format !== "mor-proof/1") throw new Error("not a mor batch proof (mor-proof/1)");
+    const c = await commit(fileBytes, normSalt(salt) || proof.salt || null);
+    const out = { commitment: c, inBatch: false, root: null, index: proof.index, size: proof.size, claimed: null };
+    if (proof.commitment !== c) return out;
+    const root = await rootFromPath(c, proof.index, proof.size, proof.path || []);
+    if (!root || root !== proof.root || !memoBinds(proof, root)) return out;
+    out.inBatch = true;
+    out.root = root;
+    const s = proof.sealed;
+    if (s && typeof s.txid === "string") out.claimed = { txid: s.txid, height: s.height, time: s.time, network: s.network };
+    return out;
+  }
+
   /** Full check: file bytes (+salt) (+batch proof) against a seal list. */
   async function check(fileBytes, sealList, opts) {
     opts = opts || {};
@@ -117,7 +141,7 @@
     if (proof) {
       if (proof.commitment !== c) return { commitment: c, found: false, proofMismatch: true, hits: [], pending: [], supersededBy: [], replaces: [] };
       const root = await rootFromPath(c, proof.index, proof.size, proof.path);
-      if (!root || root !== proof.root) return { commitment: c, found: false, proofMismatch: true, hits: [], pending: [], supersededBy: [], replaces: [] };
+      if (!root || root !== proof.root || !memoBinds(proof, root)) return { commitment: c, found: false, proofMismatch: true, hits: [], pending: [], supersededBy: [], replaces: [] };
       const r = find(sealList.seals, c, root, proof.size);
       r.batch = { root, index: proof.index, size: proof.size };
       return r;
@@ -125,7 +149,7 @@
     return find(sealList.seals, c);
   }
 
-  const Mor = { commit, rootFromPath, parseMemo, find, check, toHex, fromHex };
+  const Mor = { commit, rootFromPath, parseMemo, find, check, checkProof, toHex, fromHex };
   if (typeof module !== "undefined" && module.exports) module.exports = Mor;
   else root.Mor = Mor;
 })(typeof globalThis !== "undefined" ? globalThis : this);

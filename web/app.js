@@ -5,7 +5,7 @@
     en: {
       tagline: "Check that a file was sealed on Zcash and has not changed",
       private: "Your file is hashed inside this browser. Nothing is uploaded: the page is not allowed to connect anywhere.",
-      step1: "1. Seal list", step1hint: "The JSON the sealer exported from a watch-only wallet: python -m mor export --ufvk-file KEY -o seals.json",
+      step1: "1. Seal list", step1hint: "The JSON the sealer exported from a watch-only wallet: python -m mor export --ufvk-file KEY -o seals.json. A batch proof (step 3) can be checked without it.",
       step2: "2. File to check", drop: "Drop the file here or choose it",
       step3: "3. Only if you were given them", salt: "Salt (for a salted seal)", proof: "Batch proof (.mor-proof.json)",
       sealed: "Sealed, unchanged", notFound: "No matching seal", pending: "Seal sent, not mined yet",
@@ -18,11 +18,17 @@
       notProof: "A seal shows that these exact bytes existed by that time and are unchanged. It does not show that the content is true, who wrote it, or who owns it.",
       seals: (n, net) => `${n} seal(s), network: ${net}`, bytes: (n) => `${n} bytes`, badList: "Not a mor seal list.",
       footer: "mor (Kazakh «мөр», seal). Same rules as the command line tool; open source.",
+      inBatch: "This exact document is in the sealed batch",
+      notInBatch: "This document is not the one this proof is for",
+      claimed: "Sealed (the proof says)",
+      claimNote: "Checked in this browser: the document is a leaf of the batch root. The transaction and block come with the proof; to confirm them against the chain, load the seal list (step 1) or run: python -m mor verify FILE --proof PROOF --ufvk-file KEY",
+      noClaim: "The proof does not say where the root was sealed: load the seal list (step 1).",
+      listWins: "The seal list was used; it overrides what the proof says.",
     },
     ru: {
       tagline: "Проверка: файл запечатан в Zcash и не изменён",
       private: "Файл хешируется прямо в браузере. Ничего не загружается: странице запрещено соединяться с сетью.",
-      step1: "1. Список печатей", step1hint: "JSON, который владелец выгрузил из кошелька только для просмотра: python -m mor export --ufvk-file KEY -o seals.json",
+      step1: "1. Список печатей", step1hint: "JSON, который владелец выгрузил из кошелька только для просмотра: python -m mor export --ufvk-file KEY -o seals.json. Доказательство из пакета (шаг 3) можно проверить и без него.",
       step2: "2. Файл для проверки", drop: "Перетащите файл сюда или выберите",
       step3: "3. Только если вам их дали", salt: "Соль (для печати с солью)", proof: "Доказательство из пакета (.mor-proof.json)",
       sealed: "Запечатан, не изменён", notFound: "Печать не найдена", pending: "Печать отправлена, блок ещё не добыт",
@@ -35,11 +41,17 @@
       notProof: "Печать показывает, что именно эти байты существовали к этому времени и не изменились. Она не доказывает, что содержание правдиво, кто автор и кому принадлежит файл.",
       seals: (n, net) => `печатей: ${n}, сеть: ${net}`, bytes: (n) => `${n} байт`, badList: "Это не список печатей mor.",
       footer: "mor (каз. «мөр», печать). Те же правила, что у консольной программы; открытый код.",
+      inBatch: "Именно этот документ входит в запечатанный пакет",
+      notInBatch: "Это доказательство не для этого документа",
+      claimed: "Запечатан (по данным доказательства)",
+      claimNote: "Проверено в браузере: документ входит в корень пакета. Транзакция и блок указаны в доказательстве; чтобы сверить их с блокчейном, загрузите список печатей (шаг 1) или выполните: python -m mor verify FILE --proof PROOF --ufvk-file KEY",
+      noClaim: "В доказательстве не указано, где запечатан корень: загрузите список печатей (шаг 1).",
+      listWins: "Использован список печатей; он важнее того, что написано в доказательстве.",
     },
     kk: {
       tagline: "Файлдың Zcash-та мөрленгенін және өзгермегенін тексеру",
       private: "Файл осы браузердің ішінде хештеледі. Ештеңе жүктелмейді: бетке желіге қосылуға тыйым салынған.",
-      step1: "1. Мөрлер тізімі", step1hint: "Иесі тек көруге арналған әмияннан шығарған JSON: python -m mor export --ufvk-file KEY -o seals.json",
+      step1: "1. Мөрлер тізімі", step1hint: "Иесі тек көруге арналған әмияннан шығарған JSON: python -m mor export --ufvk-file KEY -o seals.json. Топтама дәлелін (3-қадам) онсыз да тексеруге болады.",
       step2: "2. Тексерілетін файл", drop: "Файлды осында сүйреңіз немесе таңдаңыз",
       step3: "3. Тек сізге берілсе", salt: "Тұз (тұзды мөр үшін)", proof: "Топтама дәлелі (.mor-proof.json)",
       sealed: "Мөрленген, өзгермеген", notFound: "Сәйкес мөр жоқ", pending: "Мөр жіберілді, блок әлі өндірілмеген",
@@ -52,6 +64,12 @@
       notProof: "Мөр дәл осы байттардың сол уақытқа дейін болғанын және өзгермегенін көрсетеді. Мазмұнның шындығын, авторын немесе иесін дәлелдемейді.",
       seals: (n, net) => `мөрлер: ${n}, желі: ${net}`, bytes: (n) => `${n} байт`, badList: "Бұл mor мөрлер тізімі емес.",
       footer: "mor («мөр»). Консоль бағдарламасымен бірдей ережелер; ашық код.",
+      inBatch: "Дәл осы құжат мөрленген топтамада бар",
+      notInBatch: "Бұл дәлел осы құжатқа арналмаған",
+      claimed: "Мөрленген (дәлелде жазылғандай)",
+      claimNote: "Браузерде тексерілді: құжат топтама түбірінің бір бөлігі. Транзакция мен блок дәлелде көрсетілген; оларды блокчейнмен салыстыру үшін мөрлер тізімін жүктеңіз (1-қадам) немесе іске қосыңыз: python -m mor verify FILE --proof PROOF --ufvk-file KEY",
+      noClaim: "Дәлелде түбір қай жерде мөрленгені көрсетілмеген: мөрлер тізімін жүктеңіз (1-қадам).",
+      listWins: "Мөрлер тізімі қолданылды; ол дәлелде жазылғаннан маңыздырақ.",
     },
   };
   let lang = "en";
@@ -79,11 +97,38 @@
 
   function row(dl, k, v) { dl.append(el("dt", k), el("dd", v)); }
 
+  async function runProofOnly(box) {
+    let r;
+    try {
+      r = await Mor.checkProof(state.file, state.proof, $("salt").value);
+    } catch (e) {
+      box.className = "bad"; box.append(el("h2", t("notInBatch")), el("p", e.message)); return;
+    }
+    const dl = el("dl");
+    if (r.inBatch) {
+      box.className = "ok";
+      box.append(el("h2", t("inBatch")));
+      if (r.claimed) {
+        row(dl, t("claimed"), `${t("block")} ${r.claimed.height}, ${r.claimed.time} UTC` + (r.claimed.network ? ` (${r.claimed.network})` : ""));
+        row(dl, t("tx"), r.claimed.txid);
+      }
+      row(dl, t("batch"), `${r.root} (${t("leafOf", r.index + 1, r.size)})`);
+    } else {
+      box.className = "bad";
+      box.append(el("h2", t("notInBatch")), el("p", t("proofBad")));
+    }
+    row(dl, t("commitment"), r.commitment);
+    box.append(dl);
+    if (r.inBatch) box.append(el("p", r.claimed ? t("claimNote") : t("noClaim"), "note"));
+    box.append(el("p", t("notProof"), "note"));
+  }
+
   async function run() {
     const box = $("result");
-    if (!state.seals || !state.file) { box.style.display = "none"; return; }
+    if (!state.file || (!state.seals && !state.proof)) { box.style.display = "none"; return; }
     box.replaceChildren();
     box.style.display = "block";
+    if (!state.seals) return runProofOnly(box);
     let r;
     try {
       r = await Mor.check(state.file, state.seals, { salt: $("salt").value, proof: state.proof });
@@ -110,6 +155,7 @@
     for (const s of r.replaces || []) row(dl, t("replaces"), s.oldDigest);
     box.append(dl);
     if (r.hits && r.hits.length > 1) box.append(el("p", t("times", r.hits.length), "note"));
+    if (state.proof && state.proof.sealed) box.append(el("p", t("listWins"), "note"));
     box.append(el("p", t("notProof"), "note"));
   }
 

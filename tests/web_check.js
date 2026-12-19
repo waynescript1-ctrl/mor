@@ -16,5 +16,10 @@ const job = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
       { salt: c.salt, proof: c.proof ? JSON.parse(fs.readFileSync(c.proof, "utf8")) : null });
     out.checks.push({ found: r.found, height: r.first ? r.first.height : null, superseded: (r.supersededBy || []).length });
   }
+  out.proofOnly = [];
+  for (const c of job.proofOnly || []) {
+    const r = await Mor.checkProof(fs.readFileSync(c.file), JSON.parse(fs.readFileSync(c.proof, "utf8")), c.salt);
+    out.proofOnly.push({ inBatch: r.inBatch, height: r.inBatch && r.claimed ? r.claimed.height : null });
+  }
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { console.error(e); process.exit(1); });
