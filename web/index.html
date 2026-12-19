@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- connect-src 'none': this page cannot send anything anywhere, the browser enforces it -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>mor — check a sealed file</title>
+<style>
+  :root { --ink:#1d1a16; --paper:#f6f1e7; --seal:#a3262a; --muted:#6b6257; --ok:#1f6b3a; --bad:#a3262a; --line:#d9cfbd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 Georgia, "Times New Roman", serif; color:var(--ink); background:var(--paper); }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 64px; }
+  header { display:flex; align-items:center; gap:16px; border-bottom:2px solid var(--ink); padding-bottom:14px; }
+  .stamp { width:58px; height:58px; border-radius:50%; border:3px solid var(--seal); color:var(--seal); display:grid; place-items:center; font:700 20px/1 Georgia, serif; transform:rotate(-8deg); flex:none; }
+  h1 { margin:0; font-size:28px; letter-spacing:.5px; }
+  .sub { margin:0; color:var(--muted); font-size:15px; }
+  .langs { margin-left:auto; display:flex; gap:4px; }
+  .langs button { font:600 13px system-ui, sans-serif; border:1px solid var(--ink); background:none; padding:4px 8px; cursor:pointer; }
+  .langs button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+  .private { margin:18px 0; padding:10px 14px; border-left:4px solid var(--ok); background:#fff8; font-size:15px; }
+  fieldset { border:1px solid var(--line); margin:16px 0; padding:14px 16px; background:#fffc; }
+  legend { font:600 13px system-ui, sans-serif; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); padding:0 6px; }
+  label { display:block; font:14px system-ui, sans-serif; margin:6px 0 4px; }
+  input[type=text] { width:100%; font:14px ui-monospace, Consolas, monospace; padding:8px; border:1px solid var(--line); }
+  input[type=file] { font:14px system-ui, sans-serif; }
+  .drop { border:2px dashed var(--line); padding:22px; text-align:center; font:15px system-ui, sans-serif; color:var(--muted); }
+  .drop.over { border-color:var(--seal); color:var(--seal); }
+  .hint { font:13px system-ui, sans-serif; color:var(--muted); margin:4px 0 0; }
+  #result { margin-top:20px; padding:18px; border:2px solid var(--line); background:#fff; display:none; }
+  #result.ok { border-color:var(--ok); } #result.bad { border-color:var(--bad); }
+  #result h2 { margin:0 0 8px; font-size:22px; }
+  #result.ok h2 { color:var(--ok); } #result.bad h2 { color:var(--bad); }
+  #result dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0; font:14px system-ui, sans-serif; }
+  #result dd { margin:0; font-family:ui-monospace, Consolas, monospace; word-break:break-all; }
+  .note { margin-top:12px; font-size:14px; color:var(--muted); }
+  footer { margin-top:28px; font:13px system-ui, sans-serif; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="stamp" aria-hidden="true">мөр</div>
+    <div><h1>mor</h1><p class="sub" data-i18n="tagline"></p></div>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="kk">ҚАЗ</button><button type="button" data-lang="ru">РУС</button><button type="button" data-lang="en">ENG</button>
+    </div>
+  </header>
+
+  <p class="private" data-i18n="private"></p>
+
+  <fieldset>
+    <legend data-i18n="step1"></legend>
+    <input type="file" id="seals" accept=".json,application/json">
+    <p class="hint" data-i18n="step1hint"></p>
+    <p class="hint" id="sealsInfo"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend data-i18n="step2"></legend>
+    <div class="drop" id="drop"><span data-i18n="drop"></span><br><input type="file" id="file"></div>
+    <p class="hint" id="fileInfo"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend data-i18n="step3"></legend>
+    <label for="salt" data-i18n="salt"></label>
+    <input type="text" id="salt" autocomplete="off" spellcheck="false" placeholder="64 hex">
+    <label for="proof" data-i18n="proof"></label>
+    <input type="file" id="proof" accept=".json,application/json">
+  </fieldset>
+
+  <section id="result" aria-live="polite"></section>
+
+  <footer><span data-i18n="footer"></span></footer>
+</main>
+<script src="mor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
