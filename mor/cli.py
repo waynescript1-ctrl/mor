@@ -9,6 +9,7 @@
     proofs B [--ufvk-file F] [--out DIR]     a proof for every file of a batch (+ tx and height once mined)
     supersede OLD NEW                        mark an earlier commitment as replaced
     export --ufvk-file F -o seals.json       seal list for the offline web checker (web/index.html)
+    check-testnet [--offline]                re-check examples/ documents; online: via your own watch-only wallet
     demo                                     the whole flow offline on the mock chain
 
 Chain: --chain mock (default, offline file) or --chain zecd (a zecd wallet over JSON-RPC: --rpc URL,
@@ -397,6 +398,11 @@ def cmd_site(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check_testnet(a: argparse.Namespace) -> int:
+    from .testnet import run
+    return run(a.dir, a.ufvk_file, a.birthday_file, a.offline, a.name, a.port, a.distro, a.timeout, a.keep)
+
+
 def cmd_demo(a: argparse.Namespace) -> int:
     from .demo import run_demo
     return run_demo(Path(a.out))
@@ -493,6 +499,18 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("site", help="static web checker with the sealed Ashyq Qor example, ready to upload")
     p.add_argument("--out", default="dist/site")
     p.set_defaults(fn=cmd_site)
+
+    p = sub.add_parser("check-testnet", help="re-check the sealed examples/ documents: offline, and through a separate watch-only wallet")
+    p.add_argument("--dir", default="examples/ashyq-qor-q4", help="folder with documents/, proofs/ and seals.testnet.json")
+    p.add_argument("--ufvk-file", default="proof/sealer.ufvk.txt", help="the published viewing key")
+    p.add_argument("--birthday-file", default="proof/sealer.birthday.txt", help="the published wallet birthday height")
+    p.add_argument("--offline", action="store_true", help="only the offline part")
+    p.add_argument("--name", default="morcheck", help="watch-only wallet name (default morcheck)")
+    p.add_argument("--port", type=int, default=18332, help="its RPC port (default 18332)")
+    p.add_argument("--distro", default="Ubuntu", help="WSL distribution")
+    p.add_argument("--timeout", type=int, default=900, help="seconds to wait for the wallet to sync")
+    p.add_argument("--keep", action="store_true", help="do not print the hint about stopping the wallet")
+    p.set_defaults(fn=cmd_check_testnet)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")
