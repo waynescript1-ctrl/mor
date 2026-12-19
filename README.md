@@ -2,6 +2,22 @@
 
 *mor* is Kazakh «мөр», a seal. It records that a file existed no later than a given Zcash block and has not changed since, without putting the file, or even its hash, in public view.
 
+## Quickstart (under a minute)
+
+1. **Open `web/index.html`** in any browser (double-click it; no server, no network). Under "Try it on real sealed documents", pick one of the five Ashyq Qor reports sealed in testnet tx `975cd7e7…c080`, block **4762217**, and press **Verify the original**: `SEALED`, leaf, root and block, step by step. Then press **Verify a changed copy**: the page changes one number in memory (for the quarterly report, the closing balance 0.02000000 → 0.02100000) and answers `NOT IN BATCH`, with the changed line and the leaf and root that no longer match. Below it, **Try to cheat** runs five more attempts (a changed character, a proof from another batch, a false tx and block, a moved leaf, seals from a wallet that is not the organization's) through the same check, and each is rejected with its reason.
+   Hosted copy: will be added.
+2. **Run `python -m mor demo`** (Python 3.10+, no dependencies): seal, verify, change one character and fail, salted seal, batch and proof, supersede, export. It ends with `DEMO OK: every step behaved as expected`.
+3. **Read the independent check**, [`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt): a new watch-only wallet built from the published viewing key alone finds the seal memo in block 4762217, all 5 documents `SEALED`, the changed report `NOT FOUND`.
+
+**Who uses it first.** A public fund publishing its quarterly reports: Ashyq Qor, our sister project, seals each report batch so anyone holding one report and its proof can check it is the version the fund had at that block. The same check fits anyone who must later prove a document existed unchanged: a diploma, a contract, meeting minutes.
+
+![Mör poster: what it is, the three-step check, the live testnet transaction and block, and its place in a five-tool path](docs/mor-poster.svg)
+
+> **What is proven, and what is not.**
+> *Proven:* these exact bytes were committed in tx `975cd7e7…c080` at block 4762217 by whoever holds the spending key of the sealer wallet whose viewing key is published in [`proof/sealer.ufvk.txt`](proof/sealer.ufvk.txt); a changed byte, a foreign proof, a false tx or block, or a moved leaf is rejected.
+> *Not proven:* that the content is true, who wrote it, who owns it, that the wallet belongs to a given legal entity, or that nothing else was sealed elsewhere.
+> *Trust:* the web page checks the document against the proof and a bundled seal list; it does not read the chain, so it trusts that list only as far as you trust whoever gave it to you. `python -m mor verify … --chain zecd` from your own watch-only wallet trusts nobody.
+
 > **Accountable privacy.** Zcash lets people stay private while what must be accountable can be proven.
 > Mör proves that an exact document existed at a block, without publishing the document. It is one of four
 > tools built on the same idea: [docs/ACCOUNTABLE_PRIVACY.md](docs/ACCOUNTABLE_PRIVACY.md).
@@ -13,7 +29,7 @@
 ## Demo
 
 - **Link to your video presentation:** will be added with the submission.
-- **Link to your application:** the web verifier is a static page, `web/index.html`; there is no hosted copy. To open it locally, double-click the file (or open it in any browser): it hashes a file inside the browser and checks it against a seal list, with no network connection.
+- **Link to your application:** the web verifier is a static page, `web/index.html` (hosted copy: will be added). To open it locally, double-click the file (or open it in any browser): it carries the five sealed Ashyq Qor documents for the one-click check above, and it hashes your own file inside the browser and checks it against a seal list, with no network connection. `python -m mor site` writes `dist/site/` (the page, the bundled example, the documents and proofs), which can be uploaded to any static host as it is; nothing is deployed by the command.
 
 **Try it in 60 seconds** (Python 3, no dependencies):
 
@@ -125,6 +141,7 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
   python -m mor seal thesis_v2.pdf --replaces <txid of the thesis_v1 seal>   # a new version: verify says "version 2"
   python -m mor who thesis_v2.pdf --ufvk-file org.ufvk.txt --org "Example Fund" --receipt thesis_v2.pdf.mor.json
   python -m mor export --ufvk-file sealer.ufvk.txt -o seals.json
+  python -m mor site                                   # static page + sealed example -> dist/site/, ready to upload
   ```
   Exit codes: 0 sealed/ok, 1 not found or changed, 2 error.
 
@@ -145,7 +162,7 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
   python -m mor demo
   ```
   GitHub Actions (`.github/workflows/ci.yml`) runs both on Python 3.10, 3.12 and 3.13 with Node 20.
-- **Expected results:** `136 passed`, and the demo ends with `DEMO OK: every step behaved as expected`. The tests cover: the memo grammar (strict, no case folding, ZIP 302 non-text memos ignored); salted and streamed hashing; Merkle proofs for every leaf of trees of size 1–33 and 100, and tampered proofs (other content, position, size, path) failing; zecd reply shapes taken from real testnet output (self-send rows, the watch-only shape, a stranger's memo rejected, expired and unmined transactions); the CLI end to end on the mock chain (a different key sees nothing, wrong salt fails, the export leaves non-seal memos out, mainnet needs a flag); and the browser code (`web/mor.js`, run under Node) giving the same hashes, roots, memo parsing and verdicts as the Python code, including on the real testnet seal list; batch proofs handed out one per document (each verifies alone, offline and on the mock chain; one changed byte, a changed index, size, path, root or salt fails; a proof holds no other file's name, salt, commitment or plain hash), and the five sealed Ashyq Qor documents against their proofs and seal list in Python and in the browser code.
+- **Expected results:** `139 passed`, and the demo ends with `DEMO OK: every step behaved as expected`. The tests cover: the memo grammar (strict, no case folding, ZIP 302 non-text memos ignored); salted and streamed hashing; Merkle proofs for every leaf of trees of size 1–33 and 100, and tampered proofs (other content, position, size, path) failing; zecd reply shapes taken from real testnet output (self-send rows, the watch-only shape, a stranger's memo rejected, expired and unmined transactions); the CLI end to end on the mock chain (a different key sees nothing, wrong salt fails, the export leaves non-seal memos out, mainnet needs a flag); and the browser code (`web/mor.js`, run under Node) giving the same hashes, roots, memo parsing and verdicts as the Python code, including on the real testnet seal list; batch proofs handed out one per document (each verifies alone, offline and on the mock chain; one changed byte, a changed index, size, path, root or salt fails; a proof holds no other file's name, salt, commitment or plain hash), and the five sealed Ashyq Qor documents against their proofs and seal list in Python and in the browser code; the page's bundled example (each original passes every step, each changed copy fails at its leaf with the same leaf and root as the Python code, each of the five cheat cases fails at its own step), that `web/example.js` and `dist/site/` match what `python -m mor site` writes, and that the page never parses HTML strings.
 
 ### Proof (live testnet)
 One real seal, made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:
@@ -199,7 +216,7 @@ Honest notes: the documents are copies (line endings normalized to LF; `examples
 ## 7. Project Limitations
 - **Incomplete features:**
   - Sealing from zecd is automatic (`mor seal`). From any other wallet, `mor link` gives a ZIP 321 link, but the person must open it in the wallet that owns the address and send it; we checked the link with zip321-kit's parser, not by paying it from a mobile wallet. A wallet that refuses to pay its own address cannot seal this way.
-  - Verification needs a watch-only wallet synced from the sealer's wallet birthday (`tools/zecd_wallet.py init`). There is no hosted verifier, on purpose.
+  - Verification needs a watch-only wallet synced from the sealer's wallet birthday (`tools/zecd_wallet.py init`). The web page, local or hosted, is a static file that does not read the chain; there is no verifier server, on purpose.
   - The web page checks against an exported seal list; it does not read the chain itself. Whoever hands you `seals.json` could hand you a fake one, so the page is a convenience for people who trust the exporter. For a check that trusts nobody, run `mor verify` against your own watch-only wallet.
   - Mainnet is supported in code but was not run; only testnet was exercised (two live seals: one file, one batch of 5).
   - A batch proof checked without a seal list or a viewing key proves only that the document is a leaf of the proof's root; the tx and height in the proof are the proof maker's claim until the seal list or `mor verify --ufvk-file` confirms them. The page labels them that way.
