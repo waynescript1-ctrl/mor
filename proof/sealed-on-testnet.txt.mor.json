@@ -1,0 +1,13 @@
+{
+  "format": "mor-receipt/1",
+  "file": "sealed-on-testnet.txt",
+  "size": 404,
+  "commitment": "1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d",
+  "salted": false,
+  "salt": null,
+  "memo": "MOR1|1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d",
+  "txid": "dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4",
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-19T10:34:08+00:00"
+}

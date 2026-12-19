@@ -1,0 +1,12 @@
+$ python -m mor verify proof/sealed-on-testnet.txt --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18282/   # watch-only wallet built from the UFVK alone
+SEALED  commitment 1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d
+        existed no later than block 4762100 (2026-12-19T10:34:10+00:00 UTC), tx dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4
+        1 confirmation(s); file is byte-for-byte unchanged since then
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+(exit 0)
+
+$ python -m mor verify changed-copy.txt --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18282/   # same file, one letter changed
+NOT FOUND  commitment fe49ecd1141147de6eed9f79bc9e2565fc08a993d6d102aa9a27667318db384f
+        no seal by this viewing key matches: the file changed, the salt is wrong, or it was never sealed by this key
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+(exit 1)

@@ -1,0 +1,19 @@
+{
+  "format": "mor-seals/1",
+  "network": "test",
+  "exported_at": "2026-12-19T10:34:46+00:00",
+  "viewing_key_sha256": "cd34007cf666d89c",
+  "seals": [
+    {
+      "txid": "dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4",
+      "height": 4762100,
+      "time": "2026-12-19T10:34:10+00:00",
+      "confirmations": 1,
+      "kind": "file",
+      "digest": "1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d",
+      "old": null,
+      "leaves": null,
+      "memo": "MOR1|1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d"
+    }
+  ]
+}
