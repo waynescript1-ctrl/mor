@@ -1,6 +1,6 @@
 """Command line: python -m mor <command> ...
 
-    seal FILE [--salt]                       put sha256(file) (or sha256(salt||file)) on chain
+    seal FILE [--salt] [--replaces TXID]     put sha256(file) (or sha256(salt||file)) on chain; names the seal it replaces
     verify FILE --ufvk-file F [--salt S]     find the seal with the sealer's viewing key
     batch DIR [--salt] [--proofs OUT]        one Merkle root for every file in DIR, one memo
     prove FILE --batch B [--ufvk-file F]     inclusion proof of one file in a batch (+ chain check)
@@ -74,7 +74,7 @@ def cmd_seal(a: argparse.Namespace) -> int:
     path = Path(a.file)
     salt = hashing.new_salt() if a.salt else None
     c = hashing.commit_file(path, salt)
-    text = memo.seal_memo(c, salted=bool(salt))
+    text = memo.seal_memo(c, salted=bool(salt), prev=a.replaces)
     print(f"file:  {path.name} ({path.stat().st_size} bytes)")
     print(f"commitment: {c}" + ("  (salted)" if salt else ""))
     if a.dry_run:
@@ -85,6 +85,7 @@ def cmd_seal(a: argparse.Namespace) -> int:
     receipt = Path(a.receipt) if a.receipt else path.with_name(path.name + RECEIPT_SUFFIX)
     _write_json(receipt, {"format": "mor-receipt/1", "file": path.name, "size": path.stat().st_size,
                           "commitment": c, "salted": bool(salt), "salt": salt, "memo": text, "txid": txid,
+                          "replaces": a.replaces or None,
                           "chain": chain.name, "network": chain.network(), "sent_at": _now()})
     print(f"receipt: {receipt}")
     if salt:
@@ -156,11 +157,11 @@ def cmd_batch(a: argparse.Namespace) -> int:
         entries.append({"name": p.relative_to(d).as_posix(), "commitment": hashing.commit_file(p, salt), "salt": salt})
     commitments = [e["commitment"] for e in entries]
     root = hashing.merkle_root(commitments)
-    text = memo.batch_memo(root, len(entries))
+    text = memo.batch_memo(root, len(entries), prev=a.replaces)
     print(f"batch: {len(entries)} files in {d}")
     print(f"root:  {root}")
     manifest = {"format": "mor-batch/1", "dir": d.name, "size": len(entries), "root": root, "salted": bool(a.salt),
-                "memo": text, "files": entries, "txid": None, "chain": None, "created_at": _now()}
+                "memo": text, "replaces": a.replaces or None, "files": entries, "txid": None, "chain": None, "created_at": _now()}
     if a.dry_run:
         print(f"memo:  {text}\n(dry run: nothing sent)")
     else:
@@ -280,7 +281,7 @@ def export_seals(memos, network: str, key: str) -> dict[str, Any]:
         if s.kind == "foreign":
             continue  # only seals leave the wallet, never other memos
         seals.append({"txid": m.txid, "height": m.height, "time": m.time, "confirmations": m.confirmations,
-                      "kind": s.kind, "digest": s.digest, "old": s.old or None, "leaves": s.leaves or None,
+                      "kind": s.kind, "digest": s.digest, "old": s.old or None, "leaves": s.leaves or None, "prev": s.prev or None,
                       "memo": m.memo})
     seals.sort(key=lambda x: (x["height"] is None, x["height"] or 0, x["txid"]))
     return {"format": "mor-seals/1", "network": network, "exported_at": _now(),
@@ -323,6 +324,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("file")
     p.add_argument("--salt", action="store_true", help="salted commitment (stops guessing attacks)")
     p.add_argument("--receipt", help=f"receipt path (default FILE{RECEIPT_SUFFIX})")
+    p.add_argument("--replaces", metavar="TXID", help="txid of the earlier seal this one replaces (a new version)")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_seal)
 
@@ -339,6 +341,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("dir")
     p.add_argument("--salt", action="store_true", help="one random salt per file")
     p.add_argument("--out", help=f"manifest path (default DIR{BATCH_SUFFIX})")
+    p.add_argument("--replaces", metavar="TXID", help="txid of the earlier batch seal this one replaces")
     p.add_argument("--proofs", metavar="DIR", help="also write one inclusion proof per file into DIR")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_batch)

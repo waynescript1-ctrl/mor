@@ -23,6 +23,9 @@
       claimed: "Sealed (the proof says)",
       claimNote: "Checked in this browser: the document is a leaf of the batch root. The transaction and block come with the proof; to confirm them against the chain, load the seal list (step 1) or run: python -m mor verify FILE --proof PROOF --ufvk-file KEY",
       noClaim: "The proof does not say where the root was sealed: load the seal list (step 1).",
+      version: "Version", replacesTx: "Replaces seal", replacedByTx: "Replaced by seal",
+      notMinedYet: "not mined yet", unknownPrev: "The chain names an earlier seal that is not in this list.",
+      stillGenuine: (h) => `This version is superseded, but it still verifies: it existed no later than block ${h}.`,
       listWins: "The seal list was used; it overrides what the proof says.",
     },
     ru: {
@@ -46,6 +49,9 @@
       claimed: "Запечатан (по данным доказательства)",
       claimNote: "Проверено в браузере: документ входит в корень пакета. Транзакция и блок указаны в доказательстве; чтобы сверить их с блокчейном, загрузите список печатей (шаг 1) или выполните: python -m mor verify FILE --proof PROOF --ufvk-file KEY",
       noClaim: "В доказательстве не указано, где запечатан корень: загрузите список печатей (шаг 1).",
+      version: "Версия", replacesTx: "Заменяет печать", replacedByTx: "Заменена печатью",
+      notMinedYet: "блок ещё не добыт", unknownPrev: "Цепочка называет более раннюю печать, которой нет в этом списке.",
+      stillGenuine: (h) => `Эта версия заменена, но по-прежнему подтверждается: она существовала не позднее блока ${h}.`,
       listWins: "Использован список печатей; он важнее того, что написано в доказательстве.",
     },
     kk: {
@@ -69,6 +75,9 @@
       claimed: "Мөрленген (дәлелде жазылғандай)",
       claimNote: "Браузерде тексерілді: құжат топтама түбірінің бір бөлігі. Транзакция мен блок дәлелде көрсетілген; оларды блокчейнмен салыстыру үшін мөрлер тізімін жүктеңіз (1-қадам) немесе іске қосыңыз: python -m mor verify FILE --proof PROOF --ufvk-file KEY",
       noClaim: "Дәлелде түбір қай жерде мөрленгені көрсетілмеген: мөрлер тізімін жүктеңіз (1-қадам).",
+      version: "Нұсқа", replacesTx: "Ауыстыратын мөр", replacedByTx: "Ауыстырған мөр",
+      notMinedYet: "блок әлі өндірілмеген", unknownPrev: "Тізбекте бұл тізімде жоқ ертерек мөр аталған.",
+      stillGenuine: (h) => `Бұл нұсқа ауыстырылған, бірақ әлі расталады: ${h}-блоктан кешіктірмей болған.`,
       listWins: "Мөрлер тізімі қолданылды; ол дәлелде жазылғаннан маңыздырақ.",
     },
   };
@@ -153,7 +162,15 @@
     row(dl, t("commitment"), r.commitment);
     for (const s of r.supersededBy || []) row(dl, t("replacedBy"), `${s.newDigest} (${t("block")} ${s.height})`);
     for (const s of r.replaces || []) row(dl, t("replaces"), s.oldDigest);
+    const v = r.version;
+    if (v) {
+      row(dl, t("version"), String(v.number));
+      for (const p of v.replaces) row(dl, t("replacesTx"), p.txid || p.digest);
+      for (const n of v.replaced_by) row(dl, t("replacedByTx"), `${n.txid} (${n.height === null ? t("notMinedYet") : t("block") + " " + n.height})`);
+    }
     box.append(dl);
+    if (v && v.predecessor_unknown) box.append(el("p", t("unknownPrev"), "note"));
+    if (v && v.superseded && r.first) box.append(el("p", t("stillGenuine", r.first.height), "note"));
     if (r.hits && r.hits.length > 1) box.append(el("p", t("times", r.hits.length), "note"));
     if (state.proof && state.proof.sealed) box.append(el("p", t("listWins"), "note"));
     box.append(el("p", t("notProof"), "note"));

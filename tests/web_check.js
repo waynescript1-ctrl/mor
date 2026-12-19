@@ -11,10 +11,15 @@ const job = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
   for (const p of job.paths) out.roots.push(await Mor.rootFromPath(p.commitment, p.index, p.size, p.path));
   out.kinds = job.memos.map((m) => Mor.parseMemo(m).kind);
   out.checks = [];
-  for (const c of job.checks) {
+  for (const c of job.checks || []) {
     const r = await Mor.check(fs.readFileSync(c.file), JSON.parse(fs.readFileSync(c.seals, "utf8")),
       { salt: c.salt, proof: c.proof ? JSON.parse(fs.readFileSync(c.proof, "utf8")) : null });
     out.checks.push({ found: r.found, height: r.first ? r.first.height : null, superseded: (r.supersededBy || []).length });
+  }
+  out.versions = [];
+  for (const v of job.versions || []) {
+    const r = Mor.find(v.seals, v.commitment);
+    out.versions.push(r.version);
   }
   out.proofOnly = [];
   for (const c of job.proofOnly || []) {

@@ -73,11 +73,16 @@
       return foreign;
     }
     if (!HEX64.test(f[1])) return foreign;
-    if (f.length === 2) return { kind: "file", digest: f[1] };
+    let prev = "";
+    if (f.length >= 3) {
+      const pm = /^R([0-9a-f]{64})$/.exec(f[f.length - 1]);
+      if (pm) { prev = pm[1]; f.pop(); }
+    }
+    if (f.length === 2) return { kind: "file", digest: f[1], prev };
     if (f.length === 3) {
-      if (f[2] === "S") return { kind: "salted", digest: f[1] };
+      if (f[2] === "S") return { kind: "salted", digest: f[1], prev };
       const m = /^B([1-9][0-9]{0,6})$/.exec(f[2]);
-      if (m) return { kind: "batch", digest: f[1], leaves: parseInt(m[1], 10) };
+      if (m) return { kind: "batch", digest: f[1], leaves: parseInt(m[1], 10), prev };
     }
     return foreign;
   }
@@ -103,7 +108,46 @@
     for (const l of [r.hits, r.pending, r.supersededBy, r.replaces]) l.sort((a, b) => key(a) - key(b) || (a.txid < b.txid ? -1 : 1));
     r.found = r.hits.length > 0;
     r.first = r.hits[0] || null;
+    r.version = r.first ? versions(r.first, target, seals) : null;
     return r;
+  }
+
+  /** Same as mor/verify.py versions(): version number and neighbours, from the seal list alone. */
+  function versions(first, target, seals) {
+    const parsed = seals.map((s) => ({ s, m: parseMemo(s.memo) }));
+    const byTx = new Map(parsed.map((p) => [p.s.txid, p]));
+    const mined = (p) => p.s.height !== null && p.s.height !== undefined;
+    const link = (p) => ({ txid: p.s.txid, height: p.s.height === undefined ? null : p.s.height, digest: p.m.digest, kind: p.m.kind });
+    const earliestByDigest = (d) => {
+      const c = parsed.filter((p) => ["file", "salted", "batch", "supersede"].includes(p.m.kind) && p.m.digest === d && mined(p));
+      c.sort((a, b) => a.s.height - b.s.height || (a.s.txid < b.s.txid ? -1 : 1));
+      return c[0] || null;
+    };
+    let number = 1, unknown = false, curTx = first.txid, curDigest = target;
+    const back = [], seen = new Set([first.txid]);
+    for (;;) {
+      const cur = byTx.get(curTx);
+      let nxt = null;
+      if (cur.m.kind !== "supersede" && cur.m.prev) {
+        if (seen.has(cur.m.prev)) break;
+        number++;
+        if (!byTx.has(cur.m.prev)) { back.push({ txid: cur.m.prev, height: null, digest: null, kind: "unknown" }); unknown = true; break; }
+        nxt = byTx.get(cur.m.prev);
+      } else {
+        let old = cur.m.kind === "supersede" ? cur.m.old : "";
+        if (!old) { const sup = parsed.find((p) => p.m.kind === "supersede" && p.m.digest === curDigest); old = sup ? sup.m.old : ""; }
+        if (!old) break;
+        number++;
+        nxt = earliestByDigest(old);
+        if (!nxt || seen.has(nxt.s.txid)) { back.push({ txid: null, height: null, digest: old, kind: "unknown" }); unknown = true; break; }
+      }
+      back.push(link(nxt));
+      seen.add(nxt.s.txid);
+      curTx = nxt.s.txid; curDigest = nxt.m.digest;
+    }
+    const forward = parsed.filter((p) => p.s.txid !== first.txid && (p.m.prev === first.txid || (p.m.kind === "supersede" && p.m.old === target))).map(link);
+    forward.sort((a, b) => (a.height === null) - (b.height === null) || (a.height || 0) - (b.height || 0) || (a.txid < b.txid ? -1 : 1));
+    return { number, predecessor_unknown: unknown, replaces: back, replaced_by: forward, superseded: forward.some((f) => f.height !== null) };
   }
 
   /** Same as mor/verify.py check_proof: the proof's memo (what the chain holds) must name its root and size. */

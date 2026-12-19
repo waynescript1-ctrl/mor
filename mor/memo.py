@@ -5,6 +5,9 @@
     MOR1|<merkle root hex>|B<n>    a batch: RFC 6962 Merkle root over n file commitments
     MOR1|SUPERSEDE|<old>|<new>     the sealer marks an earlier commitment as replaced by a newer one
 
+Any of the first three may end with ``|R<txid>``: the seal names the earlier seal transaction it replaces
+(a version chain: "this is the next version of the seal in that transaction").
+
 Only the hash goes on chain. The memo is plain ASCII, far below the 512-byte memo field.
 Parsing never raises: anything else is ``kind="foreign"`` and is ignored by verification.
 
@@ -24,6 +27,7 @@ MEMO_MAX_BYTES = 512
 SUPERSEDE = "SUPERSEDE"
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _BATCH = re.compile(r"^B([1-9][0-9]{0,6})$")
+_PREV = re.compile(r"^R([0-9a-f]{64})$")
 
 Kind = Literal["file", "salted", "batch", "supersede", "foreign"]
 
@@ -38,6 +42,7 @@ class Seal:
     digest: str = ""  # file/salted/batch: the committed hash; supersede: the new hash
     old: str = ""  # supersede only
     leaves: int = 0  # batch only
+    prev: str = ""  # file/salted/batch: txid of the earlier seal this one replaces ("" = none named)
     raw: str = ""
 
 
@@ -48,14 +53,21 @@ def _hex(d: str) -> str:
     return d
 
 
-def seal_memo(digest: str, salted: bool = False) -> str:
-    return SEP.join((PREFIX, _hex(digest), "S")) if salted else SEP.join((PREFIX, _hex(digest)))
+def _prev_field(prev: str | None) -> tuple[str, ...]:
+    if not prev:
+        return ()
+    return ("R" + _hex(prev),)
 
 
-def batch_memo(root: str, leaves: int) -> str:
+def seal_memo(digest: str, salted: bool = False, prev: str | None = None) -> str:
+    parts = (PREFIX, _hex(digest)) + (("S",) if salted else ()) + _prev_field(prev)
+    return SEP.join(parts)
+
+
+def batch_memo(root: str, leaves: int, prev: str | None = None) -> str:
     if isinstance(leaves, bool) or not isinstance(leaves, int) or not 1 <= leaves <= 9_999_999:
         raise MemoError("batch size must be 1..9999999")
-    return SEP.join((PREFIX, _hex(root), f"B{leaves}"))
+    return SEP.join((PREFIX, _hex(root), f"B{leaves}") + _prev_field(prev))
 
 
 def supersede_memo(old: str, new: str) -> str:
@@ -93,12 +105,18 @@ def parse(memo: str | bytes | None) -> Seal:
         return foreign
     if not _HEX64.match(f[1]):
         return foreign
+    prev = ""
+    if len(f) >= 3:
+        pm = _PREV.match(f[-1])
+        if pm:
+            prev = pm.group(1)
+            f = f[:-1]
     if len(f) == 2:
-        return Seal("file", digest=f[1], raw=raw)
+        return Seal("file", digest=f[1], prev=prev, raw=raw)
     if len(f) == 3:
         if f[2] == "S":
-            return Seal("salted", digest=f[1], raw=raw)
+            return Seal("salted", digest=f[1], prev=prev, raw=raw)
         m = _BATCH.match(f[2])
         if m:
-            return Seal("batch", digest=f[1], leaves=int(m.group(1)), raw=raw)
+            return Seal("batch", digest=f[1], leaves=int(m.group(1)), prev=prev, raw=raw)
     return foreign

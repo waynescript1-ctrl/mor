@@ -56,6 +56,28 @@ def test_same_answers_as_python(tmp_path):
     assert [c["found"] for c in out["checks"]] == [True, False, False, True, True]
 
 
+def test_version_chain_same_as_python(tmp_path):
+    from mor.chain import ChainMemo
+    from mor.verify import find
+    T = ["11" * 32, "22" * 32, "33" * 32, "44" * 32]
+    texts = [memo.seal_memo("aa" * 32), memo.seal_memo("bb" * 32, prev=T[0]), memo.seal_memo("cc" * 32, prev=T[1]),
+             memo.supersede_memo("cc" * 32, "dd" * 32)]
+    heights = [10, 20, 30, None]
+    cms = [ChainMemo(t, m, h, None, 1) for t, m, h in zip(T, texts, heights)]
+    seals = [{"txid": t, "memo": m, "height": h} for t, m, h in zip(T, texts, heights)]
+    targets = ["aa" * 32, "bb" * 32, "cc" * 32, "dd" * 32, "ee" * 32]
+    out = run_node({"commits": [], "paths": [], "memos": [], "versions": [{"seals": seals, "commitment": c} for c in targets]},
+                   tmp_path)
+    for c, got in zip(targets, out["versions"]):
+        want = find(c, cms).version
+        if want is None:
+            assert got is None
+            continue
+        assert got["number"] == want["number"] and got["superseded"] == want["superseded"]
+        assert [x["txid"] for x in got["replaces"]] == [x["txid"] for x in want["replaces"]]
+        assert [x["txid"] for x in got["replaced_by"]] == [x["txid"] for x in want["replaced_by"]]
+
+
 def test_page_is_offline_and_trilingual():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     assert "connect-src 'none'" in html

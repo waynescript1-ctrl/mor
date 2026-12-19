@@ -59,6 +59,7 @@ class Result:
     superseded_by: list[SealHit] = field(default_factory=list)  # SUPERSEDE memos naming this as old
     replaces: list[SealHit] = field(default_factory=list)  # SUPERSEDE memos naming this as new
     batch: dict[str, Any] | None = None
+    version: dict[str, Any] | None = None  # see versions(): number, replaces, replaced_by, superseded
 
     def to_dict(self) -> dict[str, Any]:
         from dataclasses import asdict
@@ -77,6 +78,7 @@ def find(commitment: str, memos: Iterable[ChainMemo], *, batch_root: str | None 
          batch_size: int | None = None) -> Result:
     """Look up a file commitment, or (with ``batch_root``) a Merkle root of the given size."""
     target = batch_root or commitment
+    memos = list(memos)
     r = Result(commitment=commitment)
     for m in memos:
         s = memo.parse(m.memo)
@@ -97,7 +99,71 @@ def find(commitment: str, memos: Iterable[ChainMemo], *, batch_root: str | None 
         lst.sort(key=_order)
     r.found = bool(r.hits)
     r.first = r.hits[0] if r.hits else None
+    if r.first:
+        r.version = versions(r.first, target, memos)
     return r
+
+
+def _link(m: ChainMemo, s: memo.Seal) -> dict[str, Any]:
+    return {"txid": m.txid, "height": m.height, "time": m.time, "digest": s.digest, "kind": s.kind}
+
+
+def versions(first: SealHit, target: str, memos: list[ChainMemo]) -> dict[str, Any]:
+    """Where this seal stands in a version chain, from the sealer's own memos only (offline, no network).
+
+    A seal names its predecessor by transaction (``|R<txid>``), or the sealer wrote a SUPERSEDE memo
+    old -> new. The number is 1 + the number of predecessors the chain declares; a predecessor whose
+    transaction is not among the sealer's memos is counted but listed as unknown. A superseded version
+    keeps its own proof: it still "existed no later than block H"; it is only marked as replaced once a
+    mined newer seal naming it is known.
+    """
+    parsed = [(m, memo.parse(m.memo)) for m in memos]
+    by_txid = {m.txid: (m, s) for m, s in parsed}
+
+    def earliest_by_digest(d: str):
+        c = [(m, s) for m, s in parsed if s.kind in ("file", "salted", "batch", "supersede") and s.digest == d
+             and m.height is not None]
+        return min(c, key=lambda x: _order(_hit(x[0], x[1]))) if c else None
+
+    number, back, unknown = 1, [], False
+    cur_tx, cur_digest, seen = first.txid, target, {first.txid}
+    while True:
+        m, s = by_txid[cur_tx]
+        nxt = None
+        if s.kind != "supersede" and s.prev:  # named by txid
+            if s.prev in seen:
+                break
+            number += 1
+            if s.prev not in by_txid:
+                back.append({"txid": s.prev, "height": None, "time": None, "digest": None, "kind": "unknown"})
+                unknown = True
+                break
+            nxt = by_txid[s.prev]
+        else:
+            old = s.old if s.kind == "supersede" else ""
+            if not old:  # a plain seal: is it the NEW side of a supersede memo?
+                sup = [ss for mm, ss in parsed if ss.kind == "supersede" and ss.digest == cur_digest]
+                old = sup[0].old if sup else ""
+            if not old:
+                break
+            number += 1
+            nxt = earliest_by_digest(old)
+            if nxt is None or nxt[0].txid in seen:
+                back.append({"txid": None, "height": None, "time": None, "digest": old, "kind": "unknown"})
+                unknown = True
+                break
+        back.append(_link(*nxt))
+        seen.add(nxt[0].txid)
+        cur_tx, cur_digest = nxt[0].txid, nxt[1].digest
+    forward = []
+    for m, s in parsed:
+        if m.txid == first.txid:
+            continue
+        if s.prev == first.txid or (s.kind == "supersede" and s.old == target):
+            forward.append(_link(m, s))
+    forward.sort(key=lambda d: (d["height"] is None, d["height"] or 0, d["txid"]))
+    return {"number": number, "predecessor_unknown": unknown, "replaces": back, "replaced_by": forward,
+            "superseded": any(f["height"] is not None for f in forward)}
 
 
 def check_proof(proof: dict[str, Any], commitment: str) -> str | None:
@@ -136,6 +202,20 @@ def describe(r: Result) -> list[str]:
         lines.append(f"NOT FOUND  commitment {r.commitment}")
         lines.append("        no seal by this viewing key matches: the file changed, the salt is wrong,"
                      " or it was never sealed by this key")
+    v = r.version
+    if v and r.first:
+        lines.append(f"VERSION {v['number']}  this document is version {v['number']} of its seal chain"
+                     + ("; the chain names an earlier seal that is not in this wallet's history" if v["predecessor_unknown"] else ""))
+        for p in v["replaces"]:
+            ref = p["txid"] or p["digest"]
+            at = f" (block {p['height']})" if p["height"] is not None else ""
+            lines.append(f"        replaces {ref}{at}")
+        for n in v["replaced_by"]:
+            at = f"block {n['height']}" if n["height"] is not None else "not mined yet"
+            lines.append(f"        replaced by tx {n['txid']} ({at})")
+        if v["superseded"]:
+            lines.append(f"        STATUS: SUPERSEDED. This version is still genuine: it existed no later than block"
+                         f" {r.first.height}; a newer seal exists")
     for s in r.superseded_by:
         new = memo.parse(s.memo).digest
         lines.append(f"SUPERSEDED by {new} at block {s.height} ({s.time} UTC), tx {s.txid}")
