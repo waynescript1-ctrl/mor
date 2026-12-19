@@ -1,0 +1,115 @@
+# Mör next to the developer resources of Category III
+
+Every developer resource listed on the [Records & Verification page](https://buildz.cash/category/records-verification)
+(read 2026-12-20; its exact text is in [category-iii.txt](category-iii.txt)), row by row: what it does according
+to its own README or post, what Mör does, and where the other one is stronger. Code was read at the commit named;
+forum posts as of 2026-12-20.
+
+## zOpenTimestamps (the closest tool)
+
+[AbdelStark/zopentimestamps](https://github.com/AbdelStark/zopentimestamps), commit
+`a83e060c2fe753657e0d7bc94895dea60da33e47` (2025-12-18), [discussion](https://forum.zcashcommunity.com/t/zopentimestamps-zcash-blockchain-timestamping/53868). Read: README, `crates/zots-zcash/src/memo.rs`,
+`crates/zots-zcash/src/wallet.rs` (`verify_timestamp_tx`). Not built or run by us (Rust workspace pinned to
+librustzcash rev `9f47de6`).
+
+| | zOpenTimestamps | Mör | Stronger |
+|---|---|---|---|
+| What goes on chain | self-send shielded tx; memo = 8-byte magic `\x00zOTS\x00\x00\x01` + 32-byte hash, zero-padded | self-send shielded tx; text memo `MOR1\|<sha256>` (ZIP 302), `\|S` salted, `\|B<n>` batch root, `\|R<txid>` version ([PROTOCOL.md](../PROTOCOL.md)) | equal idea; both keep the hash out of public view |
+| Hash | SHA-256, optional BLAKE3 | SHA-256 only | **zOTS** (two algorithms) |
+| Guessable documents | plain hash: a viewing-key holder can confirm a guessed file | `--salt`: `sha256(salt‖file)`, the salt goes only to whoever checks that one file | **Mör** |
+| Many files in one tx | one hash per transaction | `mor batch`: one Merkle root (RFC 9162) for N files, one proof per file (live: batches of 5, 7, 4, 1, 5 and 8) | **Mör** |
+| Who may verify | the README says verification needs the creator's viewing keys; `verify_timestamp_tx` derives them from `ZOTS_SEED`, so as written the verifier needs the seed | the sealer's UFVK only, in a watch-only zecd wallet; spending keys and seed phrases are refused (`tests/test_verify.py`) | **Mör** |
+| A memo someone else sent | `verify_timestamp_tx` accepts any decrypted Sapling or Orchard output whose memo holds the hash, so anyone who pays the sealer's address that memo passes | only memos of transactions the sealer's wallet spent in count (`tests/test_chain.py::test_memo_from_a_stranger_is_never_a_seal`) | **Mör** |
+| Without any viewing key | not possible | one seal can be shown with a [zreceipt](#zreceipt) receipt for its output: `mor verify FILE --zreceipt D.json` ([receipts](receipts/)) | **Mör** |
+| Proof file | `.zots` JSON (hash, txid, height, block time) and a compact `zots1…` CBOR+Base64 form for EXIF, git trailers, QR | `.mor.json` receipt, `.mor-proof.json` per batch file, `seals.json` list | **zOTS** (compact embeddable form) |
+| Sharing proofs | publishes proofs as Nostr events | files handed out by hand | **zOTS** |
+| Interfaces | CLI, TUI, native desktop app (iced) | CLI and a static web page in kk/ru/en that hashes in the browser, [mor-seal.pages.dev](https://mor-seal.pages.dev/) | different: zOTS a desktop app, Mör a page with no install |
+| Wallet | built in (librustzcash client, own sync from a seed) | zecd over JSON-RPC, or any wallet that pays a ZIP 321 link (`mor link`) | **zOTS** (one binary); Mör needs zecd for automatic sealing |
+| Versions, corrections | no | `--replaces TXID`, `supersede` | **Mör** |
+| Deadline check | no | `verify --deadline-height H` / `--deadline T` → ON TIME / LATE | **Mör** |
+| Finality, reorgs | waits for confirmation | `SEALED` after 10 confirmations, `PENDING` before, `REORGED` if the recorded block hash changed | **Mör** |
+| Live evidence | Bitcoin whitepaper stamped on testnet (README screenshot) | 8 seals of one published wallet, [PROOF.md](../PROOF.md) | — |
+| Tests | 31 Rust `#[test]` functions | the pytest suite ([TESTING.md](TESTING.md)) plus Node parity of the web code | — |
+| Network | testnet only, mainnet discouraged | testnet run; mainnet needs `--allow-mainnet` and was not run | equal |
+
+Both tools prove "these bytes existed by this block"; neither proves truth, authorship or ownership.
+
+## zreceipt
+
+[Cosmiq2025/zreceipt](https://github.com/Cosmiq2025/zreceipt), commit `997178388def8f233a0dbc4fa768266ab0837206`
+(2026-10-26), [grant discussion](https://forum.zcashcommunity.com/t/grant-application-zreceipt-payment-disclosures-for-shielded-zcash-zip-311/58332).
+**Used, not only compared.** Built from source in WSL; it creates a receipt for one output from the raw
+transaction and a UFVK, and verifies it by recovering the note with the output's `ock` and checking the note
+commitment.
+
+- As published it could not read today's testnet transactions: `invalid consensus branch id 0x42e13092`
+  (NU8). Moving its librustzcash crates to `zcash_primitives 0.32.1` / `zcash_protocol 0.12.1` /
+  `zcash_keys 0.18` / `orchard 0.17` / `sapling-crypto 0.10` and one changed call made it work:
+  [zreceipt-nu8.patch](zreceipt-nu8.patch) (Cargo.lock not included; its own test suite was not rerun).
+- With that build we made receipts for seal transactions of our published sealer wallet. Each opens exactly
+  one output and shows its memo, the `MOR1|…` seal, without the viewing key: [receipts/](receipts/).
+  `mor verify FILE --zreceipt <zreceipt verify output>` then checks the file (or its batch proof) against
+  that memo; `mor check-explorer TXID` gives the block (`tests/test_records.py`).
+- And for the wallet's one real payment to someone else (`9f76e7ed…`, 0.001 TAZ): the receipt shows the
+  amount, recipient and memo of that payment only. That is the "payment receipts" idea of the category,
+  done by zreceipt; Mör adds the sealed statement row the payment belongs to
+  ([examples/statement](../examples/statement)).
+
+| | zreceipt | Mör | Stronger |
+|---|---|---|---|
+| Proves | the content of one output of one transaction (value, recipient, memo) | a file existed by a block and is unchanged | different jobs |
+| Needs from the verifier | the receipt and the raw transaction | the UFVK (or, with zreceipt, only a receipt) | **zreceipt** (less disclosed) |
+| Who sent it | not proven (ZIP 311 spend authority not implemented, says its README) | `mor who`: only transactions the wallet spent in, via the UFVK | **Mör** for authorship |
+| Mined in a block | via its server and an explorer; not when the tx is pasted | via the watch-only wallet or `check-explorer` | equal |
+| Browser | WebAssembly verifier, live site | static page, hashes in the browser | equal |
+
+## ZIP-311
+
+[zips.z.cash/zip-0311](https://zips.z.cash/zip-0311), Draft. Payment disclosures: Sapling spends (with spend
+proof and spend authorization signature) and Sapling outputs (with their outgoing cipher key); Orchard is TODO.
+Mör does not implement ZIP 311. It uses the output half of it through zreceipt above (which extends the output
+step to Orchard and Ironwood). The spend-authority half is what would let a receipt also say *who* sealed,
+without a viewing key; today `mor who` needs the UFVK for that.
+
+## Selected-Payment Receipts SDK
+
+[Grant discussion](https://forum.zcashcommunity.com/t/grant-application-zcash-selected-payment-receipts-sdk/57729)
+(posted 2026-09-21; ZCG did not advance it on 2026-09-30; no code linked). Proposed: receipt format, wallet export
+with a disclosure preview ("output-selective, not field-selective"), a standalone verifier reporting output
+evidence, invoice matching and confirmation separately. Mör has no wallet export or preview of its own; its
+verifier reports the same three things separately for seals (`DISCLOSED`, the file match, `check-explorer`).
+The SDK, had it been built, would be stronger for payments; nothing of it exists to run.
+
+## Tachyon Payment Receipts
+
+[Discussion](https://forum.zcashcommunity.com/t/receipts-for-tachyon-payments/59555) (2026-11-23). Tachyon
+removes viewing keys; a receipt would carry the note commitment and its opening so a verifier recomputes `cm`
+and finds it in the bundle; v0 does not prove control of the key. Mör relies on viewing keys (UFVK) to find
+seals and to say which wallet sealed; under Tachyon that part would have to move to receipts like these or to
+zreceipt-style outputs. Not applicable to today's testnet; no Tachyon network exists to test against.
+
+## ZProof
+
+[Proposal](https://forum.zcashcommunity.com/t/zproof-zcash-native-r-d-project/53871) (2025-12-17; ZCG rejected
+it on 2026-01-05; no code). Proposed: a Rust library and CLI proving that data "existed at or before a given
+Zcash time reference" with local hashing and no raw data published, plus a proof spec with test vectors. Mör
+is that, built: hashing is local, only a salted hash goes into an encrypted memo, and
+[PROTOCOL.md](../PROTOCOL.md) has [test vectors](../tests/vectors/vectors.json) the Python and browser code
+reproduce. ZProof planned Rust; Mör is Python and JavaScript.
+
+## librustzcash
+
+[zcash/librustzcash](https://github.com/zcash/librustzcash). Mör itself does not link it: it talks to zecd
+(which is built on it) over JSON-RPC and stays standard-library Python. We used its crates directly once, to
+bring zreceipt to NU8 (`zcash_primitives 0.32.1`, `zcash_protocol 0.12.1`, `zcash_keys 0.18.1`), above.
+
+## Zcash Wallet SDKs (Swift, Kotlin)
+
+[Swift](https://github.com/zcash/zcash-swift-wallet-sdk), [Kotlin](https://github.com/zcash/zcash-android-wallet-sdk).
+Not used: Mör has no mobile app. `mor link` makes a ZIP 321 link that a mobile wallet built on these SDKs could
+pay to itself to seal; we have not paid one from a phone (README, Limitations).
+
+## Zcash Testnet
+
+[Testnet guide](https://zcash.readthedocs.io/en/latest/rtd_pages/testnet_guide.html). Every seal in this
+repository is on testnet, from one wallet whose viewing key is published: [PROOF.md](../PROOF.md).

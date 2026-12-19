@@ -1,0 +1,46 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 5510d43..518e7b2 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -11,19 +11,19 @@ edition = "2024"
+ anyhow = "1.0.104"
+ base64 = "0.23.1"
+ hex = "0.4.3"
+-orchard = { version = "0.15", default-features = false, features = ["std"] }
+-sapling = { package = "sapling-crypto", version = "0.7", default-features = false }
++orchard = { version = "0.17", default-features = false, features = ["std"] }
++sapling = { package = "sapling-crypto", version = "0.10", default-features = false }
+ serde = { version = "1.0.229", features = ["derive"] }
+ serde_json = "1.0.151"
+-zcash_keys = { version = "0.16", features = ["orchard", "sapling"] }
+-zcash_note_encryption = "0.4"
+-zcash_primitives = { version = "0.30.1", default-features = false, features = ["std"] }
+-zcash_protocol = "0.10"
+-zip32 = "0.2.1"
++zcash_keys = { version = "0.18", features = ["orchard", "sapling"] }
++zcash_note_encryption = "0.5"
++zcash_primitives = { version = "0.32.1", default-features = false, features = ["std"] }
++zcash_protocol = "0.12"
++zip32 = "0.3"
+ 
+ [dev-dependencies]
+-sapling = { package = "sapling-crypto", version = "0.7", features = ["circuit", "test-dependencies"] }
+-orchard = { version = "0.15", features = ["circuit"] }
++sapling = { package = "sapling-crypto", version = "0.10", features = ["circuit", "test-dependencies"] }
++orchard = { version = "0.17", features = ["circuit"] }
+ pasta_curves = "0.5"
+ ff = "0.13"
+ incrementalmerkletree = "0.8"
+diff --git a/src/lib.rs b/src/lib.rs
+index d1fd673..e13a80a 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -156,7 +156,7 @@ fn memo_text(bytes: &[u8; 512]) -> Option<String> {
+ }
+ 
+ fn encode_orchard(net: Net, addr: orchard::Address) -> String {
+-    UnifiedAddress::from_receivers(Some(addr), None, None)
++    UnifiedAddress::from_receivers(Some(addr), None, None, None, None)
+         .expect("orchard receiver alone forms a valid UA")
+         .encode(&net.params())
+ }

@@ -1,0 +1,69 @@
+Source: https://buildz.cash/category/records-verification, read 2026-12-20 (page text, links in brackets).
+
+CATEGORY III
+Records & Verification
+Project ideas
+One of the consequences of financial privacy is that users need a mechanism for proving transactions to accountants, employers, banks and other parties without disclosing unrelated activity.
+Payment receipts
+Generate and verify evidence of an individual shielded payment.
+Expense verification
+Let employees submit evidence of purchases without revealing unrelated transactions.
+Selective financial disclosure
+Export information about selected transactions for an auditor.
+Document verification
+Build a document registration interface using existing timestamping tools.
+Grant expenditure verification
+Match disclosed payments against approved project expenses.
+Certificate verification
+Allow institutions to issue certificates that recipients can independently verify.
+Sealed submissions
+Record commitments to competition entries before a deadline.
+Proof of funds
+Research a mechanism for proving a balance threshold without revealing the balance.
+These ideas are starting points; teams can choose one or more workflows or explore their own.
+Developer resources
+Resource
+Description
+Links
+zreceipt
+Explore an experimental payment-disclosure implementation and its current verification limits, including incomplete spend-authority proofs.
+[https://github.com/Cosmiq2025/zreceipt]
+GitHub
+[https://forum.zcashcommunity.com/t/grant-application-zreceipt-payment-disclosures-for-shielded-zcash-zip-311/58332]
+Grant discussion
+ZIP-311
+Read the draft specification for disclosing selected shielded spends and outputs.
+[https://zips.z.cash/zip-0311]
+Draft specification
+Selected-Payment Receipts SDK
+Explore a proposed SDK for payment-specific evidence, disclosure previews and independent verification.
+[https://forum.zcashcommunity.com/t/grant-application-zcash-selected-payment-receipts-sdk/57729]
+Grant discussion
+Tachyon Payment Receipts
+Explore a proposal for payment receipts in Tachyon's evolving payment protocol.
+[https://forum.zcashcommunity.com/t/receipts-for-tachyon-payments/59555]
+Discussion
+zOpenTimestamps
+Build on experimental, testnet-only file timestamping tools that anchor hashes to the Zcash blockchain.
+[https://github.com/AbdelStark/zopentimestamps]
+GitHub
+[https://forum.zcashcommunity.com/t/zopentimestamps-zcash-blockchain-timestamping/53868]
+Discussion
+ZProof
+Read a research proposal for proving data existence and integrity without revealing the underlying data.
+[https://forum.zcashcommunity.com/t/zproof-zcash-native-r-d-project/53871]
+Proposal and discussion
+librustzcash
+Explore maintained Rust libraries for Zcash transactions, keys and wallet development.
+[https://github.com/zcash/librustzcash]
+GitHub
+Zcash Wallet SDKs
+Implement wallet functionality and shielded payments on mobile.
+[https://github.com/zcash/zcash-swift-wallet-sdk]
+Swift
+[https://github.com/zcash/zcash-android-wallet-sdk]
+Kotlin
+Zcash Testnet
+Test wallet functionality and transactions without spending real ZEC.
+[https://zcash.readthedocs.io/en/latest/rtd_pages/testnet_guide.html]
+Testnet Guide
