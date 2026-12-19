@@ -2,9 +2,11 @@ name: ci
 on: [push, pull_request]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
@@ -14,6 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: pip install pytest
+      - run: pip install pytest playwright
+      - name: Chromium for the browser tests (tests/test_browser.py)
+        if: runner.os == 'Linux'
+        run: python -m playwright install --with-deps chromium
+      - name: Chromium for the browser tests (tests/test_browser.py)
+        if: runner.os != 'Linux'
+        run: python -m playwright install chromium
       - run: python -m pytest -q
-      - run: python -m mor demo --out /tmp/mor-demo
+      - run: python -m mor demo --out mor-demo-out
