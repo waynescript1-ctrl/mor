@@ -194,6 +194,6 @@ def test_open_graph_tags_and_poster():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     for prop in ("og:title", "og:description", "og:image"):
         assert f'property="{prop}"' in html
-    assert 'content="mor-poster.png"' in html
+    assert 'content="https://mor-seal.pages.dev/mor-poster.png"' in html  # crawlers need an absolute address
     png = (ROOT / "web" / "mor-poster.png").read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
