@@ -101,6 +101,39 @@ def check(txid: str, height: int, network: str = "test", fetch: Fetch = http_fet
         return ExplorerResult(False, "error", steps, explorer=base, error=str(e))
 
 
+def apply_finality(r: ExplorerResult, min_conf: int, recorded_hash: str | None = None) -> ExplorerResult:
+    """A match counts only when final: the block still has the recorded hash, and enough confirmations.
+
+    Kept apart from ``check`` (which web/mor.js mirrors step for step): REORGED when the block the explorer
+    shows at the stated height is not the one recorded earlier, PENDING when it has fewer than ``min_conf``
+    confirmations. See mor/finality.py.
+    """
+    if not r.ok and r.status != "fail":
+        return r
+    block = next((s for s in r.steps if s["id"] == "block"), None)
+    if recorded_hash and block and block.get("hash") and block["hash"] != recorded_hash:
+        r.ok, r.status = False, "reorged"
+        r.steps.append({"id": "final", "status": "fail", "reason": "reorged", "hash": block["hash"],
+                        "recorded": recorded_hash})
+        return r
+    if r.ok:
+        conf = int(r.confirmations or 0)
+        if conf < min_conf:
+            r.ok, r.status = False, "pending"
+        r.steps.append({"id": "final", "status": "pass" if r.ok else "fail", "reason": "confirmations",
+                        "confirmations": conf, "needed": min_conf})
+    return r
+
+
+def final_text(s: dict) -> str:
+    if s.get("reason") == "reorged":
+        return (f"the block at that height is now {s['hash'][:12]}..., not {s['recorded'][:12]}... as recorded:"
+                " a reorg replaced it, reseal")
+    if s["status"] == "pass":
+        return f"{s['confirmations']} confirmations: final (needs {s['needed']})"
+    return f"only {s['confirmations']} of {s['needed']} confirmations: not final yet, check again later"
+
+
 TEXT = {
     "tx": ("the transaction exists on Zcash testnet", "the explorer does not know this transaction"),
     "mined": ("it is mined in the canonical chain", "it is not mined (or not in the canonical chain)"),
@@ -113,6 +146,9 @@ TEXT = {
 def describe(r: ExplorerResult) -> list[str]:
     lines = []
     for s in r.steps:
+        if s["id"] == "final":
+            lines.append(("  OK    " if s["status"] == "pass" else "  FAIL  ") + final_text(s))
+            continue
         ok_text, bad_text = TEXT[s["id"]]
         text = ok_text if s["status"] == "pass" else bad_text
         lines.append(("  OK    " if s["status"] == "pass" else "  FAIL  ")
@@ -127,8 +163,9 @@ NOTE = ("What this proves: the transaction exists and is mined at that height. W
         "The explorer sees your IP address and the transaction ids asked about.")
 
 
-def seals_to_check(files: list[Path]) -> list[tuple[str, int, str]]:
-    """(txid, height, source) of every mined seal in the given seal lists, each transaction once."""
+def seals_to_check(files: list[Path]) -> list[tuple[str, int, str, str | None]]:
+    """(txid, height, source, recorded block hash or None) of every mined seal in the given seal lists, each
+    transaction once."""
     seen: set[str] = set()
     out = []
     for f in files:
@@ -141,11 +178,12 @@ def seals_to_check(files: list[Path]) -> list[tuple[str, int, str]]:
                 src = f.resolve().relative_to(Path(__file__).resolve().parent.parent).as_posix()
             except ValueError:
                 src = str(f)
-            out.append((s["txid"], int(s["height"]), src))
+            out.append((s["txid"], int(s["height"]), src, s.get("block_hash")))
     return out
 
 
-def run(txid: str | None, height: int | None, seal_files: list[str], fetch: Fetch | None = None) -> int:
+def run(txid: str | None, height: int | None, seal_files: list[str], fetch: Fetch | None = None,
+        min_conf: int = 10, block_hash: str | None = None) -> int:
     fetch = fetch or http_fetch
     root = Path(__file__).resolve().parent.parent
     if txid:
@@ -167,7 +205,7 @@ def run(txid: str | None, height: int | None, seal_files: list[str], fetch: Fetc
                 return 1
             height = int(got)
             print(f"block height taken from the explorer: {height}")
-        jobs = [(txid, height, "command line")]
+        jobs = [(txid, height, "command line", block_hash)]
     else:
         files = [Path(p) for p in seal_files] or sorted(root.glob("examples/*/seals.testnet.json")) + \
             [root / "proof" / "seals.testnet.json"]
@@ -177,9 +215,10 @@ def run(txid: str | None, height: int | None, seal_files: list[str], fetch: Fetc
         return 2
     print(f"explorer: {EXPLORER_API['test']} (Zcash testnet)")
     worst = 0
-    for t, h, src in jobs:
-        r = check(t, h, "test", fetch)
-        print(f"tx {t[:16]}... block {h} ({src}): {r.status.upper()}")
+    for t, h, src, recorded in jobs:
+        r = apply_finality(check(t, h, "test", fetch), min_conf, recorded)
+        verdict = "REORGED - RESEAL" if r.status == "reorged" else r.status.upper()
+        print(f"tx {t[:16]}... block {h} ({src}): {verdict}")
         for line in describe(r):
             print(line)
         worst = max(worst, 0 if r.ok else (2 if r.status == "error" else 1))

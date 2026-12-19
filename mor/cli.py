@@ -29,7 +29,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import __version__, hashing, memo, pending
+from . import __version__, finality, hashing, memo, pending
 from .chain import ChainError, MockChain, ZecdChain
 from .verify import (TRUST_NOTE, check_proof, describe, find, key_network, parse_viewing_key, read_viewing_key,
                      sealer_report)
@@ -179,6 +179,23 @@ def cmd_link(a: argparse.Namespace) -> int:
     return 0
 
 
+def _finality(a: argparse.Namespace, chain, r, recorded: dict[str, Any] | None):
+    """Is the seal final (enough confirmations) and still in the block a proof recorded? See mor/finality.py."""
+    min_conf = a.min_conf if getattr(a, "min_conf", None) is not None else finality.default_min_conf(chain.name)
+    block_hash_at = getattr(chain, "block_hash", None)
+    if recorded and recorded.get("txid"):
+        hit = next((h for h in r.hits + r.pending if h.txid == recorded["txid"]), None)
+        if hit:
+            return finality.assess(hit.height, hit.confirmations, min_conf, recorded, block_hash_at)
+        if recorded.get("block_hash") and recorded.get("height") is not None and block_hash_at:
+            f = finality.assess(None, 0, min_conf, recorded, block_hash_at)
+            if f.state == "reorged":
+                return f
+    if r.first:
+        return finality.assess(r.first.height, r.first.confirmations, min_conf)
+    return None
+
+
 def _salt_from(a: argparse.Namespace) -> str | None:
     if a.salt:
         return a.salt
@@ -217,11 +234,12 @@ def cmd_verify(a: argparse.Namespace) -> int:
         r.batch = {"root": root, "index": int(proof["index"]), "size": int(proof["size"])}
     else:
         r = find(c, memos)
+    fin = _finality(a, chain, r, (proof or {}).get("sealed"))
     if a.json:
-        print(json.dumps(r.to_dict(), indent=2))
+        print(json.dumps({**r.to_dict(), "finality": fin.to_dict() if fin else None}, indent=2))
     else:
-        print("\n".join(describe(r)))
-    return 0 if r.found else 1
+        print("\n".join(describe(r, fin)))
+    return 0 if r.found and (fin is None or fin.state == "final") else 1
 
 
 def _key_from(a: argparse.Namespace) -> str:
@@ -345,7 +363,13 @@ def _batch_anchor(a: argparse.Namespace, manifest: dict[str, Any]) -> dict[str, 
     r = find(manifest["root"], chain.outgoing_memos(), batch_root=manifest["root"], batch_size=len(manifest["files"]))
     if not r.first:
         return None
-    return {"txid": r.first.txid, "height": r.first.height, "time": r.first.time, "network": chain.network()}
+    block_hash = r.first.block_hash if hasattr(r.first, "block_hash") else None
+    if not block_hash and hasattr(chain, "block_hash"):
+        block_hash = chain.block_hash(r.first.height)
+    sealed = {"txid": r.first.txid, "height": r.first.height, "time": r.first.time, "network": chain.network()}
+    if block_hash:  # lets a later check notice a reorg (mor/finality.py)
+        sealed["block_hash"] = block_hash
+    return sealed
 
 
 def write_proofs(manifest: dict[str, Any], out_dir: Path, sealed: dict[str, Any] | None = None) -> list[Path]:
@@ -450,7 +474,7 @@ def cmd_check_testnet(a: argparse.Namespace) -> int:
 
 def cmd_check_explorer(a: argparse.Namespace) -> int:
     from .explorer import run
-    return run(a.txid, a.height, a.seals or [])
+    return run(a.txid, a.height, a.seals or [], min_conf=a.min_conf, block_hash=a.block_hash)
 
 
 def cmd_demo(a: argparse.Namespace) -> int:
@@ -470,6 +494,9 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--env-file", default=None, help="file with ZECD_RPC_PASSWORD=... (never printed)")
     g.add_argument("--allow-mainnet", action="store_true")
     g.add_argument("--amount-zat", type=int, default=10_000, help="value of the self-send (comes back; fee is spent)")
+    g.add_argument("--min-conf", type=int, default=None, metavar="N",
+                   help=f"confirmations before a seal counts as final (default {finality.DEFAULT_MIN_CONF}; "
+                   f"{finality.MOCK_MIN_CONF} on the mock chain)")
 
     ap = argparse.ArgumentParser(prog="python -m mor", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -568,6 +595,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("txid", nargs="?", help="one transaction (default: every seal of the published seal lists)")
     p.add_argument("--height", type=int, help="the block height the proof or seal list states for TXID")
     p.add_argument("--seals", action="append", metavar="FILE", help="seal list(s) to take transactions from")
+    p.add_argument("--min-conf", type=int, default=finality.DEFAULT_MIN_CONF, metavar="N",
+                   help=f"confirmations before a seal counts as final (default {finality.DEFAULT_MIN_CONF})")
+    p.add_argument("--block-hash", help="the block hash recorded for TXID earlier: a different one now means a reorg")
     p.set_defaults(fn=cmd_check_explorer)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")

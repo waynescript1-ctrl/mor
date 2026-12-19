@@ -196,8 +196,22 @@ def check_proof(proof: dict[str, Any], commitment: str) -> str | None:
     return root
 
 
-def describe(r: Result) -> list[str]:
+NOTE = "Note: a seal proves existence and integrity at a time, not truth, authorship or ownership."
+
+
+def describe(r: Result, fin: Any = None) -> list[str]:
+    """Human-readable verdict. ``fin`` (mor/finality.py) turns a mined but not yet final, or reorged, seal
+    into PENDING or REORGED instead of SEALED."""
     lines: list[str] = []
+    if fin is not None and fin.state == "reorged":
+        return [f"REORGED  commitment {r.commitment}", f"        {fin.detail}",
+                "        the seal is not where it was recorded: reseal (python -m mor seal / batch) and hand out"
+                " the new receipt or proof", NOTE]
+    if fin is not None and fin.state == "pending" and r.first:
+        f = r.first
+        return [f"PENDING commitment {r.commitment} is in tx {f.txid}", f"        {fin.detail}",
+                f"        check again later: it counts as SEALED after {fin.needed} confirmations"
+                " (--min-conf changes this)", NOTE]
     if r.first:
         f = r.first
         lines.append(f"SEALED  commitment {r.commitment}")
@@ -233,7 +247,7 @@ def describe(r: Result) -> list[str]:
     for s in r.replaces:
         old = memo.parse(s.memo).old
         lines.append(f"REPLACES {old} (supersede at block {s.height})")
-    lines.append("Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.")
+    lines.append(NOTE)
     return lines
 
 

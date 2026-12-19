@@ -49,6 +49,7 @@ class ChainMemo:
     height: int | None  # None while unmined
     time: str | None  # ISO 8601 UTC block time, None while unmined
     confirmations: int
+    block_hash: str | None = None  # hash of the block that mined it, when the wallet reports one
 
 
 def _iso(ts: Any) -> str | None:
@@ -136,7 +137,8 @@ def outgoing_from_entries(entries: list[dict[str, Any]]) -> list[ChainMemo]:
         out.append(ChainMemo(txid=str(e["txid"]), memo=text,
                              height=int(e["blockheight"]) if mined else None,
                              time=_iso(e.get("blocktime")) if mined else None,
-                             confirmations=int(e.get("confirmations") or 0)))
+                             confirmations=int(e.get("confirmations") or 0),
+                             block_hash=str(e["blockhash"]) if mined and e.get("blockhash") else None))
     return out
 
 
@@ -166,6 +168,13 @@ class ZecdChain:
 
     def can_spend(self) -> bool:
         return (self.rpc.call("getwalletinfo") or {}).get("private_keys_enabled") is not False
+
+    def block_hash(self, height: int) -> str | None:
+        """Hash of the block at ``height`` in the chain the node follows now (changes after a reorg)."""
+        try:
+            return str(self.rpc.call("getblockhash", int(height)))
+        except ChainError:
+            return None
 
     def own_address(self) -> str:
         return str(self.rpc.call("getnewaddress", "", "orchard"))
@@ -246,6 +255,35 @@ class MockChain:
     def can_spend(self) -> bool:
         return True
 
+    def block_hash(self, height: int) -> str | None:
+        """Mock block hash: changes for every height a reorg replaced (``reorg``)."""
+        doc = self._load()
+        if height is None or int(height) > doc["tip"]:
+            return None
+        forks = sum(1 for f in doc.get("forks", []) if f <= int(height))
+        return hashlib.sha256(f"mock-block|{height}|{forks}".encode()).hexdigest()
+
+    def mine(self, blocks: int = 1) -> int:
+        """Empty blocks on top (tests: confirmations grow)."""
+        doc = self._load()
+        doc["tip"] += blocks
+        self._save(doc)
+        return doc["tip"]
+
+    def reorg(self, depth: int) -> list[str]:
+        """Replace the last ``depth`` blocks by other ones of the same height. Transactions mined in them go
+        back to unmined, as after a real reorg before they are mined again. Returns their txids."""
+        doc = self._load()
+        start = doc["tip"] - depth + 1
+        doc.setdefault("forks", []).append(start)
+        moved = []
+        for t in doc["txs"]:
+            if t["height"] is not None and t["height"] >= start:
+                t["height"], t["blocktime"] = None, None
+                moved.append(t["txid"])
+        self._save(doc)
+        return moved
+
     def _add(self, key: str, memo: str, direction: str) -> str:
         doc = self._load()
         doc["tip"] += 1
@@ -264,8 +302,15 @@ class MockChain:
 
     def outgoing_memos(self) -> list[ChainMemo]:
         doc = self._load()
-        return [ChainMemo(t["txid"], t["memo"], t["height"], _iso(t["blocktime"]), doc["tip"] - t["height"] + 1)
-                for t in doc["txs"] if t["key"] == self.key and t["direction"] == "out"]
+        out = []
+        for t in doc["txs"]:
+            if t["key"] != self.key or t["direction"] != "out":
+                continue
+            h = t["height"]
+            out.append(ChainMemo(t["txid"], t["memo"], h, _iso(t["blocktime"]) if h is not None else None,
+                                 doc["tip"] - h + 1 if h is not None else 0,
+                                 self.block_hash(h) if h is not None else None))
+        return out
 
 
 def as_dict(m: ChainMemo) -> dict[str, Any]:
