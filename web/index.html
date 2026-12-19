@@ -6,6 +6,16 @@
 <!-- connect-src 'none': this page cannot send anything anywhere, the browser enforces it -->
 <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>mor — check a sealed file</title>
+<meta name="description" content="Check that a file was sealed on Zcash and has not changed. The file is hashed in your browser; nothing is uploaded.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mör: private file seals on Zcash">
+<meta property="og:description" content="Proves that an exact document existed by a Zcash block, without publishing the document or even its hash. Check a sealed report in your browser, offline.">
+<!-- og:image is relative to this page; once the page has a public address, use the full address of mor-poster.png -->
+<meta property="og:image" content="mor-poster.png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="Mör: three-step check, the live testnet transaction and block">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root { --ink:#1d1a16; --paper:#f6f1e7; --seal:#a3262a; --muted:#6b6257; --ok:#1f6b3a; --bad:#a3262a; --line:#d9cfbd; }
   * { box-sizing:border-box; }

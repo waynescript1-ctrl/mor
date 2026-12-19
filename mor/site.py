@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 EXAMPLE = ROOT / "examples" / "ashyq-qor-q4"
 EXPLORER = "https://testnet.zcashexplorer.app"
-PAGE_FILES = ("index.html", "mor.js", "app.js", "example.js")
+PAGE_FILES = ("index.html", "mor.js", "app.js", "example.js", "mor-poster.png")
 
 # What the "changed copy" button changes in each document: one character, same length, in memory only.
 DOCS = [

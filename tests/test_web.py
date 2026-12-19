@@ -188,3 +188,12 @@ def test_page_builds_text_safely():
             assert bad not in src, (f, bad)
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     assert '<script src="example.js"></script>' in html and "connect-src 'none'" in html
+
+
+def test_open_graph_tags_and_poster():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    for prop in ("og:title", "og:description", "og:image"):
+        assert f'property="{prop}"' in html
+    assert 'content="mor-poster.png"' in html
+    png = (ROOT / "web" / "mor-poster.png").read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
