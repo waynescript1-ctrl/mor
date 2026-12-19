@@ -1,5 +1,6 @@
 """README.md: the quickstart copies and runs as written, and the numbers it states are the files' own."""
 
+import hashlib
 import re
 import shlex
 from pathlib import Path
@@ -113,6 +114,19 @@ def test_evidence_files_named_in_the_table_exist():
     part = README.split("### Category III: what is asked", 1)[1].split("\n## ", 1)[0]
     for target in re.findall(r"\]\(((?:docs|examples|tests|proof)/[^)#]+)", part):
         assert (ROOT / target).exists(), target
+
+
+def test_zopentimestamps_run_is_recorded_and_cited():
+    run = ROOT / "docs" / "runs" / "zots-2026-12-20.txt"
+    log = run.read_text(encoding="utf-8")
+    sealed = hashlib.sha256((ROOT / "proof" / "sealed-on-testnet.txt").read_bytes()).hexdigest()
+    assert "a83e060c2fe753657e0d7bc94895dea60da33e47" in log      # the commit COMPARE.md read
+    assert sealed in log                                          # the same file Mör sealed in seal 1
+    compare = (ROOT / "docs" / "COMPARE.md").read_text(encoding="utf-8")
+    section = compare.split("## zOpenTimestamps", 1)[1].split("\n## ", 1)[0]
+    assert "(runs/zots-2026-12-20.txt)" in section and "Run on 2026-12-20" in section
+    assert "Not built or run" not in compare
+    assert "docs/runs/zots-2026-12-20.txt" in README
 
 
 def test_readme_states_the_exact_test_count():
