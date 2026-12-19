@@ -2,6 +2,10 @@
 
 *mor* is Kazakh «мөр», a seal. It records that a file existed no later than a given Zcash block and has not changed since, without putting the file, or even its hash, in public view.
 
+> **Accountable privacy.** Zcash lets people stay private while what must be accountable can be proven.
+> Mör proves that an exact document existed at a block, without publishing the document. It is one of four
+> tools built on the same idea: [docs/ACCOUNTABLE_PRIVACY.md](docs/ACCOUNTABLE_PRIVACY.md).
+
 ## 1. Team
 - Name: Begzat
 - Role: author: product, use cases, testnet wallets and the live run (code written with AI assistance, see section 8)
