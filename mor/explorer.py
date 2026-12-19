@@ -149,9 +149,24 @@ def run(txid: str | None, height: int | None, seal_files: list[str], fetch: Fetc
     fetch = fetch or http_fetch
     root = Path(__file__).resolve().parent.parent
     if txid:
-        if height is None:
-            print("give --height with a transaction id")
-            return 2
+        if height is None:  # learn the height from the explorer, then check it like any other
+            if not HEX64.match(txid):
+                print("not a transaction id (64 lower-case hex characters)")
+                return 2
+            try:
+                st, tx = fetch(f"{EXPLORER_API['test']}/api/tx/{txid}")
+            except OSError as e:
+                print(f"could not ask the explorer: {e}")
+                return 2
+            if st == 404:
+                print(f"tx {txid[:16]}...: NOT FOUND on Zcash testnet")
+                return 1
+            got = tx.get("blockHeight") if isinstance(tx, dict) else None
+            if got is None:
+                print(f"tx {txid[:16]}...: not mined yet (or the explorer answered HTTP {st}); try again later")
+                return 1
+            height = int(got)
+            print(f"block height taken from the explorer: {height}")
         jobs = [(txid, height, "command line")]
     else:
         files = [Path(p) for p in seal_files] or sorted(root.glob("examples/*/seals.testnet.json")) + \

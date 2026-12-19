@@ -126,5 +126,8 @@ def test_cli_check_explorer_with_stubbed_network(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "MATCH" in out and "cannot prove" in out and "IP address" in out
     assert main(["check-explorer", TX, "--height", "4762216"]) == 1
-    assert main(["check-explorer", TX]) == 2
+    assert main(["check-explorer", TX]) == 0                   # height learned from the explorer, then checked
+    assert "block height taken from the explorer: 4762217" in capsys.readouterr().out
+    assert main(["check-explorer", "ab" * 32]) == 1            # unknown transaction
+    assert main(["check-explorer", "not-a-txid"]) == 2
     assert all(u.startswith(BASE + "/api/") for u in calls)
