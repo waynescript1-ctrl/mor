@@ -2,8 +2,9 @@
 
     seal FILE [--salt]                       put sha256(file) (or sha256(salt||file)) on chain
     verify FILE --ufvk-file F [--salt S]     find the seal with the sealer's viewing key
-    batch DIR [--salt]                       one Merkle root for every file in DIR, one memo
+    batch DIR [--salt] [--proofs OUT]        one Merkle root for every file in DIR, one memo
     prove FILE --batch B [--ufvk-file F]     inclusion proof of one file in a batch (+ chain check)
+    proofs B [--ufvk-file F] [--out DIR]     a proof for every file of a batch (+ tx and height once mined)
     supersede OLD NEW                        mark an earlier commitment as replaced
     export --ufvk-file F -o seals.json       seal list for the offline web checker (web/index.html)
     demo                                     the whole flow offline on the mock chain
@@ -101,19 +102,31 @@ def _salt_from(a: argparse.Namespace) -> str | None:
 
 
 def cmd_verify(a: argparse.Namespace) -> int:
-    key = read_viewing_key(a.ufvk_file)
+    if not a.ufvk_file and not a.proof:
+        raise ValueError("verify needs --ufvk-file (or, for the offline batch check only, --proof)")
     salt = _salt_from(a)
     proof = json.loads(Path(a.proof).read_text(encoding="utf-8")) if a.proof else None
     if proof and not salt:
         salt = proof.get("salt")  # a batch proof carries this one file's salt (and no one else's)
     c = hashing.commit_file(a.file, salt)
-    chain = open_chain(a, key)
-    memos = chain.outgoing_memos()
     if proof:
         root = check_proof(proof, c)
         if not root:
             print(f"NOT FOUND  commitment {c}\n        the batch proof does not match this file (changed, or wrong salt)")
             return 1
+        if not a.ufvk_file:
+            s = proof.get("sealed") or {}
+            print(f"IN BATCH  commitment {c}\n        leaf {int(proof['index']) + 1} of {proof['size']}"
+                  f" of batch root {root}")
+            if s:
+                print(f"        the proof says: root sealed in tx {s.get('txid')} at block {s.get('height')}"
+                      f" ({s.get('time')} UTC, {s.get('network')})")
+            print("        offline check only: add --ufvk-file KEY to confirm the root on chain")
+            return 0
+    key = read_viewing_key(a.ufvk_file)
+    chain = open_chain(a, key)
+    memos = chain.outgoing_memos()
+    if proof:
         r = find(c, memos, batch_root=root, batch_size=int(proof["size"]))
         r.batch = {"root": root, "index": int(proof["index"]), "size": int(proof["size"])}
     else:
@@ -157,13 +170,73 @@ def cmd_batch(a: argparse.Namespace) -> int:
     out = Path(a.out) if a.out else d.parent / (d.name + BATCH_SUFFIX)
     _write_json(out, manifest)
     print(f"manifest: {out}" + ("  (holds the salts: keep it private)" if a.salt else ""))
+    if a.proofs:
+        paths = write_proofs(manifest, Path(a.proofs))
+        print(f"{len(paths)} proofs -> {a.proofs}  (one per file; after the seal is mined, "
+              f"python -m mor proofs {out} --ufvk-file KEY adds the block height)")
+    return 0
+
+
+def make_proof(manifest: dict[str, Any], index: int, sealed: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Inclusion proof of one manifest entry. It carries this file's name, commitment and salt and the
+    sibling hashes on its Merkle path; nothing else of the batch (no other name, salt or commitment)."""
+    files = manifest["files"]
+    entry = files[index]
+    proof = {"format": "mor-proof/1", "file": entry["name"], "commitment": entry["commitment"],
+             "salt": entry.get("salt"), "index": index, "size": len(files),
+             "path": hashing.merkle_path([f["commitment"] for f in files], index), "root": manifest["root"],
+             "memo": manifest.get("memo"), "txid": manifest.get("txid")}
+    if sealed:
+        # where the root was found mined; a claim of the proof's maker, checked against the seal list
+        # (web page) or the viewing key (mor verify --ufvk-file), never taken on trust
+        proof["sealed"] = sealed
+    assert check_proof(proof, entry["commitment"]) == manifest["root"]
+    return proof
+
+
+def proof_filename(name: str) -> str:
+    return name.replace("/", "__") + PROOF_SUFFIX
+
+
+def _batch_anchor(a: argparse.Namespace, manifest: dict[str, Any]) -> dict[str, Any] | None:
+    """Earliest mined seal of the manifest's root under the viewing key, or None."""
+    if not getattr(a, "ufvk_file", None):
+        return None
+    key = read_viewing_key(a.ufvk_file)
+    chain = open_chain(a, key)
+    r = find(manifest["root"], chain.outgoing_memos(), batch_root=manifest["root"], batch_size=len(manifest["files"]))
+    if not r.first:
+        return None
+    return {"txid": r.first.txid, "height": r.first.height, "time": r.first.time, "network": chain.network()}
+
+
+def write_proofs(manifest: dict[str, Any], out_dir: Path, sealed: dict[str, Any] | None = None) -> list[Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for i, entry in enumerate(manifest["files"]):
+        p = out_dir / proof_filename(entry["name"])
+        _write_json(p, make_proof(manifest, i, sealed))
+        paths.append(p)
+    return paths
+
+
+def cmd_proofs(a: argparse.Namespace) -> int:
+    manifest = json.loads(Path(a.batch).read_text(encoding="utf-8"))
+    sealed = _batch_anchor(a, manifest)
+    if a.ufvk_file and not sealed:
+        print(f"root {manifest['root']} is not (yet) mined under this viewing key; proofs written without 'sealed'")
+    out = Path(a.out) if a.out else Path(a.batch).with_name(manifest.get("dir", "batch") + ".proofs")
+    paths = write_proofs(manifest, out, sealed)
+    print(f"{len(paths)} proofs -> {out}")
+    if sealed:
+        print(f"batch root sealed in tx {sealed['txid']} at block {sealed['height']} ({sealed['time']} UTC)")
+    print("each proof reveals only its own file's name, commitment and salt; hand each one out with its file")
     return 0
 
 
 def cmd_prove(a: argparse.Namespace) -> int:
     manifest = json.loads(Path(a.batch).read_text(encoding="utf-8"))
     files = manifest["files"]
-    commitments = [f["commitment"] for f in files]
     path = Path(a.file)
     index = None
     for i, f in enumerate(files):  # match by content (with that entry's salt), not by name
@@ -174,11 +247,8 @@ def cmd_prove(a: argparse.Namespace) -> int:
         print(f"NOT IN BATCH  {path.name}: no file in {Path(a.batch).name} has this content (changed?)")
         return 1
     entry = files[index]
-    proof = {"format": "mor-proof/1", "file": entry["name"], "commitment": entry["commitment"],
-             "salt": entry.get("salt"), "index": index, "size": len(files),
-             "path": hashing.merkle_path(commitments, index), "root": manifest["root"],
-             "memo": manifest.get("memo"), "txid": manifest.get("txid")}
-    assert check_proof(proof, entry["commitment"]) == manifest["root"]
+    sealed = _batch_anchor(a, manifest)
+    proof = make_proof(manifest, index, sealed)
     out = Path(a.out) if a.out else path.with_name(path.name + PROOF_SUFFIX)
     _write_json(out, proof)
     print(f"proof: {out}  (leaf {index + 1} of {len(files)}, {len(proof['path'])} hashes)")
@@ -258,7 +328,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("verify", parents=[common], help="verify a file against the sealer's viewing key")
     p.add_argument("file")
-    p.add_argument("--ufvk-file", required=True)
+    p.add_argument("--ufvk-file", help="the sealer's viewing key (required unless --proof is given)")
     p.add_argument("--salt", help="64 hex chars, given by the owner")
     p.add_argument("--receipt", help="take the salt from a seal receipt")
     p.add_argument("--proof", help=f"batch inclusion proof ({PROOF_SUFFIX})")
@@ -269,6 +339,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("dir")
     p.add_argument("--salt", action="store_true", help="one random salt per file")
     p.add_argument("--out", help=f"manifest path (default DIR{BATCH_SUFFIX})")
+    p.add_argument("--proofs", metavar="DIR", help="also write one inclusion proof per file into DIR")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_batch)
 
@@ -278,6 +349,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ufvk-file")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_prove)
+
+    p = sub.add_parser("proofs", parents=[common], help="one inclusion proof per file of a batch manifest")
+    p.add_argument("batch", help=f"the manifest ({BATCH_SUFFIX})")
+    p.add_argument("--ufvk-file", help="look the root up on chain and record tx, height and time in every proof")
+    p.add_argument("--out", help="output directory (default <dir>.proofs next to the manifest)")
+    p.set_defaults(fn=cmd_proofs)
 
     p = sub.add_parser("supersede", parents=[common], help="mark OLD commitment as replaced by NEW")
     p.add_argument("old")

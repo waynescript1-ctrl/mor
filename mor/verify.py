@@ -108,7 +108,15 @@ def check_proof(proof: dict[str, Any], commitment: str) -> str | None:
         root = hashing.root_from_path(commitment, int(proof["index"]), int(proof["size"]), list(proof["path"]))
     except (KeyError, ValueError, TypeError):
         return None
-    return root if root and root == proof.get("root") else None
+    if not root or root != proof.get("root"):
+        return None
+    if proof.get("memo") is not None:
+        # the memo is what the chain holds: its root and leaf count must be the proof's (a wrong size can
+        # still rebuild the same root for some leaves, so the size is bound here too)
+        m = memo.parse(proof["memo"])
+        if m.kind != "batch" or m.digest != root or m.leaves != int(proof["size"]):
+            return None
+    return root
 
 
 def describe(r: Result) -> list[str]:
