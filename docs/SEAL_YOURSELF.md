@@ -11,7 +11,7 @@ spending key can make one ([PROTOCOL.md](../PROTOCOL.md), [SECURITY.md](../SECUR
 
 ## What you need
 
-* Python 3.10+ and this repository (`git clone <this repository> mor && cd mor`; no `pip install` needed).
+* Python 3.10+ and this repository (`git clone https://github.com/waynescript1-ctrl/mor.git && cd mor`; no `pip install` needed).
 * A Zcash wallet with a few thousandths of ZEC (testnet TAZ to try it) that can **pay a ZIP 321 link** (a
   `zcash:` URI or its QR code) **to one of its own unified addresses**, with a memo.
 * For others to check your seals: the wallet's **unified full viewing key** (UFVK, `uview1…` or

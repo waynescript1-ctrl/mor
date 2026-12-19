@@ -7,12 +7,32 @@
 
 ## Quickstart (under a minute)
 
+**Get it.** Python 3.10+, nothing to install: the virtual environment only makes `python` the same command everywhere.
+
+Ubuntu / Debian / macOS:
+```sh
+git clone https://github.com/waynescript1-ctrl/mor.git
+cd mor
+python3 -m venv .venv && . .venv/bin/activate   # "ensurepip is not available": sudo apt install python3-venv
+python -m mor demo
+```
+
+Windows (PowerShell or cmd, one line at a time):
+```
+git clone https://github.com/waynescript1-ctrl/mor.git
+cd mor
+py -m venv .venv
+.venv\Scripts\activate
+python -m mor demo
+```
+If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope Process Bypass` and activate again. All commands below assume the activated environment.
+
 1. **Open `web/index.html`** in any browser (double-click it; no server, no network). Under "Try it on real sealed documents", pick one of the five Ashyq Qor reports sealed in testnet tx `975cd7e7…c080`, block **4762217**, and press **Verify the original**: `SEALED`, leaf, root and block, step by step. Then press **Verify a changed copy**: the page changes one number in memory (for the quarterly report, the closing balance 0.02000000 → 0.02100000) and answers `NOT IN BATCH`, with the changed line and the leaf and root that no longer match. Below it, **Try to cheat** runs five more attempts (a changed character, a proof from another batch, a false tx and block, a moved leaf, seals from a wallet that is not the organization's) through the same check, and each is rejected with its reason. After a passing check, **Check on the chain** (optional, one click) asks a public testnet explorer whether that transaction is mined in that block ([what it proves](#what-the-chain-button-proves)).
    The same page is hosted at [mor-seal.pages.dev](https://mor-seal.pages.dev/) (a static copy of `python -m mor site`; it makes no network request until that button is pressed).
 2. **Run `python -m mor demo`** (Python 3.10+, no dependencies): seal, verify, change one character and fail, salted seal, batch and proof, supersede, export. It ends with `DEMO OK: every step behaved as expected`.
 3. **Read the independent check**, [`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt): a new watch-only wallet built from the published viewing key alone finds the seal memo in block 4762217, all 5 documents `SEALED`, the changed report `NOT FOUND`.
 4. **Re-check it yourself on the chain**: `python -m mor check-explorer` asks a public testnet explorer whether each of the five seal transactions is mined at its stated block ([log](docs/runs/explorer-check-2026-12-19.txt)). `python -m mor check-testnet --offline` prints `OK` or `FAIL` for each sealed document in `examples/` (no network); without `--offline` it also builds a separate watch-only wallet from the published viewing key and checks the same documents against what that wallet reads from Zcash testnet (WSL2/Linux; see [PROOF.md](PROOF.md)).
-5. **Seal your own file, from your own wallet**: [docs/SEAL_YOURSELF.md](docs/SEAL_YOURSELF.md). `python -m mor link FILE --to <your own unified address> --salt` prints a ZIP 321 link; pay it from your wallet to itself, and you or anyone you give your viewing key to verifies it. Nothing of ours is involved: not our wallet, not our key, not a server.
+5. **Seal your own file, from your own wallet**: [docs/SEAL_YOURSELF.md](docs/SEAL_YOURSELF.md). `python -m mor link LICENSE --to utest1y28lfjqqce8f6uurmlheazhftwkplamz2vdmvt2evkpdymd5lzh4eaawn5zqv9l0d99smzgx4fm4nd07d73k5vkdvqmdjq9d6ycnl8jg --salt` prints a ZIP 321 link (this example address is Ashyq Qor's testnet wallet; put your own wallet's unified address there to seal for real); pay it from your wallet to itself, and you or anyone you give your viewing key to verifies it. Nothing of ours is involved: not our wallet, not our key, not a server.
 
 **More detail.** [PROTOCOL.md](PROTOCOL.md): the memo format byte by byte, hashing, proof file, versions, who-sealed check, with [test vectors](tests/vectors/vectors.json) that the code reproduces exactly. [SECURITY.md](SECURITY.md): what a dishonest sealer or organization can try, row by row, with the test that covers it or an honest "not prevented". [PROOF.md](PROOF.md): every real testnet transaction with explorer links, what it sealed, and how to re-verify offline and with a watch-only wallet.
 
@@ -124,8 +144,10 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
 - **Dependencies:** none at runtime (standard library). `pytest` for the tests.
 - **Installation steps:**
   ```
-  git clone <this repository> mor && cd mor
-  pip install pytest          # only to run the tests
+  git clone https://github.com/waynescript1-ctrl/mor.git
+  cd mor
+  python3 -m venv .venv && . .venv/bin/activate    # Windows: py -m venv .venv, then .venv\Scripts\activate
+  python -m pip install pytest                     # only to run the tests
   ```
 
 ## 5. Running the Project
@@ -142,7 +164,7 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
   Individual commands (add `--chain zecd --rpc URL` for the live chain):
   ```
   python -m mor seal thesis.pdf --salt                 # writes thesis.pdf.mor.json (receipt; holds the salt)
-  python -m mor link thesis.pdf --to <your wallet's own unified address> --salt   # the same seal as a ZIP 321 link
+  python -m mor link thesis.pdf --to utest1y28lfjqqce8f6uurmlheazhftwkplamz2vdmvt2evkpdymd5lzh4eaawn5zqv9l0d99smzgx4fm4nd07d73k5vkdvqmdjq9d6ycnl8jg --salt   # the same seal as a ZIP 321 link; your own wallet's address in place of this testnet one
   python -m mor verify thesis.pdf --ufvk-file sealer.ufvk.txt --salt <64 hex>
   python -m mor batch lab_notebook/ --salt             # writes lab_notebook.mor-batch.json (private: salts)
   python -m mor prove lab_notebook/page_04.txt --batch lab_notebook.mor-batch.json --ufvk-file sealer.ufvk.txt
