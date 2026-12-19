@@ -74,6 +74,8 @@ python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md \
   6. `python -m mor supersede OLD NEW` writes `MOR1|SUPERSEDE|<old>|<new>`: the sealer states that a newer version replaces an older one. Verifying the old file then reports `SUPERSEDED by …`.
   7. `python -m mor export --ufvk-file KEY -o seals.json` writes the seal list (only `MOR1` memos, nothing else from the wallet) for **web/index.html**, a static page in Kazakh, Russian and English that hashes a file inside the browser and checks it against that list. Nothing is uploaded; the page's Content-Security-Policy allows one host only, a public testnet explorer, which the page asks only when **Check on the chain** is pressed (it sends the transaction id, never the file, salt or proof).
 
+  8. **Crash-safe and reorg-aware.** `seal` and `batch` write an intent record before sending, so a rerun after a crash finds the transaction in the wallet's sent list instead of paying twice (`tests/test_crash_safe.py`); `verify` says `SEALED` only after 10 confirmations (`--min-conf`), `PENDING` before, and `REORGED` (reseal) if a proof's recorded block hash is no longer at that height (`tests/test_finality.py`).
+
   **What a seal proves, and what it does not.** A seal proves that these exact bytes existed no later than the block that mined the seal, that they have not changed since, and that the seal was made by whoever holds the spending key behind the given viewing key. **Timestamping does not prove that the content is true, who wrote it, or who owns it.** Anyone can seal a copy of someone else's file. A seal also does not prove the file did not exist earlier. `mor` prints this reminder with every result.
 
 ### Category III: what is asked → where it is in Mör
