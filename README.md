@@ -84,7 +84,7 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
 | Do not publish the file's contents | only `sha256` (salted with `--salt`) goes on chain, inside an encrypted shielded memo; the file never leaves the machine | done |
 | Evidence of when the commitment was included | block height and block time of the seal transaction, read back through the viewing key | done (block time is approximate, height exact) |
 | A verification receipt another person can check | `.mor.json` receipt (single seal), `.mor-proof.json` (one document of a batch), `seals.json` for the web page | done |
-| Proof of existence and integrity | the above; many documents per transaction with `batch` | done, live (also a batch of 5, see [Used by Ashyq Qor](#used-by-ashyq-qor)) |
+| Proof of existence and integrity | the above; many documents per transaction with `batch` | done, live (four batches of 5, 7, 4 and 1 documents, see [Used by Ashyq Qor](#used-by-ashyq-qor)) |
 | Selective disclosure | a batch proof reveals one document and nothing of the others (per-file salts; `tests/test_batch_proofs.py`); the salt goes only to whoever should check that one file; the viewing key only to verifiers | done |
 | Commit-reveal | a salted seal is a commitment: publish nothing now, reveal the file and its salt later | works with the existing commands; no dedicated "reveal" flow |
 | Digital attestations (milestones, certificates) | a seal says "the holder of this key sealed these bytes by block H"; publish the sealer's UFVK on your own site to tie seals to you. Ashyq Qor's milestone and quarterly reports are sealed this way | partial: no named-issuer registry |
@@ -97,7 +97,7 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
 
 ## 3. Zcash Integration
 - **How does your project use or contribute to Zcash?**
-  Every seal is a real shielded Zcash transaction to the sealer's own Orchard receiver (`z_sendmany` from `ANY_ORCHARD`). On today's testnet (NU8, after NU6.3) zecd reports both seal transactions in the **Ironwood** pool, which is where payments to Orchard receivers land now (`pool=ironwood` in [`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt)). Its encrypted 512-byte memo carries the commitment. Verification reads those memos back through a **watch-only wallet built from the sealer's UFVK alone** (`zecd init --ufvk`), so the verifier needs no seed, no spending key, and no trust in our server: there is no server.
+  Every seal is a real shielded Zcash transaction to the sealer's own Orchard receiver (`z_sendmany` from `ANY_ORCHARD`). On today's testnet (NU8, after NU6.3) zecd reported the first two seal transactions in the **Ironwood** pool, which is where payments to Orchard receivers land now (`pool=ironwood` in [`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt)). Its encrypted 512-byte memo carries the commitment. Verification reads those memos back through a **watch-only wallet built from the sealer's UFVK alone** (`zecd init --ufvk`), so the verifier needs no seed, no spending key, and no trust in our server: there is no server.
   The rule that makes seals unforgeable: a viewing key also shows memos that *other people sent to* the sealer's address, and anyone can send any memo to a published address. `mor` accepts a memo only from a transaction **in which the sealer's wallet spent** (it has a `send` entry), which only the spending-key holder can create. A memo that merely arrived is never a seal (`tests/test_chain.py::test_memo_from_a_stranger_is_never_a_seal`).
 - **Which Zcash tools, libraries or protocols does it use?**
   - [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc1 (Bitcoin-Core-style JSON-RPC wallet server, light client over the public `testnet.zec.rocks` lightwalletd): `z_sendmany`, `z_waitforoperation`, `getnewaddress`, `z_listtransactions`, `getblockchaininfo`, `getwalletinfo`.
@@ -172,7 +172,7 @@ The left column paraphrases the Records & Verification brief on buildz.cash.
 - **Expected results:** `pytest` ends with `N passed` and no failures (the count grows as tests are added, so it is not written here), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
 
 ### Proof (live testnet)
-One real seal, made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:
+The first of the wallet's five live seals (all five in [PROOF.md](PROOF.md#every-seal-of-the-wallet)), made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:
 
 | | |
 |---|---|
@@ -188,7 +188,16 @@ One real seal, made on 2026-12-19 from a dedicated zecd testnet sealer wallet (f
 On a block explorer the transaction is an ordinary shielded transaction: the memo and the hash are not visible without the viewing key.
 
 ### Used by Ashyq Qor
-Ashyq Qor, our sister fund on Zcash testnet, sealed five of its public documents (quarterly report, audit export, paid AI reports and books) in one batch: tx `975cd7e7…c080`, block 4762217, one proof per document. The documents, proofs, memo, verification logs and the commands that made them: [docs/USED_BY_ASHYQ_QOR.md](docs/USED_BY_ASHYQ_QOR.md). Ashyq Qor does not call Mör by itself yet; sealing is a manual step after each report.
+Ashyq Qor, our sister fund on Zcash testnet, used the same sealer wallet for four batch seals on 2026-12-19, one proof per document:
+
+| Seal | Block | Documents | What for |
+|---|---|---|---|
+| `975cd7e7…c080` | 4762217 | 5 | quarterly report (md, csv), audit export, two paid AI reports and their books; sealed with `mor batch` ([docs/USED_BY_ASHYQ_QOR.md](docs/USED_BY_ASHYQ_QOR.md)) |
+| `85baacf9…f89d` | 4762782 | 7 | the fund's period `2026-Q4`, sealed by its own `python -m tools seal`, which calls Mör |
+| `664ba365…4bc7` | 4763093 | 4 | period `2026-Q4-path-live`: the fund's export holding one live donation (tx `37dad241…`, block 4763020, paid from Unstoppable KZ), the auditor's view and the quarterly report; step 5 of [PATH_LIVE.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/PATH_LIVE.md) |
+| `f3fc8270…6eb3` | 4763167 | 1 | the committee's reasoning on a donor's dispute; the committee's `RESOLVE` transaction `ac36c9bd…` (block 4763171) names this seal and the next payout counts only with it ([LIVE_RUN_3.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/LIVE_RUN_3.md)) |
+
+Every document and proof is in `examples/` and is checked by `python -m mor check-testnet --offline`. Ashyq Qor's `python -m tools seal` calls Mör (as a library, or Mör's command line), but someone runs it at the end of a period: there is no schedule.
 
 Where Mör sits on the path of one donation:
 
@@ -199,7 +208,7 @@ Where Mör sits on the path of one donation:
   - Sealing from zecd is automatic (`mor seal`). From any other wallet, `mor link` gives a ZIP 321 link, but the person must open it in the wallet that owns the address and send it; we checked the link with zip321-kit's parser, not by paying it from a mobile wallet. A wallet that refuses to pay its own address cannot seal this way.
   - Verification needs a watch-only wallet synced from the sealer's wallet birthday (`tools/zecd_wallet.py init`). The web page, local or hosted, is a static file that does not read the chain; there is no verifier server, on purpose.
   - The web page checks against an exported seal list; it does not read the chain itself. Whoever hands you `seals.json` could hand you a fake one, so the page is a convenience for people who trust the exporter. For a check that trusts nobody, run `mor verify` against your own watch-only wallet.
-  - Mainnet is supported in code but was not run; only testnet was exercised (two live seals: one file, one batch of 5).
+  - Mainnet is supported in code but was not run; only testnet was exercised (five live seals: one file and four batches of 5, 7, 4 and 1 documents; [PROOF.md](PROOF.md#every-seal-of-the-wallet)).
   - A batch proof checked without a seal list or a viewing key proves only that the document is a leaf of the proof's root; the tx and height in the proof are the proof maker's claim until the seal list or `mor verify --ufvk-file` confirms them. The page labels them that way.
   - In an unsalted batch, the sibling hashes in a proof let someone who guesses a neighbouring document confirm the guess; use `--salt` for batches you hand out piece by piece.
 - **Known issues:**

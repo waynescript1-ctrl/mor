@@ -6,7 +6,27 @@ birthday [`proof/sealer.birthday.txt`](proof/sealer.birthday.txt) = 4761985). A 
 transaction to the wallet's own address, so an explorer shows only an ordinary shielded transaction: the
 memo, and the hash in it, are readable only with the viewing key.
 
-## The two seals
+## Every seal of the wallet
+
+Five seals, all from this wallet (the seal list exported from it at 17:54:58 UTC, after the last one, is
+[`examples/ashyq-qor-run3-dispute/seals.testnet.json`](examples/ashyq-qor-run3-dispute/seals.testnet.json);
+every `seals.testnet.json` here carries the fingerprint `cd34007cf666d89c`):
+
+| # | Transaction | Block (UTC) | Memo | What was sealed | Who used it | Files here |
+|---|---|---|---|---|---|---|
+| 1 | [`dacf40f5…73b4`](https://testnet.zcashexplorer.app/transactions/dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4) | 4762100 (10:34:10) | `MOR1\|1ae63081…0e4d` | one file, `proof/sealed-on-testnet.txt` | Mör's own first live seal (`mor seal`) | [`proof/`](proof) |
+| 2 | [`975cd7e7…c080`](https://testnet.zcashexplorer.app/transactions/975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080) | 4762217 (11:24:25) | `MOR1\|a18fde35…9f84\|B5` | batch of 5: Ashyq Qor quarterly report (md, csv), its audit export, two paid AI reports and their books | Ashyq Qor, sealed with `mor batch` from this repository | [`examples/ashyq-qor-q4/`](examples/ashyq-qor-q4) |
+| 3 | [`85baacf9…f89d`](https://testnet.zcashexplorer.app/transactions/85baacf915970db92a149750a0feb67757f2c200747417d6b3a4a8f0b369f89d) | 4762782 (15:10:11) | `MOR1\|48a672f3…c662\|B7` | batch of 7, Ashyq Qor period `2026-Q4`: quarterly report of the live round (md, csv), its audit export, public books of the paid reports, delivered report texts and their books, the ZCG replay report | Ashyq Qor's own `python -m tools seal`, which calls Mör ([SEALING.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/SEALING.md)) | [`examples/ashyq-qor-2026-q4/`](examples/ashyq-qor-2026-q4) |
+| 4 | [`664ba365…4bc7`](https://testnet.zcashexplorer.app/transactions/664ba365f4461601a49533c48dd9bf7a53108103ee2dc1b126cd7dd050a64bc7) | 4763093 (17:22:04) | `MOR1\|0ce9dd23…2573\|B4` | batch of 4, period `2026-Q4-path-live`: the fund's export holding the donation `37dad241…` (block 4763020, paid from Unstoppable KZ), the auditor's view, the quarterly report of blocks 4762253..4763084 (md, csv) | Ashyq Qor, `python -m tools seal`: step 5 of one live donation ([PATH_LIVE.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/PATH_LIVE.md)) | [`examples/ashyq-qor-path-live/`](examples/ashyq-qor-path-live) |
+| 5 | [`f3fc8270…6eb3`](https://testnet.zcashexplorer.app/transactions/f3fc827004a33d5175bfec89c2ddd4ee3fa3a3d42207398482c50f2932f26eb3) | 4763167 (17:53:48) | `MOR1\|3f4971a0…b6fa\|B1` | batch of 1: the committee's written reasoning on a donor's dispute of payout M1 (decision `uphold`) | Ashyq Qor live run 3: the committee's `RESOLVE` transaction `ac36c9bd…` (block 4763171) names this seal, and the fund's audit counts the next payout only with it ([LIVE_RUN_3.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/LIVE_RUN_3.md)) | [`examples/ashyq-qor-run3-dispute/`](examples/ashyq-qor-run3-dispute) |
+
+`python -m mor check-testnet --offline` checks every document of seals 2 to 5 against these lists (17
+documents, one changed-copy control per batch); `tests/test_check_testnet.py` pins the five transactions,
+blocks and batch sizes. The documents of seals 3 to 5 are byte-for-byte copies of the files in ashyq-qor
+(`docs/seals/2026-Q4/`, `docs/seals/2026-Q4-path-live/`, `docs/runs/live-run-3.mor/`); the seal lists are
+the `seals.json` exported there, renamed.
+
+## Seals 1 and 2 in detail
 
 | | Seal 1: one file | Seal 2: batch of 5 documents |
 |---|---|---|
@@ -41,6 +61,8 @@ root and the memo from them.
 is a 0.001 TAZ test payment the sealer wallet made to pay a ZIP 321 link built by our sister project
 zip321-kit. Its memo is not a `MOR1` memo and `mor` ignores it. The wallet's history also holds its 0.01 TAZ
 funding. A viewing key shows all of this: that is why the wallet is used for nothing else.
+Apart from the five seals, this payment and the funding, these files record no other transaction of the
+wallet.
 
 ## What the independent check found
 
@@ -50,7 +72,9 @@ watch-only wallet (`morindep`) built from the published viewing key alone listed
 on today's testnet), the 5 documents were `SEALED`, the report with its closing balance changed from
 0.02000000 to 0.02100000 was `NOT FOUND`, `mor who` matched the transaction, and the wallet's own export
 contained every published seal. On 2026-12-19 the one-command check below was run again through a third
-wallet (`morcheck`): all 5 `OK`, the changed copy rejected.
+wallet (`morcheck`): all 5 `OK`, the changed copy rejected. That run covered the batch of seal 2 only; the
+documents of seals 3 to 5 have not yet been checked by this command through a watch-only wallet (offline they
+pass).
 
 ## Re-verify
 
