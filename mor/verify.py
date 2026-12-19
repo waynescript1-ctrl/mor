@@ -1,0 +1,138 @@
+"""Verification: does a commitment (or a batch proof) appear among the sealer's outgoing memos?
+
+What a positive answer proves, and what it does not:
+
+* the exact bytes (plus salt, if any) existed NO LATER THAN the time of the block that mined the seal;
+* the file is unchanged since then (any changed byte gives a different sha256);
+* the seal was written by whoever holds the spending key behind the given viewing key.
+
+It does NOT prove that the content is true, who wrote it, or who owns it: someone can seal a file they
+copied. It also does not prove the file did not exist earlier.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable
+
+from . import hashing, memo
+from .chain import ChainMemo
+
+_VK = re.compile(r"^(uview|uviewtest|uviewregtest|uviewmock)1[0-9a-z]{20,}$")
+
+
+def read_viewing_key(path: str | Path) -> str:
+    """A UFVK from a file. Spending keys and seeds are refused (they must never be handed to a verifier)."""
+    text = Path(path).read_text(encoding="utf-8").strip()
+    key = text.split()[0] if text else ""
+    if not _VK.match(key):
+        if re.search(r"\b(secret-extended-key|uskey|zxview)|(?:\b[a-z]{3,8}\s+){11,}", text):
+            raise ValueError("this file looks like a spending key or seed phrase: give only the viewing key (UFVK)")
+        raise ValueError("not a unified full viewing key (expected uview1... / uviewtest1...)")
+    return key
+
+
+def key_network(key: str) -> str:
+    hrp = key.split("1", 1)[0]
+    return {"uview": "main", "uviewtest": "test", "uviewregtest": "regtest", "uviewmock": "mock"}[hrp]
+
+
+@dataclass
+class SealHit:
+    txid: str
+    height: int | None
+    time: str | None
+    confirmations: int
+    kind: str
+    memo: str
+
+
+@dataclass
+class Result:
+    commitment: str
+    found: bool = False
+    first: SealHit | None = None  # earliest mined seal (the "existed no later than" evidence)
+    hits: list[SealHit] = field(default_factory=list)
+    pending: list[SealHit] = field(default_factory=list)
+    superseded_by: list[SealHit] = field(default_factory=list)  # SUPERSEDE memos naming this as old
+    replaces: list[SealHit] = field(default_factory=list)  # SUPERSEDE memos naming this as new
+    batch: dict[str, Any] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        from dataclasses import asdict
+        return asdict(self)
+
+
+def _hit(m: ChainMemo, s: memo.Seal) -> SealHit:
+    return SealHit(m.txid, m.height, m.time, m.confirmations, s.kind, m.memo)
+
+
+def _order(h: SealHit) -> tuple[int, str]:
+    return (h.height if h.height is not None else 1 << 62, h.txid)
+
+
+def find(commitment: str, memos: Iterable[ChainMemo], *, batch_root: str | None = None,
+         batch_size: int | None = None) -> Result:
+    """Look up a file commitment, or (with ``batch_root``) a Merkle root of the given size."""
+    target = batch_root or commitment
+    r = Result(commitment=commitment)
+    for m in memos:
+        s = memo.parse(m.memo)
+        h = _hit(m, s)
+        if batch_root:
+            if s.kind == "batch" and s.digest == batch_root and s.leaves == batch_size:
+                (r.hits if m.height is not None else r.pending).append(h)
+        elif s.kind in ("file", "salted") and s.digest == target:
+            (r.hits if m.height is not None else r.pending).append(h)
+        if s.kind == "supersede":
+            if s.old == target:
+                r.superseded_by.append(h)
+            elif s.digest == target:
+                # the supersede memo itself puts the new hash on chain
+                r.replaces.append(h)
+                (r.hits if m.height is not None else r.pending).append(h)
+    for lst in (r.hits, r.pending, r.superseded_by, r.replaces):
+        lst.sort(key=_order)
+    r.found = bool(r.hits)
+    r.first = r.hits[0] if r.hits else None
+    return r
+
+
+def check_proof(proof: dict[str, Any], commitment: str) -> str | None:
+    """Recompute the batch root from a proof; None if the proof does not fit this commitment."""
+    if proof.get("commitment") != commitment:
+        return None
+    try:
+        root = hashing.root_from_path(commitment, int(proof["index"]), int(proof["size"]), list(proof["path"]))
+    except (KeyError, ValueError, TypeError):
+        return None
+    return root if root and root == proof.get("root") else None
+
+
+def describe(r: Result) -> list[str]:
+    lines: list[str] = []
+    if r.first:
+        f = r.first
+        lines.append(f"SEALED  commitment {r.commitment}")
+        if r.batch:
+            lines.append(f"        in batch root {r.batch['root']} (leaf {r.batch['index'] + 1} of {r.batch['size']})")
+        lines.append(f"        existed no later than block {f.height} ({f.time} UTC), tx {f.txid}")
+        lines.append(f"        {f.confirmations} confirmation(s); file is byte-for-byte unchanged since then")
+        if len(r.hits) > 1:
+            lines.append(f"        sealed {len(r.hits)} times; the earliest one counts")
+    elif r.pending:
+        lines.append(f"PENDING commitment {r.commitment} is in tx {r.pending[0].txid}, not mined yet")
+    else:
+        lines.append(f"NOT FOUND  commitment {r.commitment}")
+        lines.append("        no seal by this viewing key matches: the file changed, the salt is wrong,"
+                     " or it was never sealed by this key")
+    for s in r.superseded_by:
+        new = memo.parse(s.memo).digest
+        lines.append(f"SUPERSEDED by {new} at block {s.height} ({s.time} UTC), tx {s.txid}")
+    for s in r.replaces:
+        old = memo.parse(s.memo).old
+        lines.append(f"REPLACES {old} (supersede at block {s.height})")
+    lines.append("Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.")
+    return lines

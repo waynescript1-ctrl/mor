@@ -5,3 +5,10 @@ infra/.env
 infra/secrets/
 data/
 .claude/
+.mor-mock/
+demo-out/
+*.mor.json
+*.mor-batch.json
+*.mor-proof.json
+!proof/*.json
+.pytest_cache/
