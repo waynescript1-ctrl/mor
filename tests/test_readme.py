@@ -47,3 +47,79 @@ def test_byte_sizes_in_readme_are_exact():
     assert found
     for path, size in found:
         assert (ROOT / path).stat().st_size == int(size.replace(",", "")), path
+
+
+# --- the Category III table quotes the category page exactly -------------------------------
+
+PAGE = (ROOT / "docs" / "category-iii.txt").read_text(encoding="utf-8").splitlines()
+
+
+def _page_pairs(start: str, end: str | None) -> list[tuple[str, str]]:
+    """(title, description) pairs of one part of the saved page text."""
+    lines = PAGE[PAGE.index(start) + 1:PAGE.index(end) if end else None]
+    lines = [ln for ln in lines if not ln.startswith("[") and ln not in ("Resource", "Description", "Links")]
+    if start == "Project ideas":
+        lines = lines[1:]  # the intro sentence
+    out, i = [], 0
+    while i + 1 < len(lines):
+        out.append((lines[i], lines[i + 1]))
+        i += 2
+        while i < len(lines) and lines[i] in ("GitHub", "Grant discussion", "Draft specification", "Discussion",
+                                              "Proposal and discussion", "Swift", "Kotlin", "Testnet Guide"):
+            i += 1
+    return out
+
+
+IDEAS = _page_pairs("Project ideas", "These ideas are starting points; teams can choose one or more workflows or explore their own.")
+RESOURCES = _page_pairs("Developer resources", None)
+
+
+def _category_rows() -> list[str]:
+    part = README.split("### Category III: what is asked", 1)[1].split("\n## ", 1)[0]
+    return [ln for ln in part.splitlines() if ln.startswith("| **")]
+
+
+def test_saved_page_has_eight_ideas_and_nine_resources():
+    assert [t for t, _ in IDEAS] == ["Payment receipts", "Expense verification", "Selective financial disclosure",
+                                     "Document verification", "Grant expenditure verification",
+                                     "Certificate verification", "Sealed submissions", "Proof of funds"]
+    assert len(RESOURCES) == 9 and RESOURCES[4][0] == "zOpenTimestamps"
+
+
+def test_one_row_per_idea_and_resource_quoting_the_page():
+    rows = _category_rows()
+    assert len(rows) == len(IDEAS) + len(RESOURCES)
+    for (title, desc), row in zip(IDEAS + RESOURCES, rows):
+        assert row.startswith(f"| **{title}**: “{desc}”"), (title, row[:120])
+
+
+def test_every_row_has_evidence_or_says_not_done():
+    for row in _category_rows():
+        cells = [c.strip() for c in row.strip("|").split(" | ")]
+        assert len(cells) == 3, row[:80]
+        evidence, status = cells[1], cells[2]
+        assert re.search(r"\]\([^)]+\)|`tests/|`[0-9a-f]{8}…", evidence) or "not done" in status, row[:80]
+
+
+def test_every_resource_link_of_the_page_is_in_readme_or_compare():
+    compare = (ROOT / "docs" / "COMPARE.md").read_text(encoding="utf-8")
+    links = [ln[1:-1] for ln in PAGE if ln.startswith("[http")]
+    assert len(links) == 12
+    for url in links:
+        assert url in README or url in compare, url
+
+
+def test_evidence_files_named_in_the_table_exist():
+    part = README.split("### Category III: what is asked", 1)[1].split("\n## ", 1)[0]
+    for target in re.findall(r"\]\(((?:docs|examples|tests|proof)/[^)#]+)", part):
+        assert (ROOT / target).exists(), target
+
+
+def test_readme_states_the_exact_test_count():
+    import subprocess
+    import sys
+    out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+                         cwd=ROOT, capture_output=True, text=True).stdout
+    collected = int(re.search(r"(\d+) tests? collected", out).group(1))
+    stated = int(re.search(r"ends with `(\d+) passed`", README).group(1))
+    assert stated == collected
