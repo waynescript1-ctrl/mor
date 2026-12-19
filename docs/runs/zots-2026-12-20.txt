@@ -1,0 +1,122 @@
+zOpenTimestamps run next to Mör, on the same file, on Zcash testnet
+date: 2026-12-19 23:35-23:55 UTC (2026-12-20 04:35-04:55 UTC+5)
+host: Windows 11, rustup (the repo pins Rust 1.88.0; rustup installed it on first build), Ubuntu WSL2 for zecd
+zots: https://github.com/AbdelStark/zopentimestamps, commit a83e060c2fe753657e0d7bc94895dea60da33e47
+      (the commit read in COMPARE.md), cloned into a fresh empty folder under %TEMP%
+file: proof/sealed-on-testnet.txt (404 bytes), sha256 1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d,
+      sealed by Mör in seal 1, tx dacf40f5...73b4, block 4762100 (PROOF.md)
+The zots seed was generated locally for this run only, written to a private .env in the temp folder and never
+printed. No mainnet node, wallet or endpoint was used.
+
+== 1. Build, as the README says ==
+
+$ cargo build --release
+info: syncing channel updates for 1.88.0-x86_64-pc-windows-msvc
+warn: the missing active toolchain `1.88.0-x86_64-pc-windows-msvc` has been auto-installed
+...  (632 crates compiled)
+error: failed to run custom build command for `ikki v0.1.1 (...\zopentimestamps\crates\ikki\src-tauri)`
+  ...
+  `icons/icon.ico` not found; required for generating a Windows Resource file during tauri-build
+exit 101 after 197 s
+
+The workspace includes crates/ikki/src-tauri (a Tauri app) and the repository has no icons/icon.ico for it,
+so the documented whole-workspace build fails on Windows. Building only the CLI package works:
+
+$ cargo build --release -p zots-cli
+    Finished `release` profile [optimized] target(s) in 1m 03s
+exit 0 after 63 s (178 crates compiled on top of the first attempt), 0 warnings
+$ target/release/zots --version
+zots 0.1.1
+
+== 2. Wallet ==
+
+.env: ZOTS_SEED=<24 words, not shown>, ZOTS_BIRTHDAY_HEIGHT=4763980, ZOTS_NETWORK=testnet,
+      ZOTS_LIGHTWALLETD=https://testnet.zec.rocks:443, ZOTS_DATA_DIR=<temp>/run/data
+
+$ zots wallet address
+  Address: utest1cf2cmewghz38f4pueq8wd8hthwn37uyqx79w6gxpsldr4zkxp4shfdt4ndg8r592lug562qlz4hz0f35uy5ky6vvs3vt87qfs4qmpv0p2s3tjtv8pmujunrxmsjwrcs3d6dlyafl5rq6skd367rdf9ypnsd8dc0z85wq65haez3w994ant4vert4kgxncz2sdws04sumqujpzq0m54g
+exit 0 after 1 s
+
+$ zots wallet sync
+INFO Latest block height is 4764014
+INFO Scanning ChainTip(4763980..4764015)
+✓ Wallet synchronized
+exit 0 after 1 s
+
+Funding from Mör's sealer wallet (morseal, zecd on 127.0.0.1:18292, tools/zecd_wallet.py):
+z_sendmany ANY_ORCHARD -> the zots address, 0.0015 TAZ
+  txid 589ad6622ca95245a9277658c750283a600dda3dd455b090d02b3cd5fb19b12f, block 4764016, fee 0.0001 TAZ
+  zecd's gettransaction: version 6 (header 06000080, branch id 0x42e13092 = NU8), output pool "ironwood"
+sealer balance: 0.0081 -> 0.0065 TAZ (0.0016 TAZ spent in total by this run)
+
+$ zots wallet sync           # after 5 confirmations
+$ zots wallet balance
+  Balance: 0.00000000 ZEC (0 zatoshis)
+
+$ zots wallet sync           # again from an empty wallet DB, same birthday
+INFO Latest block height is 4764021
+INFO Scanning ChainTip(4763980..4764022)
+$ zots wallet balance
+  Balance: 0.00000000 ZEC (0 zatoshis)
+
+The funding block 4764016 is inside the scanned range, but zots does not see the note. zots is built on
+librustzcash rev 9f47de6 (2025, orchard 0.11, zcash_protocol 0.7.1), which predates NU8; zecd reports the
+output in the "ironwood" pool. The 0.0015 TAZ stay in that wallet; it can be swept later with an NU8-aware
+wallet from the same seed.
+
+== 3. Stamp the file Mör sealed ==
+
+$ zots stamp sealed-on-testnet.txt
+WARN Insufficient shielded funds for timestamp transaction
+Error: Insufficient funds. Run 'zots wallet address' and fund your wallet.
+exit 1
+
+No zots stamp could be made. Even with a balance, the transaction would be built with 2025 consensus rules
+(see step 4), so it was not attempted another way.
+
+== 4. Verify with zots ==
+
+zots verify takes a .zots proof. A proof was written by hand for Mör's seal 1 (same hash, txid dacf40f5...,
+block 4762100, block time 2026-12-19T10:34:10Z); zots info reads it and prints the compact form (341 chars).
+
+$ zots verify mor-seal1.zots -f sealed-on-testnet.txt
+✓ Hash matches original file
+  → Verifying against blockchain...
+INFO Verifying timestamp transaction
+Error: Failed to parse transaction: Custom { kind: InvalidData, error: "Unknown transaction format" }
+exit 1
+
+$ zots verify funding.zots          # same, pointed at the funding tx 589ad662... above
+Error: Failed to parse transaction: Custom { kind: InvalidData, error: "Unknown transaction format" }
+exit 1
+
+crates/zots-zcash/src/wallet.rs parses every fetched transaction with BranchId::Nu6, so no v6 (NU8)
+transaction of today's testnet can be read. The memo was never reached. Past that point verify_timestamp_tx
+decrypts with keys derived from ZOTS_SEED, so it could only ever read memos of the wallet whose seed it holds.
+
+== 5. Verify the same file with Mör ==
+
+$ python -m mor verify proof/sealed-on-testnet.txt --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18312/
+SEALED  commitment 1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d
+        existed no later than block 4762100 (2026-12-19T10:34:10+00:00 UTC), tx dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4
+        1925 confirmation(s); file is byte-for-byte unchanged since then
+VERSION 1  this document is version 1 of its seal chain
+exit 0 after 0 s (watch-only wallet morindep, built from the published UFVK only, already synced)
+
+$ python -m mor verify proof/sealed-on-testnet.txt --zreceipt docs/receipts/dacf40f5.verified.json
+DISCLOSED  commitment 1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d
+        is the memo of output 0 (ironwood) of tx dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4, as zreceipt recovered it from the raw transaction with a receipt for that one output
+        no viewing key was used; this shows the hash was in that transaction, not who sent it (use mor who with the viewing key for that)
+exit 0
+
+$ python -m mor check-explorer dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4 --height 4762100
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx dacf40f5e30d0ce0... block 4762100 (command line): MATCH
+  OK    1925 confirmations: final (needs 10)
+exit 0
+
+== Result ==
+
+zOpenTimestamps at a83e060c builds (CLI package only on Windows) and syncs, but on today's NU8 testnet it
+neither sees funds sent to it nor parses any current transaction, so it can neither stamp nor verify.
+Mör verified the same file three ways (viewing key, zreceipt without a key, public explorer).
