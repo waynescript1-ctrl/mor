@@ -67,7 +67,7 @@ commitment.
   one output and shows its memo, the `MOR1|…` seal, without the viewing key: [receipts/](receipts/).
   `mor verify FILE --zreceipt <zreceipt verify output>` then checks the file (or its batch proof) against
   that memo; `mor check-explorer TXID` gives the block (`tests/test_records.py`).
-- And for the wallet's one real payment to someone else (`9f76e7ed…`, 0.001 TAZ): the receipt shows the
+- And for the wallet's first real payment to someone else (`9f76e7ed…`, 0.001 TAZ): the receipt shows the
   amount, recipient and memo of that payment only. That is the "payment receipts" idea of the category,
   done by zreceipt; Mör adds the sealed statement row the payment belongs to
   ([examples/statement](../examples/statement)).

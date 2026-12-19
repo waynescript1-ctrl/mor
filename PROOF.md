@@ -29,7 +29,7 @@ every `seals.testnet.json` here carries the fingerprint `cd34007cf666d89c`). Sea
 `python -m mor check-testnet --offline` checks every document of the batch seals 2 to 6 and 8 against these
 lists (31 documents, one changed-copy control per batch); `tests/test_check_testnet.py` pins the eight
 transactions, blocks and batch sizes, `tests/test_records.py` the diplomas, the submission and the statement.
-Seals 1, 2 and 6 to 8, and the wallet's one payment, can also be shown **without the viewing key**: a
+Seals 1, 2 and 6 to 8, and the wallet's first payment, can also be shown **without the viewing key**: a
 [zreceipt](https://github.com/Cosmiq2025/zreceipt) receipt for one output of each, with the raw transaction
 and what `zreceipt verify` printed, is in [`docs/receipts/`](docs/receipts) ([how](docs/COMPARE.md#zreceipt)).
 All eight transactions were re-checked on the public explorer after seal 8:
@@ -68,14 +68,17 @@ The documents are in [`examples/ashyq-qor-q4/documents/`](examples/ashyq-qor-q4/
 documents are public anyway). `tests/test_vectors.py::test_real_testnet_batch_is_reproduced` recomputes the
 root and the memo from them.
 
-## One more transaction on the same wallet, not a seal
+## Two more transactions on the same wallet, not seals
 
 [`9f76e7ed…3817`](https://testnet.zcashexplorer.app/transactions/9f76e7ed02d46e7eb6901926d2b4aaf52960d4c2c45a2acec072cfa5bce23817)
 is a 0.001 TAZ test payment the sealer wallet made to pay a ZIP 321 link built by our sister project
 zip321-kit. Its memo is not a `MOR1` memo and `mor` ignores it. The wallet's history also holds its 0.01 TAZ
-funding. A viewing key shows all of this: that is why the wallet is used for nothing else.
-Apart from the eight seals, this payment and the funding, these files record no other transaction of the
-wallet.
+funding. In block 4764016 (2026-12-19 23:48:14 UTC) it also sent 0.0015 TAZ (fee 0.0001) to a throwaway zOpenTimestamps
+test wallet, to try that tool on the file of seal 1:
+[`589ad662…b12f`](https://testnet.zcashexplorer.app/transactions/589ad6622ca95245a9277658c750283a600dda3dd455b090d02b3cd5fb19b12f),
+no memo ([docs/runs/zots-2026-12-20.txt](docs/runs/zots-2026-12-20.txt)). A viewing key shows
+all of this: that is why the wallet is used for nothing else. Apart from the eight seals, these two payments
+and the funding, these files record no other transaction of the wallet.
 
 ## What the independent check found
 
