@@ -501,7 +501,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_site)
 
     p = sub.add_parser("check-testnet", help="re-check the sealed examples/ documents: offline, and through a separate watch-only wallet")
-    p.add_argument("--dir", default="examples/ashyq-qor-q4", help="folder with documents/, proofs/ and seals.testnet.json")
+    p.add_argument("--dir", default=None, help="one folder with documents/, proofs/ and seals.testnet.json "
+                   "(default: every such folder under examples/)")
     p.add_argument("--ufvk-file", default="proof/sealer.ufvk.txt", help="the published viewing key")
     p.add_argument("--birthday-file", default="proof/sealer.birthday.txt", help="the published wallet birthday height")
     p.add_argument("--offline", action="store_true", help="only the offline part")

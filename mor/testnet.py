@@ -1,6 +1,7 @@
 """``python -m mor check-testnet``: re-check every sealed document in examples/ against the published seals.
 
-Two parts:
+Every folder of examples/ with a ``seals.testnet.json`` is checked (``--dir`` checks one folder): one per
+live batch seal of the published sealer wallet. Two parts:
 
 * offline (always): each document and its proof against the published seal list ``seals.testnet.json``.
   This trusts that list only as far as you trust the repository it came from;
@@ -65,7 +66,16 @@ def check_documents(example: Path, memos: list[ChainMemo], source: str) -> list[
         else:
             out.append(DocResult(proof["file"], False, f"root {root[:12]}... is not among the seals of {source}"))
     name, find_b, repl_b = CONTROL
-    proof = json.loads((example / "proofs" / (name + ".mor-proof.json")).read_text(encoding="utf-8"))
+    control = example / "proofs" / (name + ".mor-proof.json")
+    if not control.exists():  # other folders: the first document with one byte added
+        first = sorted((example / "proofs").glob("*.mor-proof.json"))
+        if not first:
+            return out
+        control = first[0]
+        name = json.loads(control.read_text(encoding="utf-8"))["file"]
+        raw = (example / "documents" / name).read_bytes()
+        find_b, repl_b = raw, raw + b" "
+    proof = json.loads(control.read_text(encoding="utf-8"))
     raw = (example / "documents" / name).read_bytes()
     if find_b in raw:
         c = hashing.commit_bytes(raw.replace(find_b, repl_b, 1), proof.get("salt"))
@@ -170,26 +180,43 @@ def check_online(example: Path, ufvk_file: Path, birthday: int, name: str, port:
     return ok
 
 
-def run(example: str, ufvk_file: str, birthday_file: str, offline: bool, name: str, port: int, distro: str,
-        timeout: int, keep: bool) -> int:
+def example_dirs(example: str | None = None) -> list[Path]:
+    """The folders to check: the one given, or every folder of examples/ that has a seal list."""
+    if example:
+        return [Path(example)]
+    return sorted(p.parent for p in (ROOT / "examples").glob("*/seals.testnet.json"))
+
+
+def run(example: str | None, ufvk_file: str, birthday_file: str, offline: bool, name: str, port: int,
+        distro: str, timeout: int, keep: bool) -> int:
     def here(p: str) -> str:  # a path given relative to the repository works from any folder
         return p if Path(p).exists() or not (ROOT / p).exists() else str(ROOT / p)
 
-    example, ufvk_file, birthday_file = here(example), here(ufvk_file), here(birthday_file)
-    ex = Path(example)
-    seals_file = ex / "seals.testnet.json"
-    if not seals_file.exists():
-        raise ChainError(f"{seals_file} not found")
-    print(f"1/2 offline: documents and proofs against the published seal list ({seals_file})")
-    ok = _print(check_documents(ex, _seal_memos(seals_file), "the published seal list"))
+    ufvk_file, birthday_file = here(ufvk_file), here(birthday_file)
+    dirs = example_dirs(here(example) if example else None)
+    if not dirs:
+        raise ChainError("no folder with seals.testnet.json under examples/")
+    ok = True
+    for ex in dirs:
+        seals_file = ex / "seals.testnet.json"
+        if not seals_file.exists():
+            raise ChainError(f"{seals_file} not found")
+        print(f"1/2 offline: documents and proofs against the published seal list ({seals_file})")
+        ok = _print(check_documents(ex, _seal_memos(seals_file), "the published seal list")) and ok
     if offline:
         print("online step skipped (--offline). Steps to do it by hand: see PROOF.md, 'Re-verify with a watch-only wallet'.")
         print("OFFLINE OK" if ok else "OFFLINE FAIL")
         return 0 if ok else 1
     print("2/2 online: a separate watch-only wallet built from the published viewing key")
     try:
-        online = check_online(ex, Path(ufvk_file), int(Path(birthday_file).read_text().strip()), name, port, distro,
-                              timeout, keep)
+        online: bool | None = True
+        for ex in dirs:
+            one = check_online(ex, Path(ufvk_file), int(Path(birthday_file).read_text().strip()), name, port,
+                               distro, timeout, keep)
+            if one is None:
+                online = None
+                break
+            online = online and one
     except (ChainError, OSError, ValueError) as e:
         print(f"  online step failed: {e}")
         print("  the offline result above still stands; see PROOF.md for the manual steps")
