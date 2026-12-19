@@ -1,6 +1,7 @@
 """Command line: python -m mor <command> ...
 
     seal FILE [--salt] [--replaces TXID]     put sha256(file) (or sha256(salt||file)) on chain; names the seal it replaces
+    link FILE --to UA [--salt]               a ZIP 321 payment link that makes the same seal from any wallet
     verify FILE --ufvk-file F [--salt S]     find the seal with the sealer's viewing key
     who FILE --ufvk-file F | --ufvk KEY      confirm the seal is in the organization's published wallet
     batch DIR [--salt] [--proofs OUT]        one Merkle root for every file in DIR, one memo
@@ -17,10 +18,13 @@ password from ZECD_RPC_PASSWORD or --env-file). Exit code 0 = sealed/ok, 1 = not
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +93,53 @@ def cmd_seal(a: argparse.Namespace) -> int:
                           "commitment": c, "salted": bool(salt), "salt": salt, "memo": text, "txid": txid,
                           "replaces": a.replaces or None,
                           "chain": chain.name, "network": chain.network(), "sent_at": _now()})
+    print(f"receipt: {receipt}")
+    if salt:
+        print(f"salt:  {salt}")
+        print("       keep the salt private; give it only to the person who should verify this file")
+    return 0
+
+
+_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,7})(\.[0-9]{1,8})?$")
+_UNIFIED = re.compile(r"^(u|utest)1[02-9ac-hj-np-z]{20,}$")
+
+
+def zip321_link(address: str, memo_text: str, amount: str = "0.0001") -> str:
+    """``zcash:<address>?amount=<ZEC>&memo=<base64url, no padding>`` as ZIP 321 defines it.
+
+    Only unified addresses are accepted: ZIP 321 forbids a memo for a transparent address, and since NU8
+    no new value may enter Sapling (ZIP 219), so the seal goes to the wallet's own Orchard receiver.
+    """
+    address = address.strip()
+    if not _UNIFIED.match(address):
+        raise ValueError("--to must be the sealing wallet's own unified address (u1... or utest1...); "
+                         "a transparent address cannot carry a memo")
+    if not _AMOUNT.match(amount) or Decimal(amount) > 21_000_000:
+        raise ValueError("--amount must be a ZEC amount with at most 8 decimals, e.g. 0.0001")
+    raw = memo_text.encode("utf-8")
+    if len(raw) > memo.MEMO_MAX_BYTES:
+        raise ValueError("memo longer than 512 bytes")
+    b64 = base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+    return f"zcash:{address}?amount={amount}&memo={b64}"
+
+
+def cmd_link(a: argparse.Namespace) -> int:
+    path = Path(a.file)
+    salt = hashing.new_salt() if a.salt else None
+    c = hashing.commit_file(path, salt)
+    text = memo.seal_memo(c, salted=bool(salt), prev=a.replaces)
+    uri = zip321_link(a.to, text, a.amount)
+    print(f"file:  {path.name} ({path.stat().st_size} bytes)")
+    print(f"commitment: {c}" + ("  (salted)" if salt else ""))
+    print(f"memo:  {text}")
+    print(uri)
+    print("Open or scan this link in the wallet that OWNS this address and send it to yourself. A payment from any")
+    print("other wallet is a stranger's memo and never counts as a seal. Only the network fee is spent.")
+    print("The link shows the commitment to anyone who sees it: open it only on your own device, do not share it.")
+    receipt = Path(a.receipt) if a.receipt else path.with_name(path.name + RECEIPT_SUFFIX)
+    _write_json(receipt, {"format": "mor-receipt/1", "file": path.name, "size": path.stat().st_size,
+                          "commitment": c, "salted": bool(salt), "salt": salt, "memo": text, "txid": None,
+                          "replaces": a.replaces or None, "via": "zip321-link", "uri": uri, "made_at": _now()})
     print(f"receipt: {receipt}")
     if salt:
         print(f"salt:  {salt}")
@@ -367,6 +418,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--replaces", metavar="TXID", help="txid of the earlier seal this one replaces (a new version)")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_seal)
+
+    p = sub.add_parser("link", help="ZIP 321 payment link that seals FILE from any wallet (sent to itself)")
+    p.add_argument("file")
+    p.add_argument("--to", required=True, metavar="UA", help="the sealing wallet's own unified address")
+    p.add_argument("--amount", default="0.0001", help="ZEC sent to yourself (comes back; only the fee is spent)")
+    p.add_argument("--salt", action="store_true", help="salted commitment (stops guessing attacks)")
+    p.add_argument("--receipt", help=f"receipt path (default FILE{RECEIPT_SUFFIX})")
+    p.add_argument("--replaces", metavar="TXID", help="txid of the earlier seal this one replaces (a new version)")
+    p.set_defaults(fn=cmd_link)
 
     p = sub.add_parser("verify", parents=[common], help="verify a file against the sealer's viewing key")
     p.add_argument("file")
