@@ -124,3 +124,19 @@ def test_readme_states_the_exact_test_count():
     stated = int(re.search(r"ends with `(\d+) passed`", README).group(1))
     assert stated == collected
     assert f"`{collected - 1} passed, 1 skipped` where no zip321-kit" in README
+
+
+def test_readme_states_how_many_browser_tests_skip_without_chromium():
+    import subprocess
+    import sys
+    out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
+                          "tests/test_browser.py"], cwd=ROOT, capture_output=True, text=True).stdout
+    n = int(re.search(r"(\d+) tests? collected", out).group(1))
+    total = int(re.search(r"ends with `(\d+) passed`", README).group(1))
+    assert f"the {n} browser tests are skipped too: `{total - n - 1} passed, {n + 1} skipped`" in README
+
+
+def test_readme_site_file_count_is_what_the_build_writes(tmp_path):
+    from mor import site
+    n = len(site.build(tmp_path / "site"))
+    assert f"`web/example.js regenerated; {n} file(s) -> dist/site`" in README

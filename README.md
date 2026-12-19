@@ -1,5 +1,7 @@
 # mor — private file seals on Zcash
 
+[![ci](https://github.com/waynescript1-ctrl/mor/actions/workflows/ci.yml/badge.svg)](https://github.com/waynescript1-ctrl/mor/actions/workflows/ci.yml)
+
 *mor* is Kazakh «мөр», a seal. It records that a file existed no later than a given Zcash block and has not changed since, without putting the file, or even its hash, in public view.
 
 > **Found in Zcash.** Mör's seals were re-read with zcash-devtool, which showed that `inspect` does not print the Ironwood pool of NU8 transactions (row D1); Mör has no upstream finding of its own.
@@ -32,7 +34,9 @@ If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope 
 2. **Run `python -m mor demo`** (Python 3.10+, no dependencies): seal, verify, change one character and fail, salted seal, batch and proof, supersede, export. It ends with `DEMO OK: every step behaved as expected`.
 3. **Read the independent check**, [`docs/runs/independent-verify-2026-12-19.txt`](docs/runs/independent-verify-2026-12-19.txt): a new watch-only wallet built from the published viewing key alone finds the seal memo in block 4762217, all 5 documents `SEALED`, the changed report `NOT FOUND`.
 4. **Re-check it yourself on the chain**: `python -m mor check-explorer` asks a public testnet explorer whether each seal transaction of the published seal lists is mined at its stated block ([log](docs/runs/explorer-check-2026-12-19.txt)). `python -m mor check-testnet --offline` prints `OK` or `FAIL` for each sealed document in `examples/` (no network); without `--offline` it also builds a separate watch-only wallet from the published viewing key and checks the same documents against what that wallet reads from Zcash testnet (WSL2/Linux; see [PROOF.md](PROOF.md)).
-5. **Seal your own file, from your own wallet**: [docs/SEAL_YOURSELF.md](docs/SEAL_YOURSELF.md). `python -m mor link LICENSE --to utest1y28lfjqqce8f6uurmlheazhftwkplamz2vdmvt2evkpdymd5lzh4eaawn5zqv9l0d99smzgx4fm4nd07d73k5vkdvqmdjq9d6ycnl8jg --salt` prints a ZIP 321 link (this example address is Ashyq Qor's testnet wallet; put your own wallet's unified address there to seal for real); pay it from your wallet to itself, and you or anyone you give your viewing key to verifies it. Nothing of ours is involved: not our wallet, not our key, not a server.
+5. **Check a diploma**: open the page's **Certificate** tab ([mor-seal.pages.dev/#certificate](https://mor-seal.pages.dev/#certificate), or `web/index.html#certificate`). Give a diploma (its file or pasted text) and the seal it names (the transaction id `66a988ce…`, its first 8 characters, or the zreceipt [`docs/receipts/66a988ce.zrcpt.txt`](docs/receipts/66a988ce.zrcpt.txt)), plus the proof or salt that came with it: the page hashes it in the browser and answers `VALID` (diploma 2 of 5, block 4763700) or `NOT IN BATCH`. **Load a forged copy** changes one digit of the grade in memory and is rejected. Nothing is uploaded; the same check runs with the network off.
+6. **Install it on a phone or computer**: served over HTTPS the page installs as an app (iPhone and iPad: Safari → Share → **Add to Home Screen**; Android and desktop Chrome or Edge: **Install**) and then opens without a network. What is kept on the device and what was really tested: [docs/DEVICES.md](docs/DEVICES.md).
+7. **Seal your own file, from your own wallet**: [docs/SEAL_YOURSELF.md](docs/SEAL_YOURSELF.md). `python -m mor link LICENSE --to utest1y28lfjqqce8f6uurmlheazhftwkplamz2vdmvt2evkpdymd5lzh4eaawn5zqv9l0d99smzgx4fm4nd07d73k5vkdvqmdjq9d6ycnl8jg --salt` prints a ZIP 321 link (this example address is Ashyq Qor's testnet wallet; put your own wallet's unified address there to seal for real); pay it from your wallet to itself, and you or anyone you give your viewing key to verifies it. Nothing of ours is involved: not our wallet, not our key, not a server.
 
 **More detail.** [PROTOCOL.md](PROTOCOL.md): the memo format byte by byte, hashing, proof file, versions, who-sealed check, with [test vectors](tests/vectors/vectors.json) that the code reproduces exactly. [SECURITY.md](SECURITY.md): what a dishonest sealer or organization can try, row by row, with the test that covers it or an honest "not prevented". [PROOF.md](PROOF.md): every real testnet transaction with explorer links, what it sealed, and how to re-verify offline and with a watch-only wallet.
 
@@ -40,6 +44,37 @@ If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope 
 |---|---|---|
 | ![Web page, desktop](docs/screens/desktop-1-start.png) | ![Original verified, desktop](docs/screens/desktop-2-original-sealed.png) | ![Changed copy rejected, desktop](docs/screens/desktop-3-changed-copy-rejected.png) |
 | ![Web page, mobile](docs/screens/mobile-1-start.png) | ![Original verified, mobile](docs/screens/mobile-2-original-sealed.png) | ![Changed copy rejected, mobile](docs/screens/mobile-3-changed-copy-rejected.png) |
+
+Certificate mode and installing, on a desktop (1366 px) and a phone-sized screen (390 px, headless Chromium with an iPhone user agent, not a real phone; [docs/DEVICES.md](docs/DEVICES.md)):
+
+| | Diploma checked: VALID | Forged copy: NOT IN BATCH | Install hint |
+|---|---|---|---|
+| Desktop | ![Certificate mode on a desktop: diploma 2 of 5 VALID, with its hash, the batch root, seal 66a988ce and block 4763700](docs/screens/desktop-6-certificate-valid.png) | ![Certificate mode on a desktop: the same diploma with the grade changed, NOT IN BATCH, with the reason](docs/screens/desktop-7-certificate-forged.png) | Chrome and Edge show their own Install button |
+| Phone | ![Certificate mode on a phone-sized screen: diploma VALID, details stacked in one column](docs/screens/mobile-6-certificate-valid.png) | ![Certificate mode on a phone-sized screen: forged diploma NOT IN BATCH](docs/screens/mobile-7-certificate-forged.png) | ![Install hint on an iPhone-sized screen: in Safari tap Share, then Add to Home Screen; a Not now button; below it the two tabs, Check a sealed file and Certificate](docs/screens/mobile-5-install-hint-iphone.png) |
+
+### Check it yourself: command → what you should see
+
+| Command | What you should see |
+|---|---|
+| `python -m mor demo` | ends with `DEMO OK: every step behaved as expected` |
+| `python -m mor check-testnet --offline` | one `OK` line per sealed document in `examples/`, a rejected `CONTROL changed copy` per batch, and last `OFFLINE OK` |
+| `python -m mor verify examples/certificates/documents/diploma-02.md --proof examples/certificates/proofs/diploma-02.md.mor-proof.json` | `IN BATCH`, `leaf 2 of 5 of batch root 9dc58505…`, `the proof says: root sealed in tx 66a988ce… at block 4763700`; exit code 0 |
+| `python -m mor site` | `web/example.js regenerated; 36 file(s) -> dist/site` (on Windows `dist\site`) |
+| open `dist/site/index.html#certificate`, press **Load the real diploma**, then **Load a forged copy** | `VALID` (diploma 1 of 5, block 4763700), then `NOT IN BATCH` |
+| `python -m http.server -d dist/site 8000`, open `http://localhost:8000/#certificate` | the same page; once loaded it registers its service worker, and with the network off a reload still opens and checks |
+| `python -m mor check-explorer` (needs the internet) | for each seal transaction `tx … block H (…): MATCH` and four `OK` lines (exists, mined, in block H, the block lists it); exit code 0 |
+| `python -m pytest -q` | `238 passed` (see [Testing](#6-testing) for setups that skip some) |
+
+### If it does not run
+
+- **`python` is not found**: on Windows use `py`, on Ubuntu or macOS `python3`; inside the activated `.venv` `python` works everywhere.
+- **`ensurepip is not available`** when making the venv (Debian, Ubuntu): `sudo apt install python3-venv`, then make it again.
+- **PowerShell: running scripts is disabled**: `Set-ExecutionPolicy -Scope Process Bypass`, then `.venv\Scripts\activate` again.
+- **`No module named pytest`**: `python -m pip install pytest` (only the tests need it).
+- **Tests are skipped**: the web-parity tests need Node 18+ (`node --version`); the browser tests need `python -m pip install playwright` and `python -m playwright install chromium` (on Linux add `--with-deps`).
+- **Port 8000 is busy**: give another one, `python -m http.server -d dist/site 8123`, and open that port.
+- **The page offers no install**: browsers install only pages served over HTTPS or from `localhost`, not a file opened from disk; use the hosted page or the `http.server` line above. Firefox does not install web apps at all.
+- **`HTTP 401 Unauthorized` from `mor verify --chain zecd`**: another zecd wallet already uses the name or port; see the note under [Running the Project](#5-running-the-project).
 
 **Who uses it first.** A public fund publishing its quarterly reports: Ashyq Qor, our sister project, seals each report batch so anyone holding one report and its proof can check it is the version the fund had at that block. The same check fits anyone who must later prove a document existed unchanged: a diploma, a contract, meeting minutes.
 
@@ -57,7 +92,7 @@ If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope 
 ## Demo
 
 - **Link to your video presentation:** will be added with the submission.
-- **Link to your application:** the web verifier is a static page, `web/index.html`, hosted at [mor-seal.pages.dev](https://mor-seal.pages.dev/). To open it locally, double-click the file (or open it in any browser): it carries the five sealed Ashyq Qor documents for the one-click check above, and it hashes your own file inside the browser and checks it against a seal list, with no network connection unless you press **Check on the chain**. `python -m mor site` writes `dist/site/` (the page, the bundled example, the documents and proofs), which can be uploaded to any static host as it is; nothing is deployed by the command.
+- **Link to your application:** the web verifier is a static page, `web/index.html`, hosted at [mor-seal.pages.dev](https://mor-seal.pages.dev/) (Certificate mode: [#certificate](https://mor-seal.pages.dev/#certificate)); it installs as an app on phones and computers ([docs/DEVICES.md](docs/DEVICES.md)). To open it locally, double-click the file (or open it in any browser): it carries the five sealed Ashyq Qor documents for the one-click check above, and it hashes your own file inside the browser and checks it against a seal list, with no network connection unless you press **Check on the chain**. `python -m mor site` writes `dist/site/` (the page, the bundled example, the documents and proofs), which can be uploaded to any static host as it is; nothing is deployed by the command.
 
 **Try it in 60 seconds** (Python 3, no dependencies):
 
@@ -108,7 +143,7 @@ Every idea and developer resource of the [Records & Verification page](https://b
 | **Selective financial disclosure**: “Export information about selected transactions for an auditor.” | The same flow: the auditor receives rows 1 and 4 of the 9 and their [proofs](examples/statement/proofs); each verifies alone, a changed amount fails, a proof names no other row (`tests/test_records.py::test_disclose_two_rows_to_an_auditor`). Here all 9 rows are published so anyone can re-check | done, live |
 | **Document verification**: “Build a document registration interface using existing timestamping tools.” | `mor seal` / `verify` / `batch`, the web page ([mor-seal.pages.dev](https://mor-seal.pages.dev/)), 8 live seals ([PROOF.md](PROOF.md)), an independent watch-only check ([log](docs/runs/independent-verify-2026-12-19.txt)); compared row by row with zOpenTimestamps ([COMPARE.md](docs/COMPARE.md#zopentimestamps-the-closest-tool)) | done, live |
 | **Grant expenditure verification**: “Match disclosed payments against approved project expenses.” | The matching is in our sister project Ashyq Qor: its audit counts a milestone payout only if the payout names the Mör seal of the milestone report, else `paid_without_sealed_report` ([GOVERNANCE_FIT.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/GOVERNANCE_FIT.md)); Mör sealed those reports (`975cd7e7…`) and a committee's dispute reasoning (`f3fc8270…`, named by `RESOLVE` `ac36c9bd…`) | partial: Mör seals the evidence; the match to budget lines is Ashyq Qor's |
-| **Certificate verification**: “Allow institutions to issue certificates that recipients can independently verify.” | [examples/certificates](examples/certificates): 5 diplomas of a fictional institution in one salted batch, [`66a988ce…`](https://testnet.zcashexplorer.app/transactions/66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a) (block 4763700). Each graduate checks their own with its proof, offline or on the web page; `mor who` confirms the issuer's published wallet sealed it; a proof shows no other graduate (`tests/test_records.py`) | done, live (demo data) |
+| **Certificate verification**: “Allow institutions to issue certificates that recipients can independently verify.” | [examples/certificates](examples/certificates): 5 diplomas of a fictional institution in one salted batch, [`66a988ce…`](https://testnet.zcashexplorer.app/transactions/66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a) (block 4763700). Each graduate checks their own with its proof, offline or in the web page's Certificate mode (diploma + txid or [zreceipt](docs/receipts/66a988ce.zrcpt.txt) → VALID / NOT IN BATCH, in the browser, `tests/test_certificate.py`, `tests/test_browser.py`); `mor who` confirms the issuer's published wallet sealed it; a proof shows no other graduate (`tests/test_records.py`) | done, live (demo data) |
 | **Sealed submissions**: “Record commitments to competition entries before a deadline.” | Commit: `mor seal entry --salt` (only a salted hash, in an encrypted memo). Reveal: hand over the file and its receipt; `mor verify … --deadline-height H` or `--deadline T` answers ON TIME or LATE. Live: [examples/sealed-submission](examples/sealed-submission), [`2d0509e8…`](https://testnet.zcashexplorer.app/transactions/2d0509e8bbf9470ed7c0f009786f5aa4895f6f23a6b98e0d2d8e00bfef89eae0) (block 4763705), ON TIME for 2026-12-20 23:59 UTC+5 (`tests/test_records.py`) | done, live |
 | **Proof of funds**: “Research a mechanism for proving a balance threshold without revealing the balance.” | A research note: why a viewing key, a seal or a payment receipt cannot prove "balance ≥ T", and what a zero-knowledge proof over unspent notes needs ([docs/PROOF_OF_FUNDS.md](docs/PROOF_OF_FUNDS.md)) | research note only; not done in code |
 | **zreceipt**: “Explore an experimental payment-disclosure implementation and its current verification limits, including incomplete spend-authority proofs.” | Built and used: receipts for 5 seals and 1 payment, with the raw transactions ([docs/receipts/](docs/receipts)); the NU8 fix ([patch](docs/zreceipt-nu8.patch)); limits in [COMPARE.md](docs/COMPARE.md#zreceipt) | used |
@@ -143,9 +178,9 @@ Also in Mör beyond the page: versions of a record (`seal --replaces TXID`, `tes
 
 ## 4. Installation
 - **Prerequisites:**
-  - Python 3.10+ (CI matrix 3.10, 3.12, 3.13; developed on 3.13 under Windows 11).
+  - Python 3.10+ (CI matrix: Ubuntu, Windows and macOS × Python 3.10, 3.12, 3.13; developed on 3.13 under Windows 11).
   - For the live mode only: zecd 0.11.0-rc1 on Linux or WSL2 (no Docker needed); `tools/zecd_wallet.py install` downloads it and checks its sha256. A sealing wallet needs a little testnet ZEC (0.0001 per seal for the fee).
-  - For the web-parity tests only: Node 18+.
+  - For the web-parity tests only: Node 18+. For the browser tests only: Playwright and its Chromium (`python -m pip install playwright`, `python -m playwright install chromium`).
 - **Dependencies:** none at runtime (standard library). `pytest` for the tests.
 - **Installation steps:**
   ```
@@ -202,8 +237,8 @@ Also in Mör beyond the page: versions of a record (`seal --replaces TXID`, `tes
   python -m pytest -q
   python -m mor demo
   ```
-  GitHub Actions (`.github/workflows/ci.yml`) runs both on Python 3.10, 3.12 and 3.13 with Node 20.
-- **Expected results:** `pytest` ends with `216 passed` and no failures (`215 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; `tests/test_readme.py` checks the number against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
+  GitHub Actions (`.github/workflows/ci.yml`) runs both on Ubuntu, Windows and macOS with Python 3.10, 3.12 and 3.13, Node 20 and Playwright's Chromium.
+- **Expected results:** `pytest` ends with `238 passed` and no failures (`237 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; where Playwright or its Chromium is missing, the 8 browser tests are skipped too: `229 passed, 9 skipped`; `tests/test_readme.py` checks these numbers against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
 
 ### Proof (live testnet)
 The first of the wallet's eight live seals (all eight in [PROOF.md](PROOF.md#every-seal-of-the-wallet)), made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:
