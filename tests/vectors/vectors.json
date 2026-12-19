@@ -1,0 +1,282 @@
+{
+ "format": "mor-vectors/1",
+ "note": "Generated with an independent implementation (hashlib only).",
+ "documents": [
+  {
+   "file": "docs/a.txt",
+   "bytes": 6,
+   "sha256": "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060",
+   "salt": "0101010101010101010101010101010101010101010101010101010101010101",
+   "salted_commitment": "c73665bdd4140ce52d5d04a7f5bd07ab05a385dff2fd9a75e19fc4dbda1e2537"
+  },
+  {
+   "file": "docs/b.txt",
+   "bytes": 12,
+   "sha256": "d0eaa02c3a91eaaaf2c9df3f5002ed310878eea168cce544e6142c1830af5851",
+   "salt": "0202020202020202020202020202020202020202020202020202020202020202",
+   "salted_commitment": "1bacbfad7f1aba0eed9b4250cf0ff5f48ecd79711e3962b1719e69f895015bfa"
+  },
+  {
+   "file": "docs/c.txt",
+   "bytes": 22,
+   "sha256": "745e5836e1aae0941d9044701a2e7cc294b4a938483fc42f27942e185d57e0d7",
+   "salt": "0303030303030303030303030303030303030303030303030303030303030303",
+   "salted_commitment": "22105dc5d4918b00957364f62969cb10ed3c561ab38fc6b6a5f9cf2bb942a6d3"
+  },
+  {
+   "file": "docs/d.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "salt": "0404040404040404040404040404040404040404040404040404040404040404",
+   "salted_commitment": "9f4fb68f3e1dac82202f9aa581ce0bbf1f765df0e9ac3c8c57e20f685abab8ed"
+  },
+  {
+   "file": "docs/e.txt",
+   "bytes": 12,
+   "sha256": "7b248784ee531e8ecfeddccf7a169fbc92216d3cb90d086dd11b14b40b1a5689",
+   "salt": "0505050505050505050505050505050505050505050505050505050505050505",
+   "salted_commitment": "0ee13f30770ced2dc2524d9b441ffa44b61c6857c832ebbf08ce41e6a3844d04"
+  }
+ ],
+ "batches": [
+  {
+   "files": [
+    "docs/a.txt"
+   ],
+   "salted": true,
+   "commitments": [
+    "c73665bdd4140ce52d5d04a7f5bd07ab05a385dff2fd9a75e19fc4dbda1e2537"
+   ],
+   "leaf_hashes": [
+    "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792"
+   ],
+   "root": "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792",
+   "size": 1,
+   "memo": "MOR1|e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792|B1",
+   "paths": [
+    []
+   ]
+  },
+  {
+   "files": [
+    "docs/a.txt",
+    "docs/b.txt"
+   ],
+   "salted": true,
+   "commitments": [
+    "c73665bdd4140ce52d5d04a7f5bd07ab05a385dff2fd9a75e19fc4dbda1e2537",
+    "1bacbfad7f1aba0eed9b4250cf0ff5f48ecd79711e3962b1719e69f895015bfa"
+   ],
+   "leaf_hashes": [
+    "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792",
+    "a37c610bc106d44382da25e17bc7ed08d926cf31a8854487890ad00236820501"
+   ],
+   "root": "1418c48f7f8ba213115c9dc22ff033330fb9527ff166b4c9bc9393e8dc3b7c2f",
+   "size": 2,
+   "memo": "MOR1|1418c48f7f8ba213115c9dc22ff033330fb9527ff166b4c9bc9393e8dc3b7c2f|B2",
+   "paths": [
+    [
+     "a37c610bc106d44382da25e17bc7ed08d926cf31a8854487890ad00236820501"
+    ],
+    [
+     "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792"
+    ]
+   ]
+  },
+  {
+   "files": [
+    "docs/a.txt",
+    "docs/b.txt",
+    "docs/c.txt"
+   ],
+   "salted": true,
+   "commitments": [
+    "c73665bdd4140ce52d5d04a7f5bd07ab05a385dff2fd9a75e19fc4dbda1e2537",
+    "1bacbfad7f1aba0eed9b4250cf0ff5f48ecd79711e3962b1719e69f895015bfa",
+    "22105dc5d4918b00957364f62969cb10ed3c561ab38fc6b6a5f9cf2bb942a6d3"
+   ],
+   "leaf_hashes": [
+    "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792",
+    "a37c610bc106d44382da25e17bc7ed08d926cf31a8854487890ad00236820501",
+    "408b5176e61e37fb07d7ded41918b9fcf6b796fa15e9bf8fcb9ccc75da8a95c9"
+   ],
+   "root": "bd856df3025ce3b69c40047f8bd3f1fecae920819f008964af6ac9ef6c74d63e",
+   "size": 3,
+   "memo": "MOR1|bd856df3025ce3b69c40047f8bd3f1fecae920819f008964af6ac9ef6c74d63e|B3",
+   "paths": [
+    [
+     "a37c610bc106d44382da25e17bc7ed08d926cf31a8854487890ad00236820501",
+     "408b5176e61e37fb07d7ded41918b9fcf6b796fa15e9bf8fcb9ccc75da8a95c9"
+    ],
+    [
+     "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792",
+     "408b5176e61e37fb07d7ded41918b9fcf6b796fa15e9bf8fcb9ccc75da8a95c9"
+    ],
+    [
+     "1418c48f7f8ba213115c9dc22ff033330fb9527ff166b4c9bc9393e8dc3b7c2f"
+    ]
+   ]
+  },
+  {
+   "files": [
+    "docs/a.txt",
+    "docs/b.txt",
+    "docs/c.txt",
+    "docs/d.txt",
+    "docs/e.txt"
+   ],
+   "salted": true,
+   "commitments": [
+    "c73665bdd4140ce52d5d04a7f5bd07ab05a385dff2fd9a75e19fc4dbda1e2537",
+    "1bacbfad7f1aba0eed9b4250cf0ff5f48ecd79711e3962b1719e69f895015bfa",
+    "22105dc5d4918b00957364f62969cb10ed3c561ab38fc6b6a5f9cf2bb942a6d3",
+    "9f4fb68f3e1dac82202f9aa581ce0bbf1f765df0e9ac3c8c57e20f685abab8ed",
+    "0ee13f30770ced2dc2524d9b441ffa44b61c6857c832ebbf08ce41e6a3844d04"
+   ],
+   "leaf_hashes": [
+    "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792",
+    "a37c610bc106d44382da25e17bc7ed08d926cf31a8854487890ad00236820501",
+    "408b5176e61e37fb07d7ded41918b9fcf6b796fa15e9bf8fcb9ccc75da8a95c9",
+    "b77a4419473d33753b113a3fa1a4529d3fc5fa64751427d349eca9815bab081b",
+    "1d375fb6341af0d3f05e25243d3d42dac8e839072b92ec527d8a68adbf44506d"
+   ],
+   "root": "7f4ed59a3ee168cf3ce3767427fb1f4e83c7d0b44f00c93a5bbaed30b21f3343",
+   "size": 5,
+   "memo": "MOR1|7f4ed59a3ee168cf3ce3767427fb1f4e83c7d0b44f00c93a5bbaed30b21f3343|B5",
+   "paths": [
+    [
+     "a37c610bc106d44382da25e17bc7ed08d926cf31a8854487890ad00236820501",
+     "d3f15413c2716a03f546d1c79a0bb378414f65b8c680db74b4cf4e92351cc3dc",
+     "1d375fb6341af0d3f05e25243d3d42dac8e839072b92ec527d8a68adbf44506d"
+    ],
+    [
+     "e0e0139a526fba1f37e6e644ac7b04f415aa05fc9dcedc0ff880a3197fdbc792",
+     "d3f15413c2716a03f546d1c79a0bb378414f65b8c680db74b4cf4e92351cc3dc",
+     "1d375fb6341af0d3f05e25243d3d42dac8e839072b92ec527d8a68adbf44506d"
+    ],
+    [
+     "b77a4419473d33753b113a3fa1a4529d3fc5fa64751427d349eca9815bab081b",
+     "1418c48f7f8ba213115c9dc22ff033330fb9527ff166b4c9bc9393e8dc3b7c2f",
+     "1d375fb6341af0d3f05e25243d3d42dac8e839072b92ec527d8a68adbf44506d"
+    ],
+    [
+     "408b5176e61e37fb07d7ded41918b9fcf6b796fa15e9bf8fcb9ccc75da8a95c9",
+     "1418c48f7f8ba213115c9dc22ff033330fb9527ff166b4c9bc9393e8dc3b7c2f",
+     "1d375fb6341af0d3f05e25243d3d42dac8e839072b92ec527d8a68adbf44506d"
+    ],
+    [
+     "68e50b286d9abb848e26056a09169b2c69e772dc8c52fcbc95c02cc95b87e47d"
+    ]
+   ]
+  },
+  {
+   "files": [
+    "docs/a.txt",
+    "docs/b.txt",
+    "docs/c.txt",
+    "docs/d.txt",
+    "docs/e.txt"
+   ],
+   "salted": false,
+   "commitments": [
+    "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060",
+    "d0eaa02c3a91eaaaf2c9df3f5002ed310878eea168cce544e6142c1830af5851",
+    "745e5836e1aae0941d9044701a2e7cc294b4a938483fc42f27942e185d57e0d7",
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "7b248784ee531e8ecfeddccf7a169fbc92216d3cb90d086dd11b14b40b1a5689"
+   ],
+   "leaf_hashes": [
+    "18e322db1b4df15be25281de180f3ce73e4312bfcd11bebf45c5a9bb0e2b8044",
+    "8c34522f5c431c47fd181caa01e98e4630094d9ba16b607ed2645aeab74c489e",
+    "8318d26781a733869dd3cef6dad3890bab41bd19eabb111c3bf1f15966626db6",
+    "4e59bf27372b1304bc0b137d1be9d566ad58b154b6a6b5778af7f414b1d4b84c",
+    "c24e659b2337e38b76936099d2f3d083f8dcc0eccd55af63b4976d4697e611d1"
+   ],
+   "root": "9d0133e35613d9be36e77ccfe3854f6d0c7b7320dbe821fc126c8aad17f382ac",
+   "size": 5,
+   "memo": "MOR1|9d0133e35613d9be36e77ccfe3854f6d0c7b7320dbe821fc126c8aad17f382ac|B5",
+   "paths": [
+    [
+     "8c34522f5c431c47fd181caa01e98e4630094d9ba16b607ed2645aeab74c489e",
+     "4243b011e9a2a749364c0a2c2c6eac2e076eaa0ff06e8f1e8e852d1aa33465ae",
+     "c24e659b2337e38b76936099d2f3d083f8dcc0eccd55af63b4976d4697e611d1"
+    ],
+    [
+     "18e322db1b4df15be25281de180f3ce73e4312bfcd11bebf45c5a9bb0e2b8044",
+     "4243b011e9a2a749364c0a2c2c6eac2e076eaa0ff06e8f1e8e852d1aa33465ae",
+     "c24e659b2337e38b76936099d2f3d083f8dcc0eccd55af63b4976d4697e611d1"
+    ],
+    [
+     "4e59bf27372b1304bc0b137d1be9d566ad58b154b6a6b5778af7f414b1d4b84c",
+     "79458b3497c379b41b872fccfe5ede0a93e9a70acbca5a21ce2b9f26f3217294",
+     "c24e659b2337e38b76936099d2f3d083f8dcc0eccd55af63b4976d4697e611d1"
+    ],
+    [
+     "8318d26781a733869dd3cef6dad3890bab41bd19eabb111c3bf1f15966626db6",
+     "79458b3497c379b41b872fccfe5ede0a93e9a70acbca5a21ce2b9f26f3217294",
+     "c24e659b2337e38b76936099d2f3d083f8dcc0eccd55af63b4976d4697e611d1"
+    ],
+    [
+     "a8df7371225da7d9e0e0094db71fe1b7c1b2189359c7fa43fe9bcd20d5c9e9ad"
+    ]
+   ]
+  }
+ ],
+ "domain_separation": {
+  "c1": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+  "c2": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+  "root_of_two": "9e8983e22c6df9ec33abaea9d1b975ad577b4c7c5c769542f8e6d2273aade379",
+  "root_of_one_leaf_equal_to_that_root": "951e865dae8d3fc53ba91b3e138314430435852658765c67051a3f8bccc634e1"
+ },
+ "memos": [
+  {
+   "kind": "file",
+   "memo": "MOR1|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060"
+  },
+  {
+   "kind": "salted",
+   "memo": "MOR1|c73665bdd4140ce52d5d04a7f5bd07ab05a385dff2fd9a75e19fc4dbda1e2537|S"
+  },
+  {
+   "kind": "file",
+   "memo": "MOR1|d0eaa02c3a91eaaaf2c9df3f5002ed310878eea168cce544e6142c1830af5851|Rabababababababababababababababababababababababababababababababab",
+   "prev": "abababababababababababababababababababababababababababababababab"
+  },
+  {
+   "kind": "batch",
+   "memo": "MOR1|7f4ed59a3ee168cf3ce3767427fb1f4e83c7d0b44f00c93a5bbaed30b21f3343|B5|Rabababababababababababababababababababababababababababababababab",
+   "leaves": 5,
+   "prev": "abababababababababababababababababababababababababababababababab"
+  },
+  {
+   "kind": "supersede",
+   "memo": "MOR1|SUPERSEDE|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060|d0eaa02c3a91eaaaf2c9df3f5002ed310878eea168cce544e6142c1830af5851",
+   "old": "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060",
+   "digest": "d0eaa02c3a91eaaaf2c9df3f5002ed310878eea168cce544e6142c1830af5851"
+  },
+  {
+   "kind": "foreign",
+   "memo": "mor1|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060"
+  },
+  {
+   "kind": "foreign",
+   "memo": "MOR1|B6A98D9CE9A2D9149288FA3DF42D377C3E42737AFDCDAF714E33C0A100B51060"
+  },
+  {
+   "kind": "foreign",
+   "memo": "MOR1|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060|B0"
+  },
+  {
+   "kind": "foreign",
+   "memo": "MOR1|SUPERSEDE|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060"
+  },
+  {
+   "kind": "foreign",
+   "memo": "MOR1|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060|X"
+  },
+  {
+   "kind": "foreign",
+   "memo": "MOR1|b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060|Rababababababababababababababababababababababababababababababab"
+  }
+ ]
+}

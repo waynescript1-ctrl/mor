@@ -2,3 +2,4 @@
 *.pdf binary
 examples/** -text
 dist/site/example/** -text
+tests/vectors/** -text
