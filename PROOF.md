@@ -82,6 +82,7 @@ pass).
 
 ```
 python -m mor check-testnet --offline     # documents + proofs against the published seal list, no network
+python -m mor check-explorer              # each seal tx mined at its stated block, per a public explorer
 python -m mor check-testnet               # also: a separate watch-only wallet, synced from the chain
 ```
 
@@ -100,7 +101,9 @@ python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md \
 ```
 This rebuilds the root from the document and its proof (`IN BATCH`). The tx and block it prints are the proof
 maker's claim until the next step. Or open `web/index.html` and press **Verify the original**; it checks the
-claim against the bundled seal list and does not read the chain.
+claim against the bundled seal list. Its optional **Check on the chain** button then asks a public testnet
+explorer whether the transaction is mined in that block; the memo stays encrypted, so the root still rests on
+the list or on the next step.
 
 ### With your own watch-only wallet (trusts nobody)
 
