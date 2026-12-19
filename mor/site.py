@@ -1,22 +1,33 @@
 """python -m mor site: the static web checker with the real sealed Ashyq Qor batch bundled in.
 
 Writes web/example.js (the five documents of examples/ashyq-qor-q4, their proofs and the seal list,
-as one script the page loads without any network request) and copies the page into dist/site/,
-ready to upload to any static host as it is. Run it from a checkout of the repository.
+as one script the page loads without any network request), web/certificates.js (the five diplomas of
+examples/certificates, the issuer's seal list and the zreceipts of docs/receipts, for the page's Certificate
+mode) and web/sw.js (the service worker that keeps the page's static shell for offline use), and copies the
+page into dist/site/, ready to upload to any static host as it is. Run it from a checkout of the repository.
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 EXAMPLE = ROOT / "examples" / "ashyq-qor-q4"
+CERTS = ROOT / "examples" / "certificates"
+RECEIPTS = ROOT / "docs" / "receipts"
 EXPLORER = "https://testnet.zcashexplorer.app"
-PAGE_FILES = ("index.html", "mor.js", "app.js", "example.js", "mor-poster.png")
+ICONS = ("icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
+         "icons/apple-touch-icon.png")
+# The static shell: what the service worker keeps for offline use. Nothing a person checks is ever in it.
+SHELL = ("index.html", "mor.js", "app.js", "example.js", "certificates.js", "cert.js", "pwa.js",
+         "manifest.webmanifest") + ICONS
+PAGE_FILES = SHELL + ("sw.js", "mor-poster.png")
 
 # What the "changed copy" button changes in each document: one character, same length, in memory only.
 DOCS = [
@@ -72,17 +83,146 @@ def example_js() -> str:
             '})(typeof globalThis !== "undefined" ? globalThis : this);\n')
 
 
+def _forge(raw: bytes) -> tuple[str, str]:
+    """The page's "forged copy" of a diploma: the last digit of the grade changed, same length."""
+    m = re.search(rb"Final GPA: (\d\.\d\d)", raw)
+    if not m:
+        raise ValueError("diploma without a grade line")
+    gpa = m.group(1).decode()
+    bumped = gpa[:-1] + ("0" if gpa[-1] == "9" else str(int(gpa[-1]) + 1))
+    return f"Final GPA: {gpa}", f"Final GPA: {bumped}"
+
+
+def certificates_data() -> dict:
+    """The issuer's seal list, the batch's leaf commitments (no salts), the diplomas with their proofs, and
+    every zreceipt of docs/receipts whose transaction is a seal of this wallet, cross-checked here."""
+    from . import hashing, memo as memo_mod
+    seals = json.loads((CERTS / "seals.testnet.json").read_text(encoding="utf-8"))
+    manifest = json.loads((CERTS / "documents.mor-batch.json").read_text(encoding="utf-8"))
+    leaves = [f["commitment"] for f in manifest["files"]]
+    if hashing.merkle_root(leaves) != manifest["root"]:
+        raise ValueError("certificate batch: leaves do not give the sealed root")
+    by_tx = {s["txid"]: s for s in seals["seals"]}
+    batch_seal = by_tx[manifest["txid"]]
+    if batch_seal["memo"] != manifest["memo"]:
+        raise ValueError("certificate batch: the seal list holds another memo")
+    receipts = {}
+    for f in sorted(RECEIPTS.glob("*.verified.json")):
+        v = json.loads(f.read_text(encoding="utf-8"))
+        if v["txid"] not in by_tx:
+            continue                                 # a payment, not a seal of this wallet
+        if memo_mod.parse(v["memo"]).kind == "foreign" or v["memo"] != by_tx[v["txid"]]["memo"]:
+            raise ValueError(f"{f.name}: memo differs from the seal list")
+        zr = (RECEIPTS / f.name.replace(".verified.json", ".zrcpt.txt")).read_text(encoding="utf-8").strip()
+        receipts[v["txid"]] = {"file": f"docs/receipts/{f.name}", "zrcpt": zr}
+    docs = []
+    for f in manifest["files"]:
+        raw = (CERTS / "documents" / f["name"]).read_bytes()
+        proof = json.loads((CERTS / "proofs" / (f["name"] + ".mor-proof.json")).read_text(encoding="utf-8"))
+        find, replace = _forge(raw)
+        graduate = re.search(rb"Graduate: (.+)", raw).group(1).decode().strip()
+        docs.append({"name": f["name"], "graduate": graduate, "bytes": len(raw),
+                     "b64": base64.b64encode(raw).decode("ascii"), "proof": proof,
+                     "forged": {"find": find, "replace": replace}})
+    from .verify import key_fingerprint, read_viewing_key
+    fp = key_fingerprint(read_viewing_key(ROOT / "proof" / "sealer.ufvk.txt"))
+    if fp != seals["viewing_key_sha256"]:
+        raise ValueError("certificate seal list: not exported with the published key")
+    return {
+        "format": "mor-certificates/1",
+        "source": "examples/certificates",
+        "issuer": "Demo Institute of Records (fictional)",
+        "issuerKeyFile": "proof/sealer.ufvk.txt",
+        "issuerKeyFingerprint": fp,
+        "txid": manifest["txid"], "height": batch_seal["height"], "time": batch_seal["time"],
+        "network": seals["network"], "size": manifest["size"],
+        "explorerTx": f"{EXPLORER}/transactions/{manifest['txid']}",
+        "seals": seals,
+        "batches": {manifest["txid"]: {"leaves": leaves, "salted": bool(manifest["salted"])}},
+        "receipts": receipts,
+        "docs": docs,
+    }
+
+
+def certificates_js() -> str:
+    body = json.dumps(certificates_data(), indent=1, ensure_ascii=True)
+    return ("/* Generated by `python -m mor site` from examples/certificates and docs/receipts. Do not edit by hand.\n"
+            " * Five diplomas of a fictional institution, sealed in one salted batch on Zcash testnet; the issuer's\n"
+            " * seal list (only MOR1 memos) and the leaf commitments, never a salt the proofs do not already hold. */\n"
+            "(function (root) {\n"
+            f"  const CERTS = {body};\n"
+            '  if (typeof module !== "undefined" && module.exports) module.exports = CERTS;\n'
+            "  else root.MOR_CERTS = CERTS;\n"
+            '})(typeof globalThis !== "undefined" ? globalThis : this);\n')
+
+
+def shell_version() -> str:
+    """Changes whenever a file of the shell changes, so an installed copy picks up a new version."""
+    h = hashlib.sha256()
+    for f in SHELL:
+        h.update(f.encode() + b"\0" + (WEB / f).read_bytes() + b"\0")
+    return h.hexdigest()[:16]
+
+
+def sw_js() -> str:
+    shell = json.dumps(["./"] + list(SHELL), indent=1)
+    return f"""/* Generated by `python -m mor site`. Do not edit by hand.
+ * Service worker: keeps the page's static shell (the files below, nothing else) so the installed page opens
+ * without a network. It never stores what a person checks: files are read with the File API inside the page
+ * and are never requested from any server, and this worker answers only GET requests for the shell's own
+ * paths on this origin. Every other request (the optional explorer button, any other path) goes to the
+ * network untouched and is not cached. */
+"use strict";
+const VERSION = "{shell_version()}";
+const CACHE = "mor-shell-" + VERSION;
+const SHELL = {shell};
+const SHELL_URLS = new Set(SHELL.map((p) => new URL(p, self.registration.scope).href));
+const INDEX = new URL("index.html", self.registration.scope).href;
+
+self.addEventListener("install", (event) => {{
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+}});
+
+self.addEventListener("activate", (event) => {{
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith("mor-shell-") && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+}});
+
+self.addEventListener("fetch", (event) => {{
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  url.search = ""; url.hash = "";
+  let key = url.href;
+  if (req.mode === "navigate" && key === new URL("./", self.registration.scope).href) key = INDEX;
+  if (!SHELL_URLS.has(key)) return;
+  event.respondWith(caches.open(CACHE).then((c) => c.match(key)).then((hit) => hit || fetch(req)));
+}});
+"""
+
+
 def build(out: Path) -> list[Path]:
-    """Regenerate web/example.js and write the uploadable folder `out`. Returns the files written."""
+    """Regenerate web/example.js, web/certificates.js and web/sw.js and write the uploadable folder `out`.
+    Returns the files written."""
     (WEB / "example.js").write_bytes(example_js().encode("utf-8"))
+    (WEB / "certificates.js").write_bytes(certificates_js().encode("utf-8"))
+    (WEB / "sw.js").write_bytes(sw_js().encode("utf-8"))
     if out.exists():
         shutil.rmtree(out)
     (out / "example" / "documents").mkdir(parents=True)
     (out / "example" / "proofs").mkdir()
+    (out / "icons").mkdir()
     written = []
     for f in PAGE_FILES:
         shutil.copyfile(WEB / f, out / f)
         written.append(out / f)
+    for sub in ("documents", "proofs"):
+        (out / "example" / "certificates" / sub).mkdir(parents=True)
+        for src in sorted((CERTS / sub).iterdir()):
+            dst = out / "example" / "certificates" / sub / src.name
+            shutil.copyfile(src, dst)
+            written.append(dst)
     for name, *_ in DOCS:
         for src, dst in ((EXAMPLE / "documents" / name, out / "example" / "documents" / name),
                          (EXAMPLE / "proofs" / (name + ".mor-proof.json"),

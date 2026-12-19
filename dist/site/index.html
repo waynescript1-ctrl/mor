@@ -4,9 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- connect-src: the page may contact one host, a public testnet block explorer, and app.js does so only when
-     "Check on the chain" is pressed; the browser enforces that nothing else is reachable -->
-<meta http-equiv="Content-Security-Policy" content="connect-src https://api.testnet.cipherscan.app; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+     "Check on the chain" is pressed; the browser enforces that nothing else is reachable. Everything else is off
+     (default-src 'none') except the page's own scripts, icons, manifest and service worker -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.testnet.cipherscan.app; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <title>mor — check a sealed file</title>
+<!-- installable on phones and computers: manifest + service worker (pwa.js), which keeps only the static shell -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d1a16">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="mor">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Check that a file was sealed on Zcash and has not changed. The file is hashed in your browser; nothing is uploaded. An optional button asks a public testnet explorer whether the seal transaction is mined in the stated block.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mör: private file seals on Zcash">
@@ -90,7 +100,33 @@
   .own { margin-top:34px; }
   .own > h2 { font-size:20px; margin:0 0 4px; }
   code.cmd { display:block; font:12px ui-monospace, Consolas, monospace; background:#fbf8f2; border:1px solid var(--line); padding:6px 8px; margin:6px 0; word-break:break-all; }
+  .modes { display:flex; gap:0; margin:18px 0 0; border-bottom:2px solid var(--ink); }
+  .modes button { font:600 15px system-ui, sans-serif; padding:10px 16px; border:2px solid var(--ink); border-bottom:none; background:#fff8; color:var(--ink); cursor:pointer; margin-right:-2px; min-height:44px; }
+  .modes button:last-child { margin-right:0; }
+  .modes button[aria-selected="true"] { background:var(--ink); color:var(--paper); }
+  .modes button:focus-visible, .cert button:focus-visible, .install button:focus-visible { outline:3px solid #e0a800; outline-offset:2px; }
+  .install { margin:14px 0 0; padding:10px 14px; border:1px dashed var(--ink); background:#fff; font:14px/1.45 system-ui, sans-serif; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .install[hidden] { display:none; }
+  .install b { font-weight:700; }
+  .install button { font:600 14px system-ui, sans-serif; padding:8px 14px; border:2px solid var(--ink); background:var(--ink); color:var(--paper); cursor:pointer; min-height:40px; }
+  .install button.ghost { background:#fff; color:var(--ink); }
+  .cert textarea { width:100%; min-height:96px; font:13px/1.4 ui-monospace, Consolas, monospace; padding:8px; border:1px solid var(--line); }
+  .cert .samples { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font:14px system-ui, sans-serif; margin:0 0 6px; }
+  .cert .samples select { font:14px system-ui, sans-serif; padding:6px 8px; border:1px solid var(--ink); background:#fff; max-width:100%; }
+  .cert .samples button, .cert .check { font:600 14px system-ui, sans-serif; padding:9px 14px; border:2px solid var(--ink); background:#fff; cursor:pointer; min-height:44px; }
+  .cert .samples button.forge { color:var(--bad); border-color:var(--bad); }
+  .cert .check { background:var(--ok); border-color:var(--ok); color:#fff; width:100%; font-size:16px; margin-top:4px; }
+  #certResult { margin-top:16px; padding:16px; border:2px solid var(--line); display:none; background:#fff; }
+  #certResult.ok { display:block; border-color:var(--ok); background:#f1f8f3; }
+  #certResult.bad { display:block; border-color:var(--bad); background:#fbf0ef; }
+  #certResult.info { display:block; }
+  #certResult h3 { margin:0 0 6px; font-size:26px; letter-spacing:.5px; }
+  #certResult.ok h3 { color:var(--ok); } #certResult.bad h3 { color:var(--bad); }
+  #certResult dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:8px 0 0; font:13px system-ui, sans-serif; }
+  #certResult dt { color:var(--muted); } #certResult dd { margin:0; font-family:ui-monospace, Consolas, monospace; word-break:break-all; }
   @media (max-width:520px) {
+    .modes button { flex:1 1 50%; padding:10px 8px; }
+    #certResult dl { grid-template-columns:1fr; } #certResult dt { margin-top:6px; }
     main { padding:18px 14px 48px; }
     header { flex-wrap:wrap; gap:10px; }
     .langs { margin-left:0; }
@@ -113,6 +149,18 @@
 
   <p class="private" data-i18n="private"></p>
 
+  <div class="install" id="install" hidden>
+    <span id="installText"></span>
+    <button type="button" id="installBtn" hidden></button>
+    <button type="button" class="ghost" id="installClose"></button>
+  </div>
+
+  <div class="modes" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" id="tabSeal" aria-controls="panelSeal" aria-selected="true" data-c18n="modeSeal"></button>
+    <button type="button" role="tab" id="tabCert" aria-controls="panelCert" aria-selected="false" tabindex="-1" data-c18n="modeCert"></button>
+  </div>
+
+  <div id="panelSeal" role="tabpanel" aria-labelledby="tabSeal">
   <section class="try" id="try" aria-labelledby="tryTitle">
     <h2 id="tryTitle" data-i18n="tryTitle"></h2>
     <p class="lead" data-i18n="tryLead"></p>
@@ -172,11 +220,62 @@
 
   <section id="result" aria-live="polite"></section>
   </div>
+  </div>
+
+  <section class="try cert" id="panelCert" role="tabpanel" aria-labelledby="tabCert" hidden>
+    <h2 id="certTitle" data-c18n="certTitle"></h2>
+    <p class="lead" data-c18n="certLead"></p>
+    <dl class="facts">
+      <dt data-c18n="cIssuer"></dt><dd id="cIssuer"></dd>
+      <dt data-c18n="cTx"></dt><dd><a id="cTx" target="_blank" rel="noopener noreferrer"></a></dd>
+      <dt data-c18n="cBlock"></dt><dd id="cBlock"></dd>
+      <dt data-c18n="cBatch"></dt><dd id="cBatch"></dd>
+      <dt data-c18n="cKey"></dt><dd id="cKey"></dd>
+    </dl>
+    <div class="samples">
+      <label for="cSample" data-c18n="cSample"></label>
+      <select id="cSample"></select>
+      <button type="button" id="cLoadReal" data-c18n="cLoadReal"></button>
+      <button type="button" class="forge" id="cLoadForged" data-c18n="cLoadForged"></button>
+    </div>
+
+    <fieldset>
+      <legend data-c18n="c1"></legend>
+      <input type="file" id="cFile" aria-describedby="cFileInfo">
+      <label for="cText" data-c18n="cPaste"></label>
+      <textarea id="cText" spellcheck="false" autocomplete="off"></textarea>
+      <p class="hint" id="cFileInfo"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend data-c18n="c2"></legend>
+      <label for="cRef" data-c18n="cRef"></label>
+      <input type="text" id="cRef" autocomplete="off" spellcheck="false" placeholder="66a988ce… / zrcpt1…">
+      <label for="cRefFile" data-c18n="cRefFile"></label>
+      <input type="file" id="cRefFile" accept=".txt,.json,application/json,text/plain">
+      <p class="hint" id="cRefInfo"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend data-c18n="c3"></legend>
+      <label for="cProof" data-c18n="cProof"></label>
+      <input type="file" id="cProof" accept=".json,application/json">
+      <label for="cSalt" data-c18n="cSalt"></label>
+      <input type="text" id="cSalt" autocomplete="off" spellcheck="false" placeholder="64 hex">
+      <p class="hint" id="cProofInfo"></p>
+    </fieldset>
+
+    <button type="button" class="check" id="cCheck" data-c18n="cCheck"></button>
+    <section id="certResult" aria-live="polite" tabindex="-1"></section>
+  </section>
 
   <footer><span data-i18n="footer"></span></footer>
 </main>
 <script src="mor.js"></script>
 <script src="example.js"></script>
 <script src="app.js"></script>
+<script src="certificates.js"></script>
+<script src="cert.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>

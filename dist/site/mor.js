@@ -327,6 +327,101 @@
     return out;
   }
 
+  /* --- certificate mode: a document + the seal it names, checked against an issuer's seal list -------------- */
+
+  /** RFC 9162 Merkle tree head over leaf commitments (hex), same as mor/hashing.py merkle_root. */
+  async function merkleRoot(commitments) {
+    const mth = async (ls) => {
+      if (ls.length === 1) return sha256(concat(new Uint8Array([0]), fromHex(ls[0])));
+      let k = 1;
+      while (k * 2 < ls.length) k *= 2;
+      return sha256(concat(new Uint8Array([1]), await mth(ls.slice(0, k)), await mth(ls.slice(k))));
+    };
+    if (!Array.isArray(commitments) || commitments.length === 0 || !commitments.every((c) => HEX64.test(c))) return null;
+    return toHex(await mth(commitments));
+  }
+
+  /** What a person pastes to name a seal: a 64-hex txid, its first 8+ hex characters (with or without "…"),
+   * a zreceipt ("zrcpt1" + base64 JSON), or a JSON object with a "txid" field (a .verified.json).
+   * knownTxids resolves a short prefix; it must match exactly one. Returns {txid, via} or {error}. */
+  function parseSealRef(text, knownTxids) {
+    const t = String(text || "").trim();
+    if (!t) return { error: "empty" };
+    const known = knownTxids || [];
+    let txid = null, via = null, network = null;
+    if (/^zrcpt1/i.test(t)) {
+      try {
+        const b64 = t.slice(6).replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+        const j = JSON.parse(new TextDecoder().decode(fromB64(b64 + "===".slice((b64.length + 3) % 4))));
+        txid = String(j.txid || "").toLowerCase(); via = "receipt"; network = j.net || null;
+      } catch { return { error: "receipt" }; }
+    } else if (t.startsWith("{")) {
+      try { txid = String(JSON.parse(t).txid || "").toLowerCase(); via = "json"; } catch { return { error: "json" }; }
+    } else {
+      const h = t.toLowerCase().replace(/(…|\.\.\.)$/, "");
+      if (HEX64.test(h)) { txid = h; via = "txid"; }
+      else if (/^[0-9a-f]{8,63}$/.test(h)) {
+        const m = known.filter((k) => k.startsWith(h));
+        if (m.length !== 1) return { error: m.length ? "ambiguous" : "unknownPrefix" };
+        txid = m[0]; via = "prefix";
+      } else return { error: "format" };
+    }
+    if (!HEX64.test(txid)) return { error: "format" };
+    return { txid, via, network };
+  }
+
+  /** Certificate check. candidates: byte arrays of the same document (a pasted text may come with or without
+   * its last line break; the first that matches counts). ref: what parseSealRef returned. opts: {proof, salt}.
+   * registry: {seals: a mor-seals/1 list of the issuer's wallet, batches: {txid: {leaves: [commitments]}}}.
+   * The seal's memo comes only from the issuer's seal list, never from the proof or the receipt.
+   * Returns {valid, reason, seal, issuer, commitment, index, size, root}. Reasons for NOT IN BATCH:
+   * unknownSeal, notMined, needSalt, leaf (this document is no leaf: changed, wrong salt or another
+   * document's proof), otherBatch (the proof leads to another root), badProof. */
+  async function verifyCertificate(candidates, ref, opts, registry) {
+    opts = opts || {};
+    const list = (registry && registry.seals) || {};
+    const issuer = list.viewing_key_sha256 || null;
+    const seal = (list.seals || []).find((s) => ref && s.txid === ref.txid) || null;
+    const out = { valid: false, reason: null, seal, issuer, commitment: null, index: null, size: null, root: null };
+    if (!seal) { out.reason = "unknownSeal"; return out; }
+    if (seal.height === null || seal.height === undefined) { out.reason = "notMined"; return out; }
+    const m = parseMemo(seal.memo);
+    const proof = opts.proof || null;
+    if (proof && proof.format !== "mor-proof/1") { out.reason = "badProof"; return out; }
+    let salt;
+    try { salt = normSalt(opts.salt) || (proof && proof.salt) || null; } catch { out.reason = "badSalt"; return out; }
+    const known = registry.batches && registry.batches[seal.txid];
+    for (const bytes of candidates) {
+      const c = await commit(bytes, salt);
+      out.commitment = c;
+      if (m.kind === "batch") {
+        out.size = m.leaves;
+        if (proof) {
+          if (c !== proof.commitment) { out.reason = "leaf"; continue; }
+          const root = await rootFromPath(c, proof.index, proof.size, proof.path || []);
+          out.root = root;
+          if (root && root === m.digest && proof.size === m.leaves) {
+            Object.assign(out, { valid: true, reason: null, index: proof.index });
+            return out;
+          }
+          out.reason = "otherBatch";
+          return out;
+        }
+        if (!known || (known.salted && !salt)) { out.reason = "needSalt"; return out; }
+        const root = await merkleRoot(known.leaves);
+        if (root !== m.digest || known.leaves.length !== m.leaves) { out.reason = "otherBatch"; return out; }
+        const i = known.leaves.indexOf(c);
+        if (i >= 0) { Object.assign(out, { valid: true, reason: null, index: i, root }); return out; }
+        out.reason = "leaf";
+      } else if (m.kind === "file" || m.kind === "salted") {
+        if (m.kind === "salted" && !salt) { out.reason = "needSalt"; return out; }
+        if (c === m.digest) { Object.assign(out, { valid: true, reason: null, root: c }); return out; }
+        out.reason = "leaf";
+      } else { out.reason = "unknownSeal"; return out; }
+    }
+    return out;
+  }
+
   /* --- optional live check against a public block explorer (only on a click; see app.js) -------------------
    * The only host the page may contact (the CSP's connect-src names it, nothing else). It answers JSON with
    * Access-Control-Allow-Origin: *, so a static page can read it. Same rules as mor/explorer.py. */
@@ -386,7 +481,8 @@
   }
 
   const Mor = { viewingKeyProblem, keyFingerprint, commit, rootFromPath, parseMemo, find, check, checkProof, toHex, fromHex,
-                fromB64, tamper, changedLine, explainProof, verifyExample, cheats, chainCheck, EXPLORER_API };
+                fromB64, tamper, changedLine, explainProof, verifyExample, cheats, chainCheck, EXPLORER_API,
+                merkleRoot, parseSealRef, verifyCertificate };
   if (typeof module !== "undefined" && module.exports) module.exports = Mor;
   else root.Mor = Mor;
 })(typeof globalThis !== "undefined" ? globalThis : this);
