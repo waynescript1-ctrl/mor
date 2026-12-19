@@ -29,7 +29,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import __version__, hashing, memo
+from . import __version__, hashing, memo, pending
 from .chain import ChainError, MockChain, ZecdChain
 from .verify import (TRUST_NOTE, check_proof, describe, find, key_network, parse_viewing_key, read_viewing_key,
                      sealer_report)
@@ -37,7 +37,7 @@ from .verify import (TRUST_NOTE, check_proof, describe, find, key_network, parse
 RECEIPT_SUFFIX = ".mor.json"
 BATCH_SUFFIX = ".mor-batch.json"
 PROOF_SUFFIX = ".mor-proof.json"
-SKIP_SUFFIXES = (RECEIPT_SUFFIX, BATCH_SUFFIX, PROOF_SUFFIX)
+SKIP_SUFFIXES = (RECEIPT_SUFFIX, BATCH_SUFFIX, PROOF_SUFFIX, pending.PENDING_SUFFIX)
 
 
 def _now() -> str:
@@ -74,26 +74,57 @@ def _send(a: argparse.Namespace, chain, text: str) -> str:
     return txid
 
 
+def _send_once(a: argparse.Namespace, chain, path: Path, intent: dict[str, Any]) -> str:
+    """Send through an intent record (mor/pending.py): a rerun after a crash never pays twice."""
+    txid, recovered = pending.send_once(chain, path, intent, lambda text: _send(a, chain, text))
+    if recovered:
+        print(f"memo:  {intent['memo']}")
+        print(f"txid:  {txid}  (already sent by the interrupted run; found in the wallet's sent list,"
+              " nothing sent again)")
+    return txid
+
+
+def _resume(path: Path) -> dict[str, Any] | None:
+    intent = pending.load(path)
+    if intent:
+        print(f"resuming an unfinished seal recorded in {path} (idempotency key {intent['key'][:8]}...)")
+    return intent
+
+
 # --- commands -------------------------------------------------------------------
 
 
 def cmd_seal(a: argparse.Namespace) -> int:
     path = Path(a.file)
-    salt = hashing.new_salt() if a.salt else None
-    c = hashing.commit_file(path, salt)
-    text = memo.seal_memo(c, salted=bool(salt), prev=a.replaces)
+    receipt = Path(a.receipt) if a.receipt else path.with_name(path.name + RECEIPT_SUFFIX)
+    intent_file = pending.pending_path(receipt)
+    intent = None if a.dry_run else _resume(intent_file)
+    if intent:  # same salt and memo as the interrupted run, so the wallet's sent list can be searched for it
+        salt, replaces = intent.get("salt"), intent.get("replaces")
+        c = hashing.commit_file(path, salt)
+        if c != intent["commitment"]:
+            raise ValueError(f"{path.name} changed since the interrupted seal recorded in {intent_file}; "
+                             "check the wallet's sent list for its memo, then delete that file and seal again")
+        text = intent["memo"]
+    else:
+        salt = hashing.new_salt() if a.salt else None
+        replaces = a.replaces
+        c = hashing.commit_file(path, salt)
+        text = memo.seal_memo(c, salted=bool(salt), prev=replaces)
     print(f"file:  {path.name} ({path.stat().st_size} bytes)")
     print(f"commitment: {c}" + ("  (salted)" if salt else ""))
     if a.dry_run:
         print(f"memo:  {text}\n(dry run: nothing sent)")
         return 0
     chain = _sealing_chain(a)
-    txid = _send(a, chain, text)
-    receipt = Path(a.receipt) if a.receipt else path.with_name(path.name + RECEIPT_SUFFIX)
+    intent = intent or pending.new_intent(text, kind="seal", file=path.name, commitment=c, salt=salt,
+                                          replaces=replaces or None)
+    txid = _send_once(a, chain, intent_file, intent)
     _write_json(receipt, {"format": "mor-receipt/1", "file": path.name, "size": path.stat().st_size,
                           "commitment": c, "salted": bool(salt), "salt": salt, "memo": text, "txid": txid,
-                          "replaces": a.replaces or None,
+                          "replaces": replaces or None,
                           "chain": chain.name, "network": chain.network(), "sent_at": _now()})
+    pending.done(intent_file)
     print(f"receipt: {receipt}")
     if salt:
         print(f"salt:  {salt}")
@@ -243,25 +274,39 @@ def cmd_batch(a: argparse.Namespace) -> int:
     files = _batch_files(d)
     if not files:
         raise ValueError(f"{d} has no files")
-    entries = []
-    for p in files:
-        salt = hashing.new_salt() if a.salt else None
-        entries.append({"name": p.relative_to(d).as_posix(), "commitment": hashing.commit_file(p, salt), "salt": salt})
-    commitments = [e["commitment"] for e in entries]
-    root = hashing.merkle_root(commitments)
-    text = memo.batch_memo(root, len(entries), prev=a.replaces)
+    out = Path(a.out) if a.out else d.parent / (d.name + BATCH_SUFFIX)
+    intent_file = pending.pending_path(out)
+    intent = None if a.dry_run else _resume(intent_file)
+    if intent:  # the interrupted run's salts and root, so its memo can be found in the wallet's sent list
+        manifest = intent["manifest"]
+        now = {p.relative_to(d).as_posix(): p for p in files}
+        if set(now) != {e["name"] for e in manifest["files"]} or any(
+                hashing.commit_file(now[e["name"]], e.get("salt")) != e["commitment"] for e in manifest["files"]):
+            raise ValueError(f"{d} changed since the interrupted seal recorded in {intent_file}; "
+                             "check the wallet's sent list for its memo, then delete that file and seal again")
+        root, text, entries = manifest["root"], manifest["memo"], manifest["files"]
+    else:
+        entries = []
+        for p in files:
+            salt = hashing.new_salt() if a.salt else None
+            entries.append({"name": p.relative_to(d).as_posix(), "commitment": hashing.commit_file(p, salt), "salt": salt})
+        commitments = [e["commitment"] for e in entries]
+        root = hashing.merkle_root(commitments)
+        text = memo.batch_memo(root, len(entries), prev=a.replaces)
+        manifest = {"format": "mor-batch/1", "dir": d.name, "size": len(entries), "root": root,
+                    "salted": bool(a.salt), "memo": text, "replaces": a.replaces or None, "files": entries,
+                    "txid": None, "chain": None, "created_at": _now()}
     print(f"batch: {len(entries)} files in {d}")
     print(f"root:  {root}")
-    manifest = {"format": "mor-batch/1", "dir": d.name, "size": len(entries), "root": root, "salted": bool(a.salt),
-                "memo": text, "replaces": a.replaces or None, "files": entries, "txid": None, "chain": None, "created_at": _now()}
     if a.dry_run:
         print(f"memo:  {text}\n(dry run: nothing sent)")
     else:
         chain = _sealing_chain(a)
-        manifest["txid"] = _send(a, chain, text)
+        intent = intent or pending.new_intent(text, kind="batch", root=root, manifest=manifest)
+        manifest["txid"] = _send_once(a, chain, intent_file, intent)
         manifest["chain"] = chain.name
-    out = Path(a.out) if a.out else d.parent / (d.name + BATCH_SUFFIX)
     _write_json(out, manifest)
+    pending.done(intent_file)
     print(f"manifest: {out}" + ("  (holds the salts: keep it private)" if a.salt else ""))
     if a.proofs:
         paths = write_proofs(manifest, Path(a.proofs))
