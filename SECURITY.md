@@ -33,5 +33,32 @@ cannot stop it; the table says why and what the verifier can still see.
 | 21 | **Birthday set too late** when the verifier builds the watch-only wallet | The wallet cannot see the spend, so it cannot tell a seal from an arrived memo: `NOT FOUND` (fails closed, never a false `SEALED`) | Fails closed. Use the birthday published with the key |
 | 22 | **Count a seal that a reorg removes, or pay twice after a crash** | `verify` and `check-explorer` say `PENDING` below `--min-conf` confirmations (default 10) and `REORGED` when the block a proof recorded at that height was replaced; a rerun of an interrupted `seal`/`batch` finds the sent memo in the wallet and does not send again | Prevented for proofs that record the block hash (older proofs get the confirmation rule only). `test_finality.py`, `test_crash_safe.py` |
 
+## The web page, its Certificate mode and the installed app: attack → defence → test
+
+The Certificate mode takes a diploma (file or pasted text) and the seal it names (a transaction id, its first
+characters, or a zreceipt) and answers VALID or NOT IN BATCH against the issuer's seal list bundled in
+`web/certificates.js` (examples/certificates, batch `66a988ce…`, block 4763700). The page can be installed
+([docs/DEVICES.md](docs/DEVICES.md)).
+
+| # | Attack | Defence | Test |
+|---|---|---|---|
+| W1 | **Forged diploma**: one character changed (the grade 3.88 → 3.98), with the real proof or the real salt | The document's salted hash is no leaf of the sealed root: NOT IN BATCH | `test_certificate.py::test_every_diploma_valid_and_every_cheat_not_in_batch` (cases `forged`, `forgedSalt`); in Chromium, online and offline: `test_browser.py` |
+| W2 | **Borrowed proof**: a real diploma shown with another graduate's proof or salt | The leaf does not match: NOT IN BATCH | same test, cases `otherProof`, `wrongSalt` |
+| W3 | **Another seal named**: the real proof under another batch of five of the same wallet (`975cd7e7…`), a payment's txid, or a proof with its index or size edited | The root and the `B<n>` size come from the seal's memo in the issuer's list, not from the proof; a txid that is not a seal of that wallet is refused | same test, cases `otherSeal`, `payment`, `moved`, `bigger` |
+| W4 | **A receipt or proof that carries its own memo or block** | Ignored: the memo, block and time always come from the issuer's seal list (exported with the published viewing key, fingerprint checked at build); a zreceipt is used only to name the transaction, and `python -m mor site` refuses to build if a bundled receipt's memo differs from the list | `test_certificate.py::test_bundled_certificates_are_up_to_date_and_hold_no_extra_salt`, `test_seal_references_parse_like_the_receipts_say` |
+| W5 | **A copy of the page with a forged seal list** hosted elsewhere | **Not prevented by the page**: a page you did not get from a trusted place can say anything (same as row 07). The trustless check is `python -m mor verify FILE --proof P --ufvk-file KEY` against your own watch-only wallet | `test_security.py::test_sec07_forged_seal_list_is_accepted_by_a_list_check_but_not_by_the_chain` |
+| W6 | **The page sends the diploma somewhere** (a changed script, a beacon, an image URL) | CSP `default-src 'none'`, scripts only from the page's own origin, `connect-src` one testnet explorer used only by the chain button; `cert.js` and `pwa.js` contain no `fetch`, XHR, beacon or socket | `test_certificate.py::test_page_has_the_certificate_mode_and_makes_no_request`; `test_browser.py::test_a_checked_file_never_leaves_the_page` (the local server logs zero requests while a real file, a forged file with a marker and pasted text are checked) |
+| W7 | **The installed app keeps a checked file**, or serves something that is not the page | `sw.js` caches the listed static shell once at install and never writes to its cache afterwards; it answers only same-origin GET requests for those paths; the cache name changes with the shell's content | `test_pwa.py::test_service_worker_is_generated_and_caches_only_the_shell`; `test_browser.py::test_a_checked_file_never_leaves_the_page` (Cache Storage holds exactly the shell) |
+| W8 | **HTML or script in a file name, pasted text or a receipt** | Everything shown is set with `textContent`; no HTML string is ever parsed | `test_certificate.py::test_page_has_the_certificate_mode_and_makes_no_request`, `test_web.py::test_page_builds_text_safely` |
+| W9 | **VALID taken as "the diploma is genuine"** | Not prevented: VALID shows the bytes are in a batch the issuer's wallet sealed by that block, not that the content is true or that the wallet is a real institution's. The page says so under every VALID | stated on the page (`cert.js`, `notProof`) |
+
 Out of scope: breaking SHA-256, the Zcash protocol or zecd, a compromised verifier machine, and denial of
 service against the light-client server.
+
+## Reporting a problem
+
+Open an issue at [github.com/waynescript1-ctrl/mor/issues](https://github.com/waynescript1-ctrl/mor/issues) with the
+steps, the file or command, and what you expected. If the problem should not be public before it is fixed (for
+example a way to make the page answer VALID for a changed document), open an issue that says only that you have
+a private report, without details, and you will get a private way to send it. Never put a spending key, a seed
+phrase or a real person's document in an issue.
