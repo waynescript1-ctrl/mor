@@ -12,6 +12,7 @@ copied. It also does not prove the file did not exist earlier.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,13 +26,23 @@ _VK = re.compile(r"^(uview|uviewtest|uviewregtest|uviewmock)1[0-9a-z]{20,}$")
 
 def read_viewing_key(path: str | Path) -> str:
     """A UFVK from a file. Spending keys and seeds are refused (they must never be handed to a verifier)."""
-    text = Path(path).read_text(encoding="utf-8").strip()
+    return parse_viewing_key(Path(path).read_text(encoding="utf-8"))
+
+
+def parse_viewing_key(text: str) -> str:
+    """A UFVK from pasted text (same refusals as read_viewing_key)."""
+    text = text.strip()
     key = text.split()[0] if text else ""
     if not _VK.match(key):
         if re.search(r"\b(secret-extended-key|uskey|zxview)|(?:\b[a-z]{3,8}\s+){11,}", text):
             raise ValueError("this file looks like a spending key or seed phrase: give only the viewing key (UFVK)")
         raise ValueError("not a unified full viewing key (expected uview1... / uviewtest1...)")
     return key
+
+
+def key_fingerprint(key: str) -> str:
+    """Short public name of a viewing key: the first 16 hex of its sha256. The key itself is never printed."""
+    return hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
 def key_network(key: str) -> str:
@@ -224,3 +235,40 @@ def describe(r: Result) -> list[str]:
         lines.append(f"REPLACES {old} (supersede at block {s.height})")
     lines.append("Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.")
     return lines
+
+
+def sealer_report(r: Result, key: str, claimed_txid: str | None = None, org: str | None = None) -> tuple[bool, list[str]]:
+    """The "who sealed it" answer for a result found with the organisation's published viewing key.
+
+    Returns (confirmed, lines). Confirmed means: the seal is in that wallet's history as a transaction the
+    wallet SPENT in (the authorship rule in chain.py), and, when the receipt or proof names a transaction,
+    that transaction is one of the matching seals. Nothing here needs, reads or prints a spending key.
+    """
+    who = f"the wallet with viewing-key fingerprint {key_fingerprint(key)}" + (f" (published by {org})" if org else "")
+    lines: list[str] = []
+    ok = r.found
+    if not r.found:
+        lines.append(f"NOT CONFIRMED  no seal of this document is in the history of {who}")
+        return False, lines
+    txids = {h.txid for h in r.hits + r.pending}
+    if claimed_txid:
+        if claimed_txid in txids:
+            lines.append(f"TRANSACTION MATCHES  the transaction named in the receipt/proof ({claimed_txid}) is in that wallet's history")
+        else:
+            ok = False
+            lines.append(f"TRANSACTION DIFFERS  the receipt/proof names {claimed_txid}, which is not a seal of this "
+                         "document in that wallet's history")
+    if ok:
+        lines.insert(0, f"SEALED BY {who}")
+        lines.append(f"        earliest seal: tx {r.first.txid}, block {r.first.height} ({r.first.time} UTC)")
+    return ok, lines
+
+
+TRUST_NOTE = [
+    "What this shows: the seal is in the history of the wallet behind that viewing key, as a transaction the wallet",
+    "spent in, so only the holder of its spending key could have made it. No spending key was needed or read.",
+    "What it does not show: that the key really belongs to the organization (that rests on where you got the key:",
+    "its own website over HTTPS, not a copy someone sent you); that a named person approved the seal; that the key",
+    "holder has not shared or lost control of the wallet; or anything about the content. Anyone holding a viewing key",
+    "can also see that wallet's whole history, so an organization should publish the key of a wallet used only for seals.",
+]

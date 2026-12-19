@@ -150,6 +150,21 @@
     return { number, predecessor_unknown: unknown, replaces: back, replaced_by: forward, superseded: forward.some((f) => f.height !== null) };
   }
 
+  /** Same rules as mor/verify.py parse_viewing_key: null if fine, else why the text must not be used. */
+  function viewingKeyProblem(text) {
+    const t = String(text || "").trim();
+    const key = t.split(/\s+/)[0] || "";
+    if (/^(uview|uviewtest|uviewregtest|uviewmock)1[0-9a-z]{20,}$/.test(key)) return null;
+    if (/\b(secret-extended-key|uskey|zxview)|(?:\b[a-z]{3,8}\s+){11,}/.test(t)) return "spending";
+    return "format";
+  }
+
+  /** First 16 hex of sha256(key): the same short name mor export writes as viewing_key_sha256. */
+  async function keyFingerprint(text) {
+    const key = String(text || "").trim().split(/\s+/)[0];
+    return toHex(await sha256(new TextEncoder().encode(key))).slice(0, 16);
+  }
+
   /** Same as mor/verify.py check_proof: the proof's memo (what the chain holds) must name its root and size. */
   function memoBinds(proof, root) {
     if (proof.memo === undefined || proof.memo === null) return true;
@@ -193,7 +208,7 @@
     return find(sealList.seals, c);
   }
 
-  const Mor = { commit, rootFromPath, parseMemo, find, check, checkProof, toHex, fromHex };
+  const Mor = { viewingKeyProblem, keyFingerprint, commit, rootFromPath, parseMemo, find, check, checkProof, toHex, fromHex };
   if (typeof module !== "undefined" && module.exports) module.exports = Mor;
   else root.Mor = Mor;
 })(typeof globalThis !== "undefined" ? globalThis : this);

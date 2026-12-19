@@ -21,6 +21,8 @@ const job = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
     const r = Mor.find(v.seals, v.commitment);
     out.versions.push(r.version);
   }
+  out.keys = [];
+  for (const k of job.keys || []) out.keys.push({ problem: Mor.viewingKeyProblem(k), fp: await Mor.keyFingerprint(k) });
   out.proofOnly = [];
   for (const c of job.proofOnly || []) {
     const r = await Mor.checkProof(fs.readFileSync(c.file), JSON.parse(fs.readFileSync(c.proof, "utf8")), c.salt);

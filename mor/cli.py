@@ -2,6 +2,7 @@
 
     seal FILE [--salt] [--replaces TXID]     put sha256(file) (or sha256(salt||file)) on chain; names the seal it replaces
     verify FILE --ufvk-file F [--salt S]     find the seal with the sealer's viewing key
+    who FILE --ufvk-file F | --ufvk KEY      confirm the seal is in the organization's published wallet
     batch DIR [--salt] [--proofs OUT]        one Merkle root for every file in DIR, one memo
     prove FILE --batch B [--ufvk-file F]     inclusion proof of one file in a batch (+ chain check)
     proofs B [--ufvk-file F] [--out DIR]     a proof for every file of a batch (+ tx and height once mined)
@@ -25,7 +26,8 @@ from typing import Any
 
 from . import __version__, hashing, memo
 from .chain import ChainError, MockChain, ZecdChain
-from .verify import check_proof, describe, find, key_network, read_viewing_key
+from .verify import (TRUST_NOTE, check_proof, describe, find, key_network, parse_viewing_key, read_viewing_key,
+                     sealer_report)
 
 RECEIPT_SUFFIX = ".mor.json"
 BATCH_SUFFIX = ".mor-batch.json"
@@ -137,6 +139,44 @@ def cmd_verify(a: argparse.Namespace) -> int:
     else:
         print("\n".join(describe(r)))
     return 0 if r.found else 1
+
+
+def _key_from(a: argparse.Namespace) -> str:
+    """The organization's published UFVK: a file, or pasted text (``--ufvk KEY`` or ``--ufvk -`` for stdin)."""
+    if a.ufvk_file:
+        return read_viewing_key(a.ufvk_file)
+    if a.ufvk:
+        return parse_viewing_key(sys.stdin.read() if a.ufvk == "-" else a.ufvk)
+    raise ValueError("who needs the organization's viewing key: --ufvk-file FILE or --ufvk KEY (or --ufvk - for stdin)")
+
+
+def cmd_who(a: argparse.Namespace) -> int:
+    """Was this document sealed by the wallet whose viewing key the organization published?"""
+    key = _key_from(a)
+    salt = _salt_from(a)
+    proof = json.loads(Path(a.proof).read_text(encoding="utf-8")) if a.proof else None
+    receipt = json.loads(Path(a.receipt).read_text(encoding="utf-8")) if a.receipt else {}
+    if proof and not salt:
+        salt = proof.get("salt")
+    c = hashing.commit_file(a.file, salt)
+    claimed = a.txid or receipt.get("txid") or ((proof or {}).get("sealed") or {}).get("txid") or (proof or {}).get("txid")
+    chain = open_chain(a, key)
+    memos = chain.outgoing_memos()
+    if proof:
+        root = check_proof(proof, c)
+        if not root:
+            print(f"NOT CONFIRMED  the batch proof does not match this file (changed, or wrong salt)")
+            return 1
+        r = find(c, memos, batch_root=root, batch_size=int(proof["size"]))
+        r.batch = {"root": root, "index": int(proof["index"]), "size": int(proof["size"])}
+    else:
+        r = find(c, memos)
+    ok, lines = sealer_report(r, key, claimed, a.org)
+    print("\n".join(lines))
+    if r.found:
+        print("\n".join(describe(r)))
+    print("\n".join(TRUST_NOTE))
+    return 0 if ok else 1
 
 
 def _batch_files(d: Path) -> list[Path]:
@@ -336,6 +376,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--proof", help=f"batch inclusion proof ({PROOF_SUFFIX})")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_verify)
+
+    p = sub.add_parser("who", parents=[common], help="was this sealed by the wallet whose viewing key an organization published?")
+    p.add_argument("file")
+    p.add_argument("--ufvk-file", help="the organization's published viewing key (file)")
+    p.add_argument("--ufvk", help="the same key pasted as text; '-' reads it from stdin (keeps it out of shell history)")
+    p.add_argument("--org", help="name of the organization, for the report only")
+    p.add_argument("--txid", help="transaction the receipt/proof names (read from --receipt/--proof if not given)")
+    p.add_argument("--salt", help="64 hex chars, given by the owner")
+    p.add_argument("--receipt", help="seal receipt (salt and txid)")
+    p.add_argument("--proof", help=f"batch inclusion proof ({PROOF_SUFFIX})")
+    p.set_defaults(fn=cmd_who)
 
     p = sub.add_parser("batch", parents=[common], help="seal every file of a directory with one memo")
     p.add_argument("dir")

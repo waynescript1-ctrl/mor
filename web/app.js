@@ -26,6 +26,14 @@
       version: "Version", replacesTx: "Replaces seal", replacedByTx: "Replaced by seal",
       notMinedYet: "not mined yet", unknownPrev: "The chain names an earlier seal that is not in this list.",
       stillGenuine: (h) => `This version is superseded, but it still verifies: it existed no later than block ${h}.`,
+      stepOrg: "4. Who sealed it (optional)", orgKey: "The organization's published viewing key (UFVK)",
+      orgHint: "Paste the viewing key the organization publishes on its own website. Only a viewing key: never a spending key or seed phrase. It is not sent anywhere (this page cannot connect) and the result shows only its fingerprint.",
+      orgSpending: "That looks like a spending key or seed phrase. Do not paste it anywhere; use only the viewing key (uview1...).",
+      orgFormat: "That is not a unified full viewing key (it starts with uview1...).",
+      orgSame: (fp) => `The seal list was exported with this key (fingerprint ${fp}).`,
+      orgDiff: (fp) => `The seal list was NOT exported with this key (key fingerprint ${fp}); do not treat it as this organization's seals.`,
+      orgNoFp: "This seal list does not say which key it came from.",
+      orgLimit: "This page cannot read the blockchain, so it only compares the key's fingerprint with the one written in the seal list; the list itself is not signed. To confirm against the chain with the organization's key, run: python -m mor who FILE --ufvk-file KEY. Either way it shows the seal came from the wallet behind that key, not who is behind the wallet: the key is the organization's only if you got it from the organization's own site.",
       listWins: "The seal list was used; it overrides what the proof says.",
     },
     ru: {
@@ -52,6 +60,14 @@
       version: "Версия", replacesTx: "Заменяет печать", replacedByTx: "Заменена печатью",
       notMinedYet: "блок ещё не добыт", unknownPrev: "Цепочка называет более раннюю печать, которой нет в этом списке.",
       stillGenuine: (h) => `Эта версия заменена, но по-прежнему подтверждается: она существовала не позднее блока ${h}.`,
+      stepOrg: "4. Кто запечатал (необязательно)", orgKey: "Опубликованный организацией ключ просмотра (UFVK)",
+      orgHint: "Вставьте ключ просмотра, который организация публикует на своём сайте. Только ключ просмотра: никогда не ключ траты и не seed-фраза. Он никуда не отправляется (страница не может соединяться с сетью), в результате показывается только его отпечаток.",
+      orgSpending: "Это похоже на ключ траты или seed-фразу. Нигде их не вставляйте; нужен только ключ просмотра (uview1...).",
+      orgFormat: "Это не унифицированный полный ключ просмотра (он начинается с uview1...).",
+      orgSame: (fp) => `Список печатей выгружен с этим ключом (отпечаток ${fp}).`,
+      orgDiff: (fp) => `Список печатей выгружен НЕ с этим ключом (отпечаток ключа ${fp}); не считайте это печатями данной организации.`,
+      orgNoFp: "В списке печатей не сказано, с каким ключом он выгружен.",
+      orgLimit: "Страница не читает блокчейн: она лишь сравнивает отпечаток ключа с записанным в списке печатей, а сам список не подписан. Чтобы сверить с цепочкой по ключу организации, выполните: python -m mor who FILE --ufvk-file KEY. В любом случае это показывает, что печать поставил кошелёк с этим ключом, но не кто за кошельком: ключ принадлежит организации, только если вы взяли его с её собственного сайта.",
       listWins: "Использован список печатей; он важнее того, что написано в доказательстве.",
     },
     kk: {
@@ -78,6 +94,14 @@
       version: "Нұсқа", replacesTx: "Ауыстыратын мөр", replacedByTx: "Ауыстырған мөр",
       notMinedYet: "блок әлі өндірілмеген", unknownPrev: "Тізбекте бұл тізімде жоқ ертерек мөр аталған.",
       stillGenuine: (h) => `Бұл нұсқа ауыстырылған, бірақ әлі расталады: ${h}-блоктан кешіктірмей болған.`,
+      stepOrg: "4. Кім мөрледі (міндетті емес)", orgKey: "Ұйым жариялаған көру кілті (UFVK)",
+      orgHint: "Ұйым өз сайтында жариялаған көру кілтін қойыңыз. Тек көру кілті: ешқашан жұмсау кілтін немесе seed-фразаны емес. Ол еш жерге жіберілмейді (бет желіге қосыла алмайды), нәтижеде тек оның таңбасы көрсетіледі.",
+      orgSpending: "Бұл жұмсау кілтіне немесе seed-фразаға ұқсайды. Оларды еш жерге қоймаңыз; тек көру кілті (uview1...) керек.",
+      orgFormat: "Бұл біріктірілген толық көру кілті емес (ол uview1... деп басталады).",
+      orgSame: (fp) => `Мөрлер тізімі осы кілтпен шығарылған (таңбасы ${fp}).`,
+      orgDiff: (fp) => `Мөрлер тізімі осы кілтпен шығарылМАҒАН (кілт таңбасы ${fp}); оны осы ұйымның мөрлері деп санамаңыз.`,
+      orgNoFp: "Мөрлер тізімінде қандай кілтпен шығарылғаны жазылмаған.",
+      orgLimit: "Бұл бет блокчейнді оқымайды: кілт таңбасын мөрлер тізіміндегімен ғана салыстырады, тізімнің өзі қол қойылмаған. Ұйым кілті арқылы тізбекпен салыстыру үшін: python -m mor who FILE --ufvk-file KEY. Қалай болғанда да, бұл мөрді осы кілттің әмияны қойғанын көрсетеді, әмиян артында кім тұрғанын емес: кілт ұйымның өз сайтынан алынған болса ғана ұйымдікі.",
       listWins: "Мөрлер тізімі қолданылды; ол дәлелде жазылғаннан маңыздырақ.",
     },
   };
@@ -129,6 +153,7 @@
     row(dl, t("commitment"), r.commitment);
     box.append(dl);
     if (r.inBatch) box.append(el("p", r.claimed ? t("claimNote") : t("noClaim"), "note"));
+    await orgNotes(box);
     box.append(el("p", t("notProof"), "note"));
   }
 
@@ -173,7 +198,20 @@
     if (v && v.superseded && r.first) box.append(el("p", t("stillGenuine", r.first.height), "note"));
     if (r.hits && r.hits.length > 1) box.append(el("p", t("times", r.hits.length), "note"));
     if (state.proof && state.proof.sealed) box.append(el("p", t("listWins"), "note"));
+    await orgNotes(box);
     box.append(el("p", t("notProof"), "note"));
+  }
+
+  /** The organization's key field: compares fingerprints only; the key itself is never displayed. */
+  async function orgNotes(box) {
+    const text = $("orgkey").value.trim();
+    if (!text) return;
+    const bad = Mor.viewingKeyProblem(text);
+    if (bad) { box.append(el("p", t(bad === "spending" ? "orgSpending" : "orgFormat"), "note")); return; }
+    const fp = await Mor.keyFingerprint(text);
+    const listFp = state.seals && state.seals.viewing_key_sha256;
+    box.append(el("p", !state.seals ? t("orgLimit") : !listFp ? t("orgNoFp") : listFp === fp ? t("orgSame", fp) : t("orgDiff", fp), "note"));
+    if (state.seals && listFp) box.append(el("p", t("orgLimit"), "note"));
   }
 
   async function setFile(f) {
@@ -195,6 +233,7 @@
   $("file").addEventListener("change", (e) => setFile(e.target.files[0]));
   $("proof").addEventListener("change", async (e) => { try { state.proof = await readJson(e.target); } catch { state.proof = null; } run(); });
   $("salt").addEventListener("input", run);
+  $("orgkey").addEventListener("input", run);
   const drop = $("drop");
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));

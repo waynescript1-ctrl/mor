@@ -78,6 +78,28 @@ def test_version_chain_same_as_python(tmp_path):
         assert [x["txid"] for x in got["replaced_by"]] == [x["txid"] for x in want["replaced_by"]]
 
 
+def test_viewing_key_rules_same_as_python(tmp_path):
+    from mor.verify import key_fingerprint, parse_viewing_key
+    keys = ["uviewtest1" + "q" * 40, "uviewmock1" + "ab" * 24, "secret-extended-key-main1qqqq", "hello",
+            "abandon ability able about above absent absorb abstract absurd abuse access accident"]
+    out = run_node({"commits": [], "paths": [], "memos": [], "keys": keys}, tmp_path)["keys"]
+    for k, got in zip(keys, out):
+        try:
+            parse_viewing_key(k)
+            assert got["problem"] is None and got["fp"] == key_fingerprint(k)
+        except ValueError:
+            assert got["problem"] in ("spending", "format")
+    assert [g["problem"] for g in out] == [None, None, "spending", "format", "spending"]
+
+
+def test_org_key_field_never_echoes_the_key():
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    body = app[app.index("async function orgNotes"):app.index("async function setFile")]
+    assert 'orgkey").value' in body and "fp" in body
+    assert "textContent = text" not in body and "el(\"p\", text" not in body
+    assert "orgkey" in (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+
 def test_page_is_offline_and_trilingual():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     assert "connect-src 'none'" in html
