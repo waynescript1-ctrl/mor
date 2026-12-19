@@ -388,6 +388,15 @@ def cmd_export(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_site(a: argparse.Namespace) -> int:
+    from .site import build
+    out = Path(a.out)
+    files = build(out)
+    print(f"web/example.js regenerated; {len(files)} file(s) -> {out}")
+    print(f"Open {out / 'index.html'} in a browser, or upload the folder {out} as it is to any static host.")
+    return 0
+
+
 def cmd_demo(a: argparse.Namespace) -> int:
     from .demo import run_demo
     return run_demo(Path(a.out))
@@ -480,6 +489,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ufvk-file", required=True)
     p.add_argument("-o", "--out", default="seals.json")
     p.set_defaults(fn=cmd_export)
+
+    p = sub.add_parser("site", help="static web checker with the sealed Ashyq Qor example, ready to upload")
+    p.add_argument("--out", default="dist/site")
+    p.set_defaults(fn=cmd_site)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")

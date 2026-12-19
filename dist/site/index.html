@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- connect-src 'none': this page cannot send anything anywhere, the browser enforces it -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>mor — check a sealed file</title>
+<style>
+  :root { --ink:#1d1a16; --paper:#f6f1e7; --seal:#a3262a; --muted:#6b6257; --ok:#1f6b3a; --bad:#a3262a; --line:#d9cfbd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 Georgia, "Times New Roman", serif; color:var(--ink); background:var(--paper); }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 64px; }
+  header { display:flex; align-items:center; gap:16px; border-bottom:2px solid var(--ink); padding-bottom:14px; }
+  .stamp { width:58px; height:58px; border-radius:50%; border:3px solid var(--seal); color:var(--seal); display:grid; place-items:center; font:700 20px/1 Georgia, serif; transform:rotate(-8deg); flex:none; }
+  h1 { margin:0; font-size:28px; letter-spacing:.5px; }
+  .sub { margin:0; color:var(--muted); font-size:15px; }
+  .langs { margin-left:auto; display:flex; gap:4px; }
+  .langs button { font:600 13px system-ui, sans-serif; border:1px solid var(--ink); background:none; padding:4px 8px; cursor:pointer; }
+  .langs button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+  .private { margin:18px 0; padding:10px 14px; border-left:4px solid var(--ok); background:#fff8; font-size:15px; }
+  fieldset { border:1px solid var(--line); margin:16px 0; padding:14px 16px; background:#fffc; }
+  legend { font:600 13px system-ui, sans-serif; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); padding:0 6px; }
+  label { display:block; font:14px system-ui, sans-serif; margin:6px 0 4px; }
+  input[type=text] { width:100%; font:14px ui-monospace, Consolas, monospace; padding:8px; border:1px solid var(--line); }
+  input[type=file] { font:14px system-ui, sans-serif; }
+  .drop { border:2px dashed var(--line); padding:22px; text-align:center; font:15px system-ui, sans-serif; color:var(--muted); }
+  .drop.over { border-color:var(--seal); color:var(--seal); }
+  .hint { font:13px system-ui, sans-serif; color:var(--muted); margin:4px 0 0; }
+  #result { margin-top:20px; padding:18px; border:2px solid var(--line); background:#fff; display:none; }
+  #result.ok { border-color:var(--ok); } #result.bad { border-color:var(--bad); }
+  #result h2 { margin:0 0 8px; font-size:22px; }
+  #result.ok h2 { color:var(--ok); } #result.bad h2 { color:var(--bad); }
+  #result dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0; font:14px system-ui, sans-serif; }
+  #result dd { margin:0; font-family:ui-monospace, Consolas, monospace; word-break:break-all; }
+  .note { margin-top:12px; font-size:14px; color:var(--muted); }
+  footer { margin-top:28px; font:13px system-ui, sans-serif; color:var(--muted); }
+  .try { margin:22px 0 8px; padding:18px 18px 20px; border:2px solid var(--ink); background:#fff; }
+  .try h2 { margin:0 0 4px; font-size:22px; }
+  .try .lead { margin:0 0 12px; font:15px/1.45 system-ui, sans-serif; color:var(--muted); }
+  .facts { display:grid; grid-template-columns:max-content 1fr; gap:2px 12px; margin:0 0 14px; font:13px system-ui, sans-serif; }
+  .facts dt { color:var(--muted); } .facts dd { margin:0; font-family:ui-monospace, Consolas, monospace; word-break:break-all; }
+  .facts a { color:var(--ink); }
+  .pick { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font:14px system-ui, sans-serif; margin-bottom:10px; }
+  .pick select { font:14px system-ui, sans-serif; padding:6px 8px; border:1px solid var(--ink); background:#fff; max-width:100%; }
+  .pick a { color:var(--muted); font-size:13px; }
+  .pick .dl { display:inline-flex; gap:12px; }
+  pre.doc { position:relative; margin:0; max-height:240px; overflow:auto; padding:8px 0; border:1px solid var(--line); background:#fbf8f2; font:12px/1.45 ui-monospace, Consolas, monospace; }
+  pre.doc span { display:block; padding:0 10px 0 0; white-space:pre; }
+  pre.doc span::before { content:attr(data-n); display:inline-block; width:3.2em; padding-right:.8em; text-align:right; color:#b3a892; user-select:none; }
+  pre.doc span.changed { background:#f6d5d2; color:var(--bad); font-weight:700; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 0; }
+  .actions button { font:600 15px system-ui, sans-serif; padding:11px 16px; border:2px solid var(--ink); cursor:pointer; flex:1 1 220px; }
+  .actions .go { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .actions .tamper { background:#fff; color:var(--bad); border-color:var(--bad); }
+  .actions button:focus-visible, .langs button:focus-visible { outline:3px solid #e0a800; outline-offset:2px; }
+  #demoResult { margin-top:16px; padding:16px; border:2px solid var(--line); display:none; }
+  #demoResult.ok { display:block; border-color:var(--ok); background:#f1f8f3; }
+  #demoResult.bad { display:block; border-color:var(--bad); background:#fbf0ef; }
+  #demoResult h3 { margin:0 0 6px; font-size:20px; }
+  #demoResult.ok h3 { color:var(--ok); } #demoResult.bad h3 { color:var(--bad); }
+  #demoResult .diff { font:13px ui-monospace, Consolas, monospace; margin:8px 0; padding:8px 10px; background:#fff; border:1px solid var(--line); word-break:break-word; }
+  #demoResult .diff del { color:var(--muted); } #demoResult .diff ins { color:var(--bad); text-decoration:none; font-weight:700; }
+  ol.steps { margin:10px 0 0; padding:0; list-style:none; font:14px/1.45 system-ui, sans-serif; }
+  ol.steps li { margin:0 0 8px; padding-left:28px; position:relative; }
+  ol.steps li::before { position:absolute; left:0; top:0; width:20px; text-align:center; font-weight:700; }
+  ol.steps li.pass::before { content:"✓"; color:var(--ok); } ol.steps li.fail::before { content:"✗"; color:var(--bad); } ol.steps li.skip::before { content:"–"; color:var(--muted); }
+  ol.steps code { font:12px ui-monospace, Consolas, monospace; word-break:break-all; }
+  .cheats { margin-top:18px; border-top:1px dashed var(--line); padding-top:12px; }
+  .cheats h3 { margin:0 0 2px; font-size:17px; }
+  #cheatList { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; }
+  #cheatList button { text-align:left; font:14px/1.35 system-ui, sans-serif; padding:9px 12px; border:1px solid var(--bad); color:var(--ink); background:#fff; cursor:pointer; }
+  #cheatList button b { color:var(--bad); margin-right:6px; }
+  #cheatList button:focus-visible { outline:3px solid #e0a800; outline-offset:2px; }
+  .own { margin-top:34px; }
+  .own > h2 { font-size:20px; margin:0 0 4px; }
+  code.cmd { display:block; font:12px ui-monospace, Consolas, monospace; background:#fbf8f2; border:1px solid var(--line); padding:6px 8px; margin:6px 0; word-break:break-all; }
+  @media (max-width:520px) {
+    main { padding:18px 14px 48px; }
+    header { flex-wrap:wrap; gap:10px; }
+    .langs { margin-left:0; }
+    h1 { font-size:24px; }
+    .try { padding:14px 12px 16px; }
+    .facts { grid-template-columns:1fr; } .facts dt { margin-top:4px; }
+    #result dl { grid-template-columns:1fr; } #result dt { margin-top:6px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="stamp" aria-hidden="true">мөр</div>
+    <div><h1>mor</h1><p class="sub" data-i18n="tagline"></p></div>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="kk">ҚАЗ</button><button type="button" data-lang="ru">РУС</button><button type="button" data-lang="en">ENG</button>
+    </div>
+  </header>
+
+  <p class="private" data-i18n="private"></p>
+
+  <section class="try" id="try" aria-labelledby="tryTitle">
+    <h2 id="tryTitle" data-i18n="tryTitle"></h2>
+    <p class="lead" data-i18n="tryLead"></p>
+    <dl class="facts">
+      <dt data-i18n="fTx"></dt><dd><a id="exTx" target="_blank" rel="noopener noreferrer"></a></dd>
+      <dt data-i18n="fBlock"></dt><dd><a id="exBlock" target="_blank" rel="noopener noreferrer"></a></dd>
+      <dt data-i18n="fMemo"></dt><dd id="exMemo"></dd>
+    </dl>
+    <div class="pick">
+      <label for="exDoc" data-i18n="fDoc"></label>
+      <select id="exDoc"></select>
+      <span class="dl"><a id="exDownload" download data-i18n="dlDoc"></a> <a id="exProofDl" download data-i18n="dlProof"></a></span>
+    </div>
+    <pre class="doc" id="exPreview" tabindex="0" aria-label="document"></pre>
+    <div class="actions">
+      <button type="button" class="go" id="btnOrig" data-i18n="btnOrig"></button>
+      <button type="button" class="tamper" id="btnChanged" data-i18n="btnChanged"></button>
+    </div>
+    <section id="demoResult" aria-live="polite" tabindex="-1"></section>
+    <div class="cheats">
+      <h3 data-i18n="cheatTitle"></h3>
+      <p class="lead" data-i18n="cheatLead"></p>
+      <div id="cheatList"></div>
+    </div>
+  </section>
+
+  <div class="own">
+  <h2 data-i18n="ownTitle"></h2>
+
+  <fieldset>
+    <legend data-i18n="step1"></legend>
+    <input type="file" id="seals" accept=".json,application/json">
+    <p class="hint" data-i18n="step1hint"></p>
+    <p class="hint" id="sealsInfo"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend data-i18n="step2"></legend>
+    <div class="drop" id="drop"><span data-i18n="drop"></span><br><input type="file" id="file"></div>
+    <p class="hint" id="fileInfo"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend data-i18n="step3"></legend>
+    <label for="salt" data-i18n="salt"></label>
+    <input type="text" id="salt" autocomplete="off" spellcheck="false" placeholder="64 hex">
+    <label for="proof" data-i18n="proof"></label>
+    <input type="file" id="proof" accept=".json,application/json">
+  </fieldset>
+
+  <fieldset>
+    <legend data-i18n="stepOrg"></legend>
+    <label for="orgkey" data-i18n="orgKey"></label>
+    <input type="text" id="orgkey" autocomplete="off" spellcheck="false" placeholder="uview1...">
+    <p class="hint" data-i18n="orgHint"></p>
+  </fieldset>
+
+  <section id="result" aria-live="polite"></section>
+  </div>
+
+  <footer><span data-i18n="footer"></span></footer>
+</main>
+<script src="mor.js"></script>
+<script src="example.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -14,3 +14,4 @@ demo-out/
 .pytest_cache/
 !examples/**/*.mor-batch.json
 !examples/**/*.mor-proof.json
+!dist/site/example/**/*.mor-proof.json
