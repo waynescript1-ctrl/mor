@@ -2,6 +2,9 @@
 
 *mor* is Kazakh «мөр», a seal. It records that a file existed no later than a given Zcash block and has not changed since, without putting the file, or even its hash, in public view.
 
+> **Found in Zcash.** Mör's seals were re-read with zcash-devtool, which showed that `inspect` does not print the Ironwood pool of NU8 transactions (row D1); Mör has no upstream finding of its own.
+> Every finding of the five tools, with before and after and evidence: [ashyq-qor.pages.dev/#/findings](https://ashyq-qor.pages.dev/#/findings) ([FINDINGS.md](https://github.com/waynescript1-ctrl/ashyq-qor/blob/main/docs/FINDINGS.md)).
+
 ## Quickstart (under a minute)
 
 1. **Open `web/index.html`** in any browser (double-click it; no server, no network). Under "Try it on real sealed documents", pick one of the five Ashyq Qor reports sealed in testnet tx `975cd7e7…c080`, block **4762217**, and press **Verify the original**: `SEALED`, leaf, root and block, step by step. Then press **Verify a changed copy**: the page changes one number in memory (for the quarterly report, the closing balance 0.02000000 → 0.02100000) and answers `NOT IN BATCH`, with the changed line and the leaf and root that no longer match. Below it, **Try to cheat** runs five more attempts (a changed character, a proof from another batch, a false tx and block, a moved leaf, seals from a wallet that is not the organization's) through the same check, and each is rejected with its reason.
