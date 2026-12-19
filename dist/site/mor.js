@@ -327,8 +327,66 @@
     return out;
   }
 
+  /* --- optional live check against a public block explorer (only on a click; see app.js) -------------------
+   * The only host the page may contact (the CSP's connect-src names it, nothing else). It answers JSON with
+   * Access-Control-Allow-Origin: *, so a static page can read it. Same rules as mor/explorer.py. */
+  const EXPLORER_API = { test: "https://api.testnet.cipherscan.app" };
+
+  /** Does the transaction exist on the chain, mined, at the height the proof or seal list states?
+   * What it proves: a transaction with this id is in the canonical chain in block `height` (and the block
+   * lists it). What it cannot prove: what the memo says (it is encrypted; only the viewing key reads it), so a
+   * matching root still rests on the seal list or on `mor verify --ufvk-file`. fetchFn(url) -> Response-like
+   * {ok, status, json()}; injected so tests run without a network. Steps: tx, mined, height, block. */
+  async function chainCheck(txid, height, network, fetchFn) {
+    const base = EXPLORER_API[network];
+    if (!base) return { ok: false, status: "unsupported", network, steps: [] };
+    if (!HEX64.test(String(txid)) || !Number.isInteger(height) || height <= 0)
+      return { ok: false, status: "badInput", steps: [] };
+    const steps = [];
+    const out = { ok: false, status: "fail", explorer: base, txid, height, steps, confirmations: null, blockTime: null };
+    const get = async (path) => {
+      const r = await fetchFn(base + path);
+      let body = null;
+      try { body = await r.json(); } catch { body = null; }
+      return { status: r.status, ok: r.ok, body };
+    };
+    let tx, block;
+    try {
+      tx = await get(`/api/tx/${txid}`);
+      if (tx.status === 404) {
+        steps.push({ id: "tx", status: "fail" });
+        return out;
+      }
+      if (!tx.ok || !tx.body || tx.body.txid !== txid) throw new Error(`explorer answered HTTP ${tx.status}`);
+      steps.push({ id: "tx", status: "pass" });
+      const b = tx.body;
+      const got = b.blockHeight === null || b.blockHeight === undefined ? null : Number(b.blockHeight);
+      const mined = got !== null && b.status !== "pending" && b.isCanonical !== false;
+      steps.push({ id: "mined", status: mined ? "pass" : "fail", confirmations: b.confirmations ?? null });
+      if (!mined) return out;
+      out.confirmations = b.confirmations ?? null;
+      out.blockTime = b.blockTime ? new Date(Number(b.blockTime) * 1000).toISOString().replace(".000Z", "Z") : null;
+      steps.push({ id: "height", status: got === height ? "pass" : "fail", got, expected: height });
+      if (got !== height) return out;
+      block = await get(`/api/block/${height}`);
+      if (!block.ok || !block.body) throw new Error(`explorer answered HTTP ${block.status} for the block`);
+      const bb = block.body;
+      const listed = Array.isArray(bb.transactions) ? bb.transactions.map((x) => (typeof x === "string" ? x : x && x.txid)) : null;
+      const complete = listed && (bb.transaction_count === undefined || Number(bb.transaction_count) === listed.length);
+      const hashOk = bb.hash === b.blockHash && Number(bb.height) === height;
+      const inBlock = listed ? listed.includes(txid) : null;
+      const blockOk = hashOk && (inBlock !== false || !complete);  // a full tx list must contain it
+      steps.push({ id: "block", status: blockOk ? "pass" : "fail", hash: bb.hash || null, listed: inBlock });
+      out.ok = blockOk;
+      out.status = blockOk ? "match" : "fail";
+      return out;
+    } catch (e) {
+      return { ok: false, status: "error", explorer: base, error: String((e && e.message) || e), steps };
+    }
+  }
+
   const Mor = { viewingKeyProblem, keyFingerprint, commit, rootFromPath, parseMemo, find, check, checkProof, toHex, fromHex,
-                fromB64, tamper, changedLine, explainProof, verifyExample, cheats };
+                fromB64, tamper, changedLine, explainProof, verifyExample, cheats, chainCheck, EXPLORER_API };
   if (typeof module !== "undefined" && module.exports) module.exports = Mor;
   else root.Mor = Mor;
 })(typeof globalThis !== "undefined" ? globalThis : this);

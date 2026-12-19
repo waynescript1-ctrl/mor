@@ -4,7 +4,7 @@
   const T = {
     en: {
       tagline: "Check that a file was sealed on Zcash and has not changed",
-      private: "Your file is hashed inside this browser. Nothing is uploaded: the page is not allowed to connect anywhere.",
+      private: "Your file is hashed inside this browser and never leaves it. The page connects nowhere, except to one public block explorer, and only when you press “Check on the chain”.",
       step1: "1. Seal list", step1hint: "The JSON the sealer exported from a watch-only wallet: python -m mor export --ufvk-file KEY -o seals.json. A batch proof (step 3) can be checked without it.",
       step2: "2. File to check", drop: "Drop the file here or choose it",
       step3: "3. Only if you were given them", salt: "Salt (for a salted seal)", proof: "Batch proof (.mor-proof.json)",
@@ -27,13 +27,13 @@
       notMinedYet: "not mined yet", unknownPrev: "The chain names an earlier seal that is not in this list.",
       stillGenuine: (h) => `This version is superseded, but it still verifies: it existed no later than block ${h}.`,
       stepOrg: "4. Who sealed it (optional)", orgKey: "The organization's published viewing key (UFVK)",
-      orgHint: "Paste the viewing key the organization publishes on its own website. Only a viewing key: never a spending key or seed phrase. It is not sent anywhere (this page cannot connect) and the result shows only its fingerprint.",
+      orgHint: "Paste the viewing key the organization publishes on its own website. Only a viewing key: never a spending key or seed phrase. It is not sent anywhere (it never leaves this page) and the result shows only its fingerprint.",
       orgSpending: "That looks like a spending key or seed phrase. Do not paste it anywhere; use only the viewing key (uview1...).",
       orgFormat: "That is not a unified full viewing key (it starts with uview1...).",
       orgSame: (fp) => `The seal list was exported with this key (fingerprint ${fp}).`,
       orgDiff: (fp) => `The seal list was NOT exported with this key (key fingerprint ${fp}); do not treat it as this organization's seals.`,
       orgNoFp: "This seal list does not say which key it came from.",
-      orgLimit: "This page cannot read the blockchain, so it only compares the key's fingerprint with the one written in the seal list; the list itself is not signed. To confirm against the chain with the organization's key, run: python -m mor who FILE --ufvk-file KEY. Either way it shows the seal came from the wallet behind that key, not who is behind the wallet: the key is the organization's only if you got it from the organization's own site.",
+      orgLimit: "This page cannot read the wallet's encrypted memos, so it only compares the key's fingerprint with the one written in the seal list; the list itself is not signed. To confirm against the chain with the organization's key, run: python -m mor who FILE --ufvk-file KEY. Either way it shows the seal came from the wallet behind that key, not who is behind the wallet: the key is the organization's only if you got it from the organization's own site.",
       listWins: "The seal list was used; it overrides what the proof says.",
       tryTitle: "Try it on real sealed documents",
       tryLead: "Ashyq Qor, a public fund on Zcash testnet, sealed these five reports in one shielded transaction. Pick one, press “Verify the original”, then “Verify a changed copy”: the page changes one number in memory and the check rejects it. Everything runs in this browser.",
@@ -67,11 +67,25 @@
       c_otherWallet: "Use seals from a wallet that is not the organization's",
 
       expected: "sealed", got: "this copy",
-      dChainNote: "This page does not read the chain. The explorer shows the transaction in that block, but its memo is encrypted. To read the memo yourself with only the published viewing key, run (needs a watch-only zecd wallet, see the README):",
+      chainTitle: "Check on the chain (optional)",
+      chainWhat: "The check above runs offline, against the seal list bundled with this page. This button asks a public Zcash testnet block explorer (CipherScan) whether the transaction really exists and is mined in that block. It proves the transaction and its block are real. It cannot show the memo: that is encrypted, so whether this transaction carries this root still rests on the seal list or on python -m mor verify --ufvk-file KEY --chain zecd.",
+      chainPrivacy: "Nothing is sent until you press the button. Then the explorer sees your IP address and this transaction id (never the document, the salt or the proof).",
+      chainBtn: "Check on the chain",
+      chainBusy: "Asking the explorer…",
+      chainOkTitle: "ON THE CHAIN: the transaction is mined in the stated block",
+      chainBadTitle: "DOES NOT MATCH THE CHAIN",
+      chainErr: (m) => `Could not reach the explorer (${m}). The offline result above still stands; try again or run: python -m mor check-explorer`,
+      chainMainnet: "The live check is available for Zcash testnet seals only.",
+      ck_tx_pass: "The explorer knows this transaction.", ck_tx_fail: "The explorer does not know this transaction.",
+      ck_mined_pass: (c) => `It is mined in the canonical chain (${c} confirmations).`, ck_mined_fail: "It is not mined, or not in the canonical chain.",
+      ck_height_pass: (h) => `It is in block ${h}, the block the proof states.`, ck_height_fail: (g, h) => `It is in block ${g}, not ${h} as stated.`,
+      ck_block_pass: (x) => `Block ${x}… lists this transaction.`, ck_block_fail: "The block does not match the transaction.",
+      chainTime: (tm) => `Block time per the explorer: ${tm}.`,
+      dChainNote: "Without the button above this page reads nothing from the network. The explorer shows the transaction in that block, but its memo is encrypted. To read the memo yourself with only the published viewing key, run (needs a watch-only zecd wallet, see the README):",
     },
     ru: {
       tagline: "Проверка: файл запечатан в Zcash и не изменён",
-      private: "Файл хешируется прямо в браузере. Ничего не загружается: странице запрещено соединяться с сетью.",
+      private: "Файл хешируется прямо в браузере и никуда не уходит. Страница ни с чем не соединяется, кроме одного открытого обозревателя блоков, и только когда вы нажмёте «Проверить в блокчейне».",
       step1: "1. Список печатей", step1hint: "JSON, который владелец выгрузил из кошелька только для просмотра: python -m mor export --ufvk-file KEY -o seals.json. Доказательство из пакета (шаг 3) можно проверить и без него.",
       step2: "2. Файл для проверки", drop: "Перетащите файл сюда или выберите",
       step3: "3. Только если вам их дали", salt: "Соль (для печати с солью)", proof: "Доказательство из пакета (.mor-proof.json)",
@@ -94,13 +108,13 @@
       notMinedYet: "блок ещё не добыт", unknownPrev: "Цепочка называет более раннюю печать, которой нет в этом списке.",
       stillGenuine: (h) => `Эта версия заменена, но по-прежнему подтверждается: она существовала не позднее блока ${h}.`,
       stepOrg: "4. Кто запечатал (необязательно)", orgKey: "Опубликованный организацией ключ просмотра (UFVK)",
-      orgHint: "Вставьте ключ просмотра, который организация публикует на своём сайте. Только ключ просмотра: никогда не ключ траты и не seed-фраза. Он никуда не отправляется (страница не может соединяться с сетью), в результате показывается только его отпечаток.",
+      orgHint: "Вставьте ключ просмотра, который организация публикует на своём сайте. Только ключ просмотра: никогда не ключ траты и не seed-фраза. Он никуда не отправляется (он не покидает страницу), в результате показывается только его отпечаток.",
       orgSpending: "Это похоже на ключ траты или seed-фразу. Нигде их не вставляйте; нужен только ключ просмотра (uview1...).",
       orgFormat: "Это не унифицированный полный ключ просмотра (он начинается с uview1...).",
       orgSame: (fp) => `Список печатей выгружен с этим ключом (отпечаток ${fp}).`,
       orgDiff: (fp) => `Список печатей выгружен НЕ с этим ключом (отпечаток ключа ${fp}); не считайте это печатями данной организации.`,
       orgNoFp: "В списке печатей не сказано, с каким ключом он выгружен.",
-      orgLimit: "Страница не читает блокчейн: она лишь сравнивает отпечаток ключа с записанным в списке печатей, а сам список не подписан. Чтобы сверить с цепочкой по ключу организации, выполните: python -m mor who FILE --ufvk-file KEY. В любом случае это показывает, что печать поставил кошелёк с этим ключом, но не кто за кошельком: ключ принадлежит организации, только если вы взяли его с её собственного сайта.",
+      orgLimit: "Страница не может прочитать зашифрованные мемо кошелька: она лишь сравнивает отпечаток ключа с записанным в списке печатей, а сам список не подписан. Чтобы сверить с цепочкой по ключу организации, выполните: python -m mor who FILE --ufvk-file KEY. В любом случае это показывает, что печать поставил кошелёк с этим ключом, но не кто за кошельком: ключ принадлежит организации, только если вы взяли его с её собственного сайта.",
       listWins: "Использован список печатей; он важнее того, что написано в доказательстве.",
       tryTitle: "Проверьте на настоящих запечатанных документах",
       tryLead: "Ashyq Qor, открытый фонд в тестовой сети Zcash, запечатал эти пять отчётов одной защищённой транзакцией. Выберите документ, нажмите «Проверить оригинал», затем «Проверить изменённую копию»: страница меняет одну цифру в памяти, и проверка её отклоняет. Всё работает в этом браузере.",
@@ -134,11 +148,25 @@
       c_otherWallet: "Взять печати из кошелька не организации",
 
       expected: "запечатано", got: "эта копия",
-      dChainNote: "Страница не читает блокчейн. Обозреватель покажет транзакцию в этом блоке, но её мемо зашифровано. Чтобы прочитать мемо самому, имея только опубликованный ключ просмотра, выполните (нужен кошелёк zecd только для просмотра, см. README):",
+      chainTitle: "Проверить в блокчейне (необязательно)",
+      chainWhat: "Проверка выше работает без сети, по списку печатей, приложенному к странице. Эта кнопка спрашивает открытый обозреватель тестовой сети Zcash (CipherScan), существует ли транзакция и добыта ли она в этом блоке. Это доказывает, что транзакция и её блок настоящие. Мемо она не покажет: оно зашифровано, поэтому то, что в этой транзакции именно этот корень, по-прежнему держится на списке печатей или на python -m mor verify --ufvk-file KEY --chain zecd.",
+      chainPrivacy: "Пока вы не нажали кнопку, ничего не отправляется. После нажатия обозреватель видит ваш IP-адрес и номер этой транзакции (но не документ, соль или доказательство).",
+      chainBtn: "Проверить в блокчейне",
+      chainBusy: "Спрашиваем обозреватель…",
+      chainOkTitle: "В БЛОКЧЕЙНЕ: транзакция добыта в указанном блоке",
+      chainBadTitle: "НЕ СОВПАДАЕТ С БЛОКЧЕЙНОМ",
+      chainErr: (m) => `Не удалось связаться с обозревателем (${m}). Результат выше остаётся в силе; попробуйте ещё раз или выполните: python -m mor check-explorer`,
+      chainMainnet: "Живая проверка доступна только для печатей в тестовой сети Zcash.",
+      ck_tx_pass: "Обозреватель знает эту транзакцию.", ck_tx_fail: "Обозреватель не знает такой транзакции.",
+      ck_mined_pass: (c) => `Она добыта в основной цепочке (подтверждений: ${c}).`, ck_mined_fail: "Она не добыта или не в основной цепочке.",
+      ck_height_pass: (h) => `Она в блоке ${h}, как и сказано в доказательстве.`, ck_height_fail: (g, h) => `Она в блоке ${g}, а не ${h}, как заявлено.`,
+      ck_block_pass: (x) => `Блок ${x}… содержит эту транзакцию.`, ck_block_fail: "Блок не соответствует транзакции.",
+      chainTime: (tm) => `Время блока по обозревателю: ${tm}.`,
+      dChainNote: "Без кнопки выше страница ничего не читает из сети. Обозреватель покажет транзакцию в этом блоке, но её мемо зашифровано. Чтобы прочитать мемо самому, имея только опубликованный ключ просмотра, выполните (нужен кошелёк zecd только для просмотра, см. README):",
     },
     kk: {
       tagline: "Файлдың Zcash-та мөрленгенін және өзгермегенін тексеру",
-      private: "Файл осы браузердің ішінде хештеледі. Ештеңе жүктелмейді: бетке желіге қосылуға тыйым салынған.",
+      private: "Файл осы браузердің ішінде хештеледі және одан шықпайды. Бет ешқайда қосылмайды, тек «Блокчейнде тексеру» батырмасын басқанда бір ашық блок шолушысына ғана.",
       step1: "1. Мөрлер тізімі", step1hint: "Иесі тек көруге арналған әмияннан шығарған JSON: python -m mor export --ufvk-file KEY -o seals.json. Топтама дәлелін (3-қадам) онсыз да тексеруге болады.",
       step2: "2. Тексерілетін файл", drop: "Файлды осында сүйреңіз немесе таңдаңыз",
       step3: "3. Тек сізге берілсе", salt: "Тұз (тұзды мөр үшін)", proof: "Топтама дәлелі (.mor-proof.json)",
@@ -161,13 +189,13 @@
       notMinedYet: "блок әлі өндірілмеген", unknownPrev: "Тізбекте бұл тізімде жоқ ертерек мөр аталған.",
       stillGenuine: (h) => `Бұл нұсқа ауыстырылған, бірақ әлі расталады: ${h}-блоктан кешіктірмей болған.`,
       stepOrg: "4. Кім мөрледі (міндетті емес)", orgKey: "Ұйым жариялаған көру кілті (UFVK)",
-      orgHint: "Ұйым өз сайтында жариялаған көру кілтін қойыңыз. Тек көру кілті: ешқашан жұмсау кілтін немесе seed-фразаны емес. Ол еш жерге жіберілмейді (бет желіге қосыла алмайды), нәтижеде тек оның таңбасы көрсетіледі.",
+      orgHint: "Ұйым өз сайтында жариялаған көру кілтін қойыңыз. Тек көру кілті: ешқашан жұмсау кілтін немесе seed-фразаны емес. Ол еш жерге жіберілмейді (ол беттен шықпайды), нәтижеде тек оның таңбасы көрсетіледі.",
       orgSpending: "Бұл жұмсау кілтіне немесе seed-фразаға ұқсайды. Оларды еш жерге қоймаңыз; тек көру кілті (uview1...) керек.",
       orgFormat: "Бұл біріктірілген толық көру кілті емес (ол uview1... деп басталады).",
       orgSame: (fp) => `Мөрлер тізімі осы кілтпен шығарылған (таңбасы ${fp}).`,
       orgDiff: (fp) => `Мөрлер тізімі осы кілтпен шығарылМАҒАН (кілт таңбасы ${fp}); оны осы ұйымның мөрлері деп санамаңыз.`,
       orgNoFp: "Мөрлер тізімінде қандай кілтпен шығарылғаны жазылмаған.",
-      orgLimit: "Бұл бет блокчейнді оқымайды: кілт таңбасын мөрлер тізіміндегімен ғана салыстырады, тізімнің өзі қол қойылмаған. Ұйым кілті арқылы тізбекпен салыстыру үшін: python -m mor who FILE --ufvk-file KEY. Қалай болғанда да, бұл мөрді осы кілттің әмияны қойғанын көрсетеді, әмиян артында кім тұрғанын емес: кілт ұйымның өз сайтынан алынған болса ғана ұйымдікі.",
+      orgLimit: "Бұл бет әмиянның шифрланған мемоларын оқи алмайды: кілт таңбасын мөрлер тізіміндегімен ғана салыстырады, тізімнің өзі қол қойылмаған. Ұйым кілті арқылы тізбекпен салыстыру үшін: python -m mor who FILE --ufvk-file KEY. Қалай болғанда да, бұл мөрді осы кілттің әмияны қойғанын көрсетеді, әмиян артында кім тұрғанын емес: кілт ұйымның өз сайтынан алынған болса ғана ұйымдікі.",
       listWins: "Мөрлер тізімі қолданылды; ол дәлелде жазылғаннан маңыздырақ.",
       tryTitle: "Нақты мөрленген құжаттарда тексеріп көріңіз",
       tryLead: "Zcash сынақ желісіндегі Ashyq Qor ашық қоры осы бес есепті бір жасырын транзакциямен мөрледі. Құжатты таңдап, «Түпнұсқаны тексеру», содан кейін «Өзгертілген көшірмені тексеру» батырмасын басыңыз: бет жадта бір санды өзгертеді, ал тексеру оны қабылдамайды. Барлығы осы браузерде орындалады.",
@@ -201,7 +229,21 @@
       c_otherWallet: "Ұйымдікі емес әмиянның мөрлерін алу",
 
       expected: "мөрленген", got: "бұл көшірме",
-      dChainNote: "Бұл бет блокчейнді оқымайды. Шолушы осы блоктағы транзакцияны көрсетеді, бірақ оның мемосы шифрланған. Мемоны тек жарияланған көру кілтімен өзіңіз оқу үшін іске қосыңыз (тек көруге арналған zecd әмияны керек, README қараңыз):",
+      chainTitle: "Блокчейнде тексеру (міндетті емес)",
+      chainWhat: "Жоғарыдағы тексеру желісіз, бетке қоса берілген мөрлер тізімі бойынша жүреді. Бұл батырма Zcash сынақ желісінің ашық шолушысынан (CipherScan) транзакция шынымен бар ма және осы блокта өндірілген бе деп сұрайды. Бұл транзакция мен оның блогының нақты екенін дәлелдейді. Мемоны көрсете алмайды: ол шифрланған, сондықтан бұл транзакцияда дәл осы түбір бар екені әлі де мөрлер тізіміне немесе python -m mor verify --ufvk-file KEY --chain zecd командасына сүйенеді.",
+      chainPrivacy: "Батырманы баспайынша ештеңе жіберілмейді. Басқаннан кейін шолушы сіздің IP-мекенжайыңызды және осы транзакция нөмірін көреді (құжатты, тұзды немесе дәлелді емес).",
+      chainBtn: "Блокчейнде тексеру",
+      chainBusy: "Шолушыдан сұрап жатырмыз…",
+      chainOkTitle: "БЛОКЧЕЙНДЕ: транзакция көрсетілген блокта өндірілген",
+      chainBadTitle: "БЛОКЧЕЙНМЕН СӘЙКЕС ЕМЕС",
+      chainErr: (m) => `Шолушыға қосылу мүмкін болмады (${m}). Жоғарыдағы нәтиже күшінде; қайталап көріңіз немесе іске қосыңыз: python -m mor check-explorer`,
+      chainMainnet: "Тірі тексеру тек Zcash сынақ желісіндегі мөрлер үшін қолжетімді.",
+      ck_tx_pass: "Шолушы бұл транзакцияны біледі.", ck_tx_fail: "Шолушы мұндай транзакцияны білмейді.",
+      ck_mined_pass: (c) => `Ол негізгі тізбекте өндірілген (растаулар: ${c}).`, ck_mined_fail: "Ол өндірілмеген немесе негізгі тізбекте емес.",
+      ck_height_pass: (h) => `Ол ${h}-блокта, дәлелде айтылғандай.`, ck_height_fail: (g, h) => `Ол ${g}-блокта, мәлімделген ${h} емес.`,
+      ck_block_pass: (x) => `${x}… блогында бұл транзакция бар.`, ck_block_fail: "Блок транзакцияға сәйкес емес.",
+      chainTime: (tm) => `Шолушы бойынша блок уақыты: ${tm}.`,
+      dChainNote: "Жоғарыдағы батырмасыз бет желіден ештеңе оқымайды. Шолушы осы блоктағы транзакцияны көрсетеді, бірақ оның мемосы шифрланған. Мемоны тек жарияланған көру кілтімен өзіңіз оқу үшін іске қосыңыз (тек көруге арналған zecd әмияны керек, README қараңыз):",
     },
   };
   let lang = "en";
@@ -253,6 +295,7 @@
     row(dl, t("commitment"), r.commitment);
     box.append(dl);
     if (r.inBatch) box.append(el("p", r.claimed ? t("claimNote") : t("noClaim"), "note"));
+    if (r.inBatch && r.claimed && Number.isInteger(r.claimed.height)) box.append(chainBox(r.claimed.txid, r.claimed.height, r.claimed.network));
     await orgNotes(box);
     box.append(el("p", t("notProof"), "note"));
   }
@@ -298,6 +341,7 @@
     if (v && v.superseded && r.first) box.append(el("p", t("stillGenuine", r.first.height), "note"));
     if (r.hits && r.hits.length > 1) box.append(el("p", t("times", r.hits.length), "note"));
     if (state.proof && state.proof.sealed) box.append(el("p", t("listWins"), "note"));
+    if (r.found && r.first) box.append(chainBox(r.first.txid, r.first.height, state.seals.network));
     await orgNotes(box);
     box.append(el("p", t("notProof"), "note"));
   }
@@ -312,6 +356,39 @@
     const listFp = state.seals && state.seals.viewing_key_sha256;
     box.append(el("p", !state.seals ? t("orgLimit") : !listFp ? t("orgNoFp") : listFp === fp ? t("orgSame", fp) : t("orgDiff", fp), "note"));
     if (state.seals && listFp) box.append(el("p", t("orgLimit"), "note"));
+  }
+
+  /** "Check on the chain": one opt-in request pair to a public testnet explorer, only after a click.
+   * Asks whether txid is mined at height; the memo stays encrypted and unseen (see Mor.chainCheck). */
+  function chainBox(txid, height, network) {
+    const wrap = el("div", undefined, "chain");
+    wrap.append(el("h4", t("chainTitle")), el("p", t("chainWhat"), "note"));
+    if (network !== "test") { wrap.append(el("p", t("chainMainnet"), "note")); return wrap; }
+    const b = el("button", t("chainBtn")); b.type = "button";
+    const res = el("div"); res.setAttribute("aria-live", "polite");
+    wrap.append(b, el("p", t("chainPrivacy"), "hint"), res);
+    b.addEventListener("click", async () => {
+      const ask = (url) => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+      b.disabled = true;
+      res.replaceChildren(el("p", t("chainBusy"), "note"));
+      const r = await Mor.chainCheck(txid, height, "test", ask);
+      b.disabled = false;
+      const parts = [];
+      if (r.status === "error") parts.push(el("p", t("chainErr", r.error), "note"));
+      else parts.push(el("h4", r.ok ? t("chainOkTitle") : t("chainBadTitle"), r.ok ? "ok" : "bad"));
+      const ol = el("ol", undefined, "steps");
+      for (const st of r.steps) {
+        const k = `ck_${st.id}_${st.status}`;
+        const text = st.id === "mined" && st.status === "pass" ? t(k, st.confirmations)
+          : st.id === "height" ? (st.status === "pass" ? t(k, st.expected) : t(k, st.got, st.expected))
+          : st.id === "block" && st.status === "pass" ? t(k, String(st.hash || "").slice(0, 16)) : t(k);
+        stepItem(ol, st.status, text);
+      }
+      parts.push(ol);
+      if (r.ok && r.blockTime) parts.push(el("p", t("chainTime", r.blockTime.replace("T", " ").replace("Z", " UTC")), "note"));
+      res.replaceChildren(...parts);
+    });
+    return wrap;
   }
 
   async function setFile(f) {
@@ -430,6 +507,7 @@
       stepItem(ol, s.status, text, codes);
     }
     parts.push(ol);
+    if (r.ok) parts.push(chainBox(r.hit.txid, r.hit.height, EX.seals.network));
     parts.push(el("p", t("dWhoNote"), "note"));
     parts.push(el("p", t("dChainNote"), "note"));
     parts.push(el("code", `python -m mor verify ${EX.source}/documents/${d.name} --proof ${EX.source}/proofs/${d.name}.mor-proof.json --ufvk-file ${EX.orgKeyFile} --chain zecd`, "cmd"));

@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- connect-src 'none': this page cannot send anything anywhere, the browser enforces it -->
-<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<!-- connect-src: the page may contact one host, a public testnet block explorer, and app.js does so only when
+     "Check on the chain" is pressed; the browser enforces that nothing else is reachable -->
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.testnet.cipherscan.app; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>mor — check a sealed file</title>
-<meta name="description" content="Check that a file was sealed on Zcash and has not changed. The file is hashed in your browser; nothing is uploaded.">
+<meta name="description" content="Check that a file was sealed on Zcash and has not changed. The file is hashed in your browser; nothing is uploaded. An optional button asks a public testnet explorer whether the seal transaction is mined in the stated block.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mör: private file seals on Zcash">
 <meta property="og:description" content="Proves that an exact document existed by a Zcash block, without publishing the document or even its hash. Check a sealed report in your browser, offline.">
@@ -75,6 +76,11 @@
   ol.steps li::before { position:absolute; left:0; top:0; width:20px; text-align:center; font-weight:700; }
   ol.steps li.pass::before { content:"✓"; color:var(--ok); } ol.steps li.fail::before { content:"✗"; color:var(--bad); } ol.steps li.skip::before { content:"–"; color:var(--muted); }
   ol.steps code { font:12px ui-monospace, Consolas, monospace; word-break:break-all; }
+  .chain { margin-top:14px; padding:12px 14px; border:1px dashed var(--ink); background:#fff; }
+  .chain h4 { margin:0 0 4px; font:700 15px system-ui, sans-serif; } .chain h4.ok { color:var(--ok); } .chain h4.bad { color:var(--bad); }
+  .chain button { font:600 14px system-ui, sans-serif; padding:8px 14px; border:2px solid var(--ink); background:#fff; cursor:pointer; }
+  .chain button:focus-visible { outline:3px solid #e0a800; outline-offset:2px; }
+  .chain button[disabled] { opacity:.6; cursor:wait; }
   .cheats { margin-top:18px; border-top:1px dashed var(--line); padding-top:12px; }
   .cheats h3 { margin:0 0 2px; font-size:17px; }
   #cheatList { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; }

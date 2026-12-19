@@ -101,13 +101,14 @@ def test_org_key_field_never_echoes_the_key():
 
 
 def test_page_is_offline_and_trilingual():
+    """Offline unless "Check on the chain" is pressed (tests/test_explorer.py pins that one host and the click)."""
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    assert "connect-src 'none'" in html
+    assert "connect-src https://api.testnet.cipherscan.app;" in html
     assert not re.search(r"<script[^>]+src=\"https?:", html)
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     keys = [set(re.findall(r"^\s{6}(\w+):", block.split("\n    },")[0], re.M)) for block in re.split(r"\n    (?:en|ru|kk): \{", app)[1:]]
     assert len(keys) == 3 and keys[0] == keys[1] == keys[2]
-    assert "fetch(" not in app and "XMLHttpRequest" not in app
+    assert app.count("fetch(") == 1 and "XMLHttpRequest" not in app
 
 
 def test_live_testnet_seal_list(tmp_path):
@@ -187,7 +188,7 @@ def test_page_builds_text_safely():
         for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
             assert bad not in src, (f, bad)
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    assert '<script src="example.js"></script>' in html and "connect-src 'none'" in html
+    assert '<script src="example.js"></script>' in html and "connect-src https://api.testnet.cipherscan.app;" in html
 
 
 def test_open_graph_tags_and_poster():

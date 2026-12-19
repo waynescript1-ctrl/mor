@@ -1,0 +1,42 @@
+$ python -m mor check-explorer   # 2026-12-19 18:54 UTC
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx dacf40f5e30d0ce0... block 4762100 (examples/ashyq-qor-2026-q4/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4762100, the height the seal list or proof states
+  OK    block 00000d99a9ba... lists it
+tx 975cd7e78cebe229... block 4762217 (examples/ashyq-qor-2026-q4/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4762217, the height the seal list or proof states
+  OK    block 00000d28838a... lists it
+tx 85baacf915970db9... block 4762782 (examples/ashyq-qor-2026-q4/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4762782, the height the seal list or proof states
+  OK    block 00001b3dd4c2... lists it
+tx 664ba365f4461601... block 4763093 (examples/ashyq-qor-path-live/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4763093, the height the seal list or proof states
+  OK    block 0000056ece56... lists it
+tx f3fc827004a33d51... block 4763167 (examples/ashyq-qor-run3-dispute/seals.testnet.json): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4763167, the height the seal list or proof states
+  OK    block 0000254ae62b... lists it
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0
+
+$ python -m mor check-explorer 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080 --height 4762216   # a wrong height
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx 975cd7e78cebe229... block 4762216 (command line): FAIL
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  FAIL  it is in block 4762217, not 4762216 as stated
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 1

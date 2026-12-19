@@ -1,0 +1,47 @@
+{
+ "_note": "Recorded from the public CipherScan testnet API on 2026-12-19 (fields mor reads, others dropped).",
+ "urls": {
+  "https://api.testnet.cipherscan.app/api/tx/975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080": [
+   200,
+   {
+    "txid": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+    "blockHeight": "4762217",
+    "blockHash": "00000d28838a79076d0e6438e7f4c9636dced53c871ecb1b7f4f7460ebaae025",
+    "blockTime": "1797679465",
+    "confirmations": 1089,
+    "isCanonical": true,
+    "status": "confirmed",
+    "fee": 0.0001,
+    "hasIronwood": true,
+    "ironwoodActions": 2,
+    "inputs": [],
+    "outputs": []
+   }
+  ],
+  "https://api.testnet.cipherscan.app/api/block/4762217": [
+   200,
+   {
+    "height": "4762217",
+    "hash": "00000d28838a79076d0e6438e7f4c9636dced53c871ecb1b7f4f7460ebaae025",
+    "timestamp": "1797679465",
+    "transaction_count": 2,
+    "previous_block_hash": "000000fdc40eedce7976aeff0ad2bf26d6baec9956dc2f8b7fb859abe293c898",
+    "next_block_hash": "0000031dd914ae9b7e439cd441ca69e2dfc786f19bacbe74f6e5ca4037d81b68",
+    "confirmations": 1089,
+    "isOrphaned": false,
+    "transactions": [
+     {
+      "txid": "c78c64ee6f7657cd9f906d226915dadfaeb7edfea0a6415a28915882aae66687",
+      "block_height": "4762217",
+      "block_hash": "00000d28838a79076d0e6438e7f4c9636dced53c871ecb1b7f4f7460ebaae025"
+     },
+     {
+      "txid": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+      "block_height": "4762217",
+      "block_hash": "00000d28838a79076d0e6438e7f4c9636dced53c871ecb1b7f4f7460ebaae025"
+     }
+    ]
+   }
+  ]
+ }
+}

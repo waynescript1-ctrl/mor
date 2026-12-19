@@ -403,6 +403,11 @@ def cmd_check_testnet(a: argparse.Namespace) -> int:
     return run(a.dir, a.ufvk_file, a.birthday_file, a.offline, a.name, a.port, a.distro, a.timeout, a.keep)
 
 
+def cmd_check_explorer(a: argparse.Namespace) -> int:
+    from .explorer import run
+    return run(a.txid, a.height, a.seals or [])
+
+
 def cmd_demo(a: argparse.Namespace) -> int:
     from .demo import run_demo
     return run_demo(Path(a.out))
@@ -512,6 +517,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--timeout", type=int, default=900, help="seconds to wait for the wallet to sync")
     p.add_argument("--keep", action="store_true", help="do not print the hint about stopping the wallet")
     p.set_defaults(fn=cmd_check_testnet)
+
+    p = sub.add_parser("check-explorer", help="ask a public testnet explorer whether each seal transaction is mined "
+                       "at its stated block (network request; the memo stays unreadable to it)")
+    p.add_argument("txid", nargs="?", help="one transaction (default: every seal of the published seal lists)")
+    p.add_argument("--height", type=int, help="the block height the proof or seal list states for TXID")
+    p.add_argument("--seals", action="append", metavar="FILE", help="seal list(s) to take transactions from")
+    p.set_defaults(fn=cmd_check_explorer)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")
