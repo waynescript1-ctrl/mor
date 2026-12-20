@@ -14,6 +14,10 @@
     statement -o FILE.csv                    per-transaction CSV of the zecd wallet (to seal, then disclose rows)
     verify ... --deadline-height H           sealed submission: ON TIME / LATE against a deadline (or --deadline T)
     verify FILE --zreceipt D.json            a seal disclosed with a zreceipt payment receipt, no viewing key
+    grant-spend RECEIPT --grant G --line L --amount A   seal one grant spend (record of the receipt file's hash)
+    grant-check REPORT --ufvk-file F | --seals S        reviewer: sealed spends vs. approved lines and reported total
+    funds-claim --min ZEC --challenge C      proof of funds: seal a claim in a self-send worth exactly that amount
+    funds-check CLAIM --zreceipt D | --ufvk-file F      verifier: was at least that amount controlled, at which block
     demo                                     the whole flow offline on the mock chain
 
 Chain: --chain mock (default, offline file) or --chain zecd (a zecd wallet over JSON-RPC: --rpc URL,
@@ -524,6 +528,89 @@ def cmd_statement(a: argparse.Namespace) -> int:
     return 0
 
 
+def _resuming(path: Path) -> bool:
+    """An unfinished seal of this file is recorded: keep the file as it is (``cmd_seal`` resumes it)."""
+    return path.exists() and pending.pending_path(path.with_name(path.name + RECEIPT_SUFFIX)).exists()
+
+
+def cmd_grant_spend(a: argparse.Namespace) -> int:
+    from . import grants
+    payment = None
+    if a.paid_txid:
+        payment = {"txid": a.paid_txid, "value_zat": a.paid_zat, "zreceipt": a.paid_zreceipt}
+    doc = grants.spend_record(a.file, grant_id=a.grant, milestone=a.milestone, line=a.line, amount=a.amount,
+                              currency=a.currency, date=a.date, description=a.description, payment=payment)
+    rec = Path(a.out) if a.out else Path(a.file).with_name(Path(a.file).name + ".spend.json")
+    if not _resuming(rec):
+        grants.write_record(doc, rec)
+    print(f"spend record: {rec}  ({a.amount} {a.currency} on {a.line!r}, receipt sha256 {doc['receipt_sha256'][:16]}...)")
+    a.file, a.salt, a.receipt, a.replaces = str(rec), True, None, None
+    return cmd_seal(a)
+
+
+def _seal_list(paths: list[str]):
+    from .chain import ChainMemo
+    out = []
+    for f in paths:
+        for s in json.loads(Path(f).read_text(encoding="utf-8"))["seals"]:
+            out.append(ChainMemo(s["txid"], s["memo"], s.get("height"), s.get("time"), s.get("confirmations") or 0))
+    return out
+
+
+def cmd_grant_check(a: argparse.Namespace) -> int:
+    from . import grants
+    if a.ufvk_file:
+        chain = open_chain(a, read_viewing_key(a.ufvk_file))
+        memos, source = chain.outgoing_memos(), f"the grantee's wallet, read with its viewing key ({chain.name})"
+    elif a.seals:
+        memos, source = _seal_list(a.seals), "published seal list, offline"
+    else:
+        raise ValueError("grant-check needs the grantee's viewing key (--ufvk-file) or a seal list (--seals)")
+    r = grants.check_report(a.report, memos, source)
+    print("\n".join(r.lines()))
+    print("        a seal shows each record existed unchanged by its block; it does not show the invoice is genuine")
+    return 0 if r.ok else 1
+
+
+def cmd_funds_claim(a: argparse.Namespace) -> int:
+    from . import funds
+    t = funds.zat(a.min)
+    chain = None if a.dry_run else _sealing_chain(a)
+    net = chain.network() if chain else ("mock" if a.chain == "mock" else "test")
+    out = Path(a.out)
+    if not _resuming(out):  # a rerun after a failed send keeps the claim the intent record committed to
+        _write_json(out, funds.claim(t, a.challenge, a.verifier, net, _now()))
+    print(f"claim: {out}  (at least {a.min} ZEC, challenge {a.challenge!r}, for {a.verifier!r})")
+    a.file, a.salt, a.receipt, a.replaces, a.amount_zat = str(out), True, None, None, t
+    print(f"self-send of exactly {t} zat carries the seal; only the fee is spent")
+    return cmd_seal(a)
+
+
+def cmd_funds_check(a: argparse.Namespace) -> int:
+    from . import funds
+    salt = a.salt or (json.loads(Path(a.receipt).read_text(encoding="utf-8")).get("salt") if a.receipt else None)
+    if a.zreceipt:
+        r = funds.check_disclosed(a.claim, salt, records.load_disclosed(a.zreceipt), a.challenge, height=a.height)
+    elif a.ufvk_file:
+        chain = open_chain(a, read_viewing_key(a.ufvk_file))
+        if chain.name != "zecd":
+            raise ValueError("funds-check --ufvk-file needs a zecd watch-only wallet (--chain zecd)")
+        entries, skip = [], 0
+        while True:
+            page = chain.rpc.call("z_listtransactions", 500, skip, False) or []
+            entries.extend(page)
+            if len(page) < 500:
+                break
+            skip += 500
+        r = funds.check_entries(a.claim, salt, entries, a.challenge, chain.network())
+    else:
+        raise ValueError("funds-check needs --zreceipt (one output disclosed) or --ufvk-file (whole wallet)")
+    print("\n".join(r.lines()))
+    if a.zreceipt and r.ok:
+        print(f"        block: python -m mor check-explorer {r.txid}" + (f" --height {a.height}" if a.height else ""))
+    return 0 if r.ok else 1
+
+
 def cmd_site(a: argparse.Namespace) -> int:
     from .site import build
     out = Path(a.out)
@@ -678,6 +765,50 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("statement", parents=[common], help="per-transaction CSV of a zecd wallet (no addresses)")
     p.add_argument("-o", "--out", default="statement.csv")
     p.set_defaults(fn=cmd_statement)
+
+    p = sub.add_parser("grant-spend", parents=[common], help="seal one grant spend: a record of the receipt file's "
+                       "hash, amount, grant and budget line (salted)")
+    p.add_argument("file", help="the invoice or receipt file")
+    p.add_argument("--grant", required=True, help="grant id")
+    p.add_argument("--milestone", default="", help="milestone name")
+    p.add_argument("--line", required=True, help="approved budget line the spend is charged to")
+    p.add_argument("--amount", required=True, help="amount, e.g. 400.00")
+    p.add_argument("--currency", default="USD")
+    p.add_argument("--date", default="", help="date on the receipt")
+    p.add_argument("--description", default="")
+    p.add_argument("--paid-txid", help="if paid in ZEC: the payment transaction")
+    p.add_argument("--paid-zat", type=int, help="its value in zatoshi")
+    p.add_argument("--paid-zreceipt", help="path (relative to the record) of the zreceipt that shows it")
+    p.add_argument("--out", help="spend record path (default RECEIPT.spend.json)")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(fn=cmd_grant_spend)
+
+    p = sub.add_parser("grant-check", parents=[common], help="reviewer: match a milestone report's sealed spends "
+                       "against the approved budget and the reported total")
+    p.add_argument("report", help="mor-grant-report/1 JSON")
+    p.add_argument("--ufvk-file", help="the grantee's viewing key (checks the seals on chain)")
+    p.add_argument("--seals", action="append", metavar="FILE", help="published seal list (offline check)")
+    p.set_defaults(fn=cmd_grant_check)
+
+    p = sub.add_parser("funds-claim", parents=[common], help="proof of funds: write a claim for a verifier's "
+                       "challenge and seal it in a self-send worth exactly the threshold")
+    p.add_argument("--min", required=True, help="threshold in ZEC, e.g. 0.005")
+    p.add_argument("--challenge", required=True, help="fresh text chosen by the verifier")
+    p.add_argument("--verifier", default="", help="who the claim is for")
+    p.add_argument("-o", "--out", default="funds-claim.json")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(fn=cmd_funds_claim)
+
+    p = sub.add_parser("funds-check", parents=[common], help="verifier: check a proof-of-funds claim with a "
+                       "zreceipt of its output or the wallet's viewing key")
+    p.add_argument("claim")
+    p.add_argument("--receipt", help="the claim's seal receipt (holds the salt)")
+    p.add_argument("--salt", help="the claim's salt (instead of --receipt)")
+    p.add_argument("--challenge", help="the challenge you gave (checked against the claim)")
+    p.add_argument("--zreceipt", help="zreceipt verify output for the sealing output (no viewing key)")
+    p.add_argument("--height", type=int, help="block of the transaction (from mor check-explorer)")
+    p.add_argument("--ufvk-file", help="the wallet's viewing key (also shows the wallet itself sent it)")
+    p.set_defaults(fn=cmd_funds_check)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")
