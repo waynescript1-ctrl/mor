@@ -328,7 +328,10 @@ Where Mör sits on the path of one donation:
 
 ## 8. Demo
 
-- **Link to your video presentation:** VIDEO_LINK (placeholder, added with the submission).
+- **Link to your video presentation:** a short recorded walkthrough of this demo, linked below.
+
+  Video: VIDEO_LINK
+
 - **Link to your application:** the web verifier is a static page, `web/index.html`, hosted at [mor-seal.pages.dev](https://mor-seal.pages.dev/) (Certificate mode: [#certificate](https://mor-seal.pages.dev/#certificate)); it installs as an app on phones and computers ([docs/DEVICES.md](docs/DEVICES.md)). To open it locally, double-click the file (or open it in any browser): it carries the five sealed Ashyq Qor documents for the one-click check above, and it hashes your own file inside the browser and checks it against a seal list, with no network connection unless you press **Check on the chain**. `python -m mor site` writes `dist/site/` (the page, the bundled example, the documents and proofs), which can be uploaded to any static host as it is; nothing is deployed by the command.
 
 **Try it in 60 seconds** (Python 3, no dependencies):
