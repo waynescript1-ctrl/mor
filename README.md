@@ -6,17 +6,17 @@
 
 **Three things you can check today**
 - **20 real seals on Zcash testnet**, each a shielded transaction, for example the diploma batch [`66a988ce…ac5a`](https://testnet.cipherscan.app/tx/66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a) at block 4763700. `python -m mor check-explorer` re-checks every one against a public explorer, no wallet, key or node: `20 of 20 PASS` ([log](docs/runs/pathseal-2026-12-20.txt); re-run 2026-12-20, 20 of 20 again).
-- **One transaction, one viewing key, no wallet sync:** `python -m mor verify --file proof/sealed-on-testnet.txt --ufvk-file proof/sealer.ufvk.txt --txid dacf40f5…73b4` fetches only tx [`dacf40f5…73b4`](https://testnet.cipherscan.app/tx/dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4), opens its outputs on your machine with [`tools/mor-vk`](tools/mor-vk) (official `orchard` / `sapling-crypto` crates, built once) and answers `VALID` in 1.4 s. The same check verifies the stamps another project, ProofStamp, published, and rejects their edited copy ([log](docs/runs/lightvk-2026-12-20.txt)).
+- **One transaction, one viewing key, no wallet sync:** `python -m mor verify --file proof/sealed-on-testnet.txt --ufvk-file proof/sealer.ufvk.txt --txid dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4` fetches only tx [`dacf40f5…73b4`](https://testnet.cipherscan.app/tx/dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4), opens its outputs on your machine with [`tools/mor-vk`](tools/mor-vk) (official `orchard` / `sapling-crypto` crates). This one check needs a one-time `cargo build --release` in `tools/mor-vk` (or the WSL binary, set `MOR_VK`); the offline `scenarios` below needs nothing and answers `VALID` in 1.4 s. The same check verifies the stamps another project, ProofStamp, published, and rejects their edited copy ([log](docs/runs/lightvk-2026-12-20.txt)).
 - **A live page and an API:** [mor-seal.pages.dev](https://mor-seal.pages.dev/) checks a file or a [diploma](https://mor-seal.pages.dev/#certificate) in the browser, nothing uploaded; [`/api/check?txid=e587969e…`](https://mor-seal.pages.dev/api/check?txid=e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6) answers `"verdict": "MATCH"` as JSON ([`functions/`](functions/_lib/check.js)).
 
-**Check it yourself in 1 command** (Python 3.10+, nothing to install, works offline):
+**Check it yourself in 1 command** (Python 3.10+, nothing to install, no Rust build, works offline):
 ```
 python -m mor scenarios
 ```
 15 attacks a doubting verifier would try (a changed byte, someone else's wallet, a swapped salt, a backdated proof, a tampered explorer answer, …), each run offline; the last line is
 `15/15 PASS (offline); live: 3 not run (add --live; skipped without network)`. For the full seal → verify → forge → reject cycle: `python -m mor demo` ends with `DEMO OK: every step behaved as expected`.
 
-**Category:** III Records & Verification ([what is asked → where it is](#category-iii-what-is-asked--where-it-is-in-mör)) · [Existing work and AI assistance](#8-existing-work-and-ai-assistance) · Docs: [PROOF.md](PROOF.md) (every transaction) · [PROTOCOL.md](PROTOCOL.md) · [SECURITY.md](SECURITY.md) · [docs/SEAL_YOURSELF.md](docs/SEAL_YOURSELF.md)
+**Category:** III Records & Verification ([what is asked → where it is](#category-iii-what-is-asked--where-it-is-in-mör)) · [Existing work and AI assistance](#9-existing-work-and-ai-assistance) · Docs: [PROOF.md](PROOF.md) (every transaction) · [PROTOCOL.md](PROTOCOL.md) · [SECURITY.md](SECURITY.md) · [docs/SEAL_YOURSELF.md](docs/SEAL_YOURSELF.md)
 
 ---
 
@@ -131,28 +131,9 @@ The questions a doubting verifier asks, each answered by running the attack on t
 > Mör proves that an exact document existed at a block, without publishing the document. It is the last of
 > five tools on one path (zip321-kit, Unstoppable KZ, Zingo × ZNS, Ashyq Qor, Mör): [docs/ACCOUNTABLE_PRIVACY.md](docs/ACCOUNTABLE_PRIVACY.md).
 
-## Demo
-
-- **Link to your video presentation:** will be added with the submission.
-- **Link to your application:** the web verifier is a static page, `web/index.html`, hosted at [mor-seal.pages.dev](https://mor-seal.pages.dev/) (Certificate mode: [#certificate](https://mor-seal.pages.dev/#certificate)); it installs as an app on phones and computers ([docs/DEVICES.md](docs/DEVICES.md)). To open it locally, double-click the file (or open it in any browser): it carries the five sealed Ashyq Qor documents for the one-click check above, and it hashes your own file inside the browser and checks it against a seal list, with no network connection unless you press **Check on the chain**. `python -m mor site` writes `dist/site/` (the page, the bundled example, the documents and proofs), which can be uploaded to any static host as it is; nothing is deployed by the command.
-
-**Try it in 60 seconds** (Python 3, no dependencies):
-
-```
-python -m mor demo
-```
-
-The demo ends with `DEMO OK: every step behaved as expected`. Then open `web/index.html`, load `demo-out/seals.json`, and drop any file from `demo-out/`. To check a real sealed Ashyq Qor document with its proof:
-
-```
-python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md \
-    --proof examples/ashyq-qor-q4/proofs/quarterly-0-4761185.md.mor-proof.json
-```
-
-
 ## 1. Team
 - Name: Begzat
-- Role: author: product, use cases, testnet wallets and the live run (code written with AI assistance, see section 8)
+- Role: author: product, use cases, testnet wallets and the live run (code written with AI assistance, see section 9)
 
 ## 2. Project Description
 - **What problem does your project solve?**
@@ -343,6 +324,24 @@ Where Mör sits on the path of one donation:
   - Each seal costs the network fee (0.0001 ZEC); use `batch` for many files.
   - The mock chain is a JSON file for demos and tests; it is not Zcash.
 
-## 8. Existing work and AI assistance
-- **Existing work.** The zecd JSON-RPC client, the `z_sendmany` + `z_waitforoperation` send flow and the ZIP 302 memo decoding are copied and trimmed from our earlier project **ashyq-qor** (a donation-transparency tool on Zcash testnet, built before this event; files `core/chain_zecd.py`, `core/memo.py`). `tools/zecd_wallet.py` is adapted from its `infra/wsl_wallets.py` (same zecd release and checksum). The live seal was made by a fresh sealer wallet created for mor; only its 0.01 TAZ of funding came from a testnet wallet of that earlier project. Each reused piece names its origin in its docstring. For the Category III rows we also used [zreceipt](https://github.com/Cosmiq2025/zreceipt) (MIT, by Cosmiq2025) unchanged except for the dependency update in [docs/zreceipt-nu8.patch](docs/zreceipt-nu8.patch); only its outputs (receipts and what it verified) are in this repository. Everything else (the seal format, salted commitments, Merkle batches and proofs, supersede records, the authorship rule, the CLI, the web checker, the tests) was written for mor.
+## 8. Demo
+
+- **Link to your video presentation:** VIDEO_LINK (placeholder, added with the submission).
+- **Link to your application:** the web verifier is a static page, `web/index.html`, hosted at [mor-seal.pages.dev](https://mor-seal.pages.dev/) (Certificate mode: [#certificate](https://mor-seal.pages.dev/#certificate)); it installs as an app on phones and computers ([docs/DEVICES.md](docs/DEVICES.md)). To open it locally, double-click the file (or open it in any browser): it carries the five sealed Ashyq Qor documents for the one-click check above, and it hashes your own file inside the browser and checks it against a seal list, with no network connection unless you press **Check on the chain**. `python -m mor site` writes `dist/site/` (the page, the bundled example, the documents and proofs), which can be uploaded to any static host as it is; nothing is deployed by the command.
+
+**Try it in 60 seconds** (Python 3, no dependencies):
+
+```
+python -m mor demo
+```
+
+The demo ends with `DEMO OK: every step behaved as expected`. Then open `web/index.html`, load `demo-out/seals.json`, and drop any file from `demo-out/`. To check a real sealed Ashyq Qor document with its proof:
+
+```
+python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md \
+    --proof examples/ashyq-qor-q4/proofs/quarterly-0-4761185.md.mor-proof.json
+```
+
+## 9. Existing work and AI assistance
+- **Existing work.** The zecd JSON-RPC client, the `z_sendmany` + `z_waitforoperation` send flow and the ZIP 302 memo decoding are copied and trimmed from our earlier project **ashyq-qor** (a donation-transparency tool on Zcash testnet, built before this event; files `core/chain_zecd.py`, `core/memo.py`). `tools/zecd_wallet.py` is adapted from its `infra/wsl_wallets.py` (same zecd release and checksum). The live seal was made by a fresh sealer wallet created for mor; only its 0.01 TAZ of funding came from a testnet wallet of that earlier project. Each reused piece names its origin in its docstring. For the Category III rows we also used [zreceipt](https://github.com/Cosmiq2025/zreceipt) (MIT, by Cosmiq2025) unchanged except for the dependency update in [docs/zreceipt-nu8.patch](docs/zreceipt-nu8.patch); only its outputs (receipts and what it verified) are in this repository. `tools/mor-vk` builds on the Zcash crates `orchard` 0.17.0, `sapling-crypto` 0.10.0 and `zcash_keys` 0.18.1, each licensed `MIT OR Apache-2.0` (their Cargo.toml; versions pinned in `tools/mor-vk/Cargo.lock`), used unchanged as dependencies. Everything else (the seal format, salted commitments, Merkle batches and proofs, supersede records, the authorship rule, the CLI, the web checker, the tests) was written for mor.
 - **AI assistance.** Code, tests and this README were written with Claude (Anthropic) as a coding assistant, directed and reviewed by the author. The live testnet run was executed on the author's machine.
