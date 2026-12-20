@@ -115,7 +115,11 @@
   /** Same as mor/verify.py versions(): version number and neighbours, from the seal list alone. */
   function versions(first, target, seals) {
     const parsed = seals.map((s) => ({ s, m: parseMemo(s.memo) }));
-    const byTx = new Map(parsed.map((p) => [p.s.txid, p]));
+    // one transaction can carry several memos (batch-send); only a seal memo may name a predecessor
+    const byTx = new Map();
+    for (const p of parsed) if (p.m.kind !== "foreign" && !byTx.has(p.s.txid)) byTx.set(p.s.txid, p);
+    const start = parsed.find((p) => p.s.txid === first.txid && p.m.kind !== "foreign" && p.m.digest === target);
+    if (start) byTx.set(first.txid, start);
     const mined = (p) => p.s.height !== null && p.s.height !== undefined;
     const link = (p) => ({ txid: p.s.txid, height: p.s.height === undefined ? null : p.s.height, digest: p.m.digest, kind: p.m.kind });
     const earliestByDigest = (d) => {

@@ -239,6 +239,9 @@ function sealInfo(s, registry) {
   };
 }
 
+/** A text parameter: a JSON array or object is not coerced into one (String(["<hex>"]) would pass as a txid). */
+const text = (v) => (typeof v === "string" ? v : v === undefined || v === null ? "" : "\u0000");
+
 const bad = (error) => ({ httpStatus: 400, body: { ok: false, verdict: "BADINPUT", error } });
 
 function intParam(v, name, min) {
@@ -250,7 +253,7 @@ function intParam(v, name, min) {
 
 /** Is this seal transaction mined at that height? {httpStatus, body}; the body mirrors `mor check-explorer`. */
 export async function checkTx(params, fetchFn, registry = PUBLISHED) {
-  const txid = String(params.txid || "").trim().toLowerCase();
+  const txid = text(params.txid).trim().toLowerCase();
   if (!HEX64.test(txid)) return bad("txid must be a transaction id: 64 hex characters");
   const h = intParam(params.height, "height", 1);
   if (h.error) return bad(h.error);
@@ -293,7 +296,7 @@ export async function checkTx(params, fetchFn, registry = PUBLISHED) {
  * params.sha256 (or .commitment): sha256 of the file, or sha256(salt || file) for a salted seal: the page and
  * `mor` compute it; the document itself is never sent. params.proof: a mor-proof/1 batch proof (optional). */
 export async function checkDocument(params, fetchFn, registry = PUBLISHED) {
-  const c = String(params.commitment || params.sha256 || "").trim().toLowerCase();
+  const c = text(params.commitment || params.sha256).trim().toLowerCase();
   if (!HEX64.test(c)) return bad("sha256 must be 64 hex characters: the sha256 of the file (or of salt + file for a salted seal)");
   const proof = params.proof || null;
   const doc = { commitment: c, batch: null, steps: [] };

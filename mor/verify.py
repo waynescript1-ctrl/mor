@@ -129,7 +129,16 @@ def versions(first: SealHit, target: str, memos: list[ChainMemo]) -> dict[str, A
     mined newer seal naming it is known.
     """
     parsed = [(m, memo.parse(m.memo)) for m in memos]
-    by_txid = {m.txid: (m, s) for m, s in parsed}
+    # One transaction can carry several memos (batch-send: the root for the sealer plus one MOR1P proof memo per
+    # recipient). Only a seal memo can name a predecessor, so a non-seal memo of the same txid must not hide it.
+    by_txid: dict[str, tuple[ChainMemo, memo.Seal]] = {}
+    for m, s in parsed:
+        if s.kind != "foreign":
+            by_txid.setdefault(m.txid, (m, s))
+    start = next(((m, s) for m, s in parsed if m.txid == first.txid and s.kind != "foreign" and s.digest == target),
+                 None)
+    if start:
+        by_txid[first.txid] = start
 
     def earliest_by_digest(d: str):
         c = [(m, s) for m, s in parsed if s.kind in ("file", "salted", "batch", "supersede") and s.digest == d

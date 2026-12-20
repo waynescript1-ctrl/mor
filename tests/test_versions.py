@@ -96,3 +96,37 @@ def test_cli_replaces_end_to_end(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "version 1" in out and "SUPERSEDED" in out and "replaced by tx" in out
     assert main(["seal", str(doc), "--replaces", "xyz", *chain]) == 2
+
+
+@pytest.mark.parametrize("order", ["root first", "root last"])
+def test_batch_send_transaction_with_several_memos_keeps_its_version_link(order):
+    """batch-send puts the root memo and one MOR1P proof memo per recipient in ONE transaction; the sealer's
+    wallet lists them all under that txid. The proof memos must not hide the root's |R<txid> (it did: the last
+    memo of a txid won, so a replacing batch-send read as VERSION 1)."""
+    proofs = [cm(T2, f"MOR1P|{B}|{i}|3|" + "A" * 43, 20) for i in range(3)]
+    root = cm(T2, memo.batch_memo(B, 3, prev=T1), 20)
+    memos = [cm(T1, memo.batch_memo(A, 3), 10)] + ([root] + proofs if order == "root first" else proofs + [root])
+    r = find(C, memos, batch_root=B, batch_size=3)
+    assert r.version["number"] == 2 and r.version["replaces"][0]["txid"] == T1 and not r.version["predecessor_unknown"]
+    old = find(C, memos, batch_root=A, batch_size=3)
+    assert old.version["superseded"] and old.version["replaced_by"][0]["txid"] == T2
+
+
+def test_batch_send_replaces_end_to_end(tmp_path, capsys):
+    from mor.chain import mock_key
+    chain = ["--chain", "mock", "--mock-dir", str(tmp_path / "chain")]
+    d = tmp_path / "docs"
+    d.mkdir()
+    for i in range(3):
+        (d / f"f{i}.txt").write_text(f"file {i}")
+    rec = tmp_path / "rec.json"
+    rec.write_text(json.dumps({f"f{i}.txt": mock_key() for i in range(3)}))
+    assert main(["batch", str(d), "--out", str(tmp_path / "b1.json"), *chain]) == 0
+    t1 = json.loads((tmp_path / "b1.json").read_text())["txid"]
+    (d / "f0.txt").write_text("file 0, corrected")
+    assert main(["batch-send", str(d), "--to", str(rec), "--replaces", t1, "--proofs", str(tmp_path / "p"), *chain]) == 0
+    capsys.readouterr()
+    assert main(["verify", str(d / "f0.txt"), "--proof", str(tmp_path / "p" / "f0.txt.mor-proof.json"), "--ufvk-file",
+                 str(tmp_path / "chain" / "sealer.ufvk.txt"), *chain]) == 0
+    out = capsys.readouterr().out
+    assert "VERSION 2" in out and f"replaces {t1}" in out
