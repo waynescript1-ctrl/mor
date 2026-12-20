@@ -108,4 +108,4 @@ bytes existed by a block, not a property of them). The block height is exact; th
 | zOpenTimestamps | COMPARED | run on the file of seal 1, could neither stamp nor verify on NU8 ([log](runs/zots-2026-12-20.txt)) | `tests/test_readme.py::test_zopentimestamps_run_is_recorded_and_cited` |
 | librustzcash | USED | through zecd, and directly for the zreceipt NU8 patch | `tests/test_chain.py` |
 | Zcash Wallet SDKs | NOT DONE | no mobile app; `mor link` gives a ZIP 321 link a mobile wallet can pay to itself | `tests/test_link.py` |
-| Zcash Testnet | USED | 12 seals of one published wallet, each looked up on a public explorer | `tests/test_explorer.py`, `tests/test_grants.py`, `tests/test_funds.py` |
+| Zcash Testnet | USED | 20 seals of one published wallet, each looked up on a public explorer | `tests/test_explorer.py`, `tests/test_grants.py`, `tests/test_funds.py` |
