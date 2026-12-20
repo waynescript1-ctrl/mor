@@ -105,6 +105,26 @@ is stronger: 20 live seals against 3, a public checker that reads the real chain
 memo, heights taken from the chain, delivery of proofs in the sealing transaction, and use cases past documents.
 A ProofStamp receipt can be checked with Mör today; Mör's own seals use a text memo (`MOR1|…`) that zots does not read.
 
+## Z-Swarm (device journals, one viewing key per room)
+
+[Bagration-lab/z-swarm](https://github.com/Bagration-lab/z-swarm), README read on 2026-12-20 at commit
+`803040f1864826dd3221b75af216e3b0d8c06fbe`; nothing of theirs was run. A black box for machines: every command to a
+device is an Ed25519-signed, replay-proof 512-byte memo, every device journal is anchored as a 32-byte Merkle
+root, and an auditor gets one viewing key per room, robot or greenhouse sector ("an audit opens one door, not the
+whole house"). Three 3D scenes (Smart Home, Warehouse, Greenhouse) and a scripted story: who unlocked the front
+door at 02:14?
+
+| | Z-Swarm (README, 803040f1) | Mör | Stronger |
+|---|---|---|---|
+| Presentation | three WebGL scenes (three.js) with a 2D fallback, a director mode and teleprompter, a 3-minute video | a 20-second story at the top of [mor-seal.pages.dev](https://mor-seal.pages.dev/): the real diploma batch seal, a copy with one grade changed, VALID and REJECTED computed in the browser, links to check it elsewhere; no 3D | **Z-Swarm** |
+| What is recorded | signed machine commands (INTENT) and device journal roots (COMMIT), with sequence numbers against replay | files: one salted hash or one Merkle root of N files per seal, versions chained with `--replaces` | different domains; **Z-Swarm** for commands (signatures, replay protection), which Mör does not do |
+| On Zcash testnet | one anchor transaction, `bcf3f22b…09c8` (block 4761886), a text memo sent from Zkool; the interactive demo runs on a local in-memory chain whose note encryption is a model (X25519, not Pallas) | 20 seals of the published sealer wallet (PROOF.md), plus 2 department seals today, all shielded; every interaction on the page uses the real seal data | **Mör** (more live transactions; the page's verdicts come from real seals) |
+| One viewing key per segment | per room/robot/sector keys, shown on the local chain (trial decryption); on testnet one wallet viewing key is published, which opens the whole wallet; the README notes a UFVK reveals its whole account, so a full deployment would use one ZIP-32 account per segment | two departments with their own wallets sealed on testnet (`faa461bf…fbbe`, `1fb112ee…b369`, block 4765899); each viewing key verifies its own seal and opens none of the other's outputs, a 2×2 matrix from `mor verify --ufvk-file --txid` ([examples/departments](../examples/departments/disclosure.json), [run log](runs/departments-2026-12-20.txt)) | **Z-Swarm** has more segments and a richer audit UI; **Mör** shows the separation on the real chain |
+| Tamper and rewrite detection | edited, deleted or re-anchored journals detected and localised to a leaf, including a cover-up signed by a compromised device | a changed byte, a foreign proof, a false block, a moved leaf, a memo from a stranger rejected; 15 offline scenarios (`python -m mor scenarios`) | equal idea; **Z-Swarm** localises the edited leaf, **Mör** covers more attacks on the proof itself |
+| Checking without the author's tools | `verify.py` re-checks a saved audit bundle and the anchor memo offline; reading the memo needs the wallet's viewing key in a wallet (Zkool) | `python -m mor check-explorer`: 20 of 20 seals re-checked against a public explorer with no wallet or key; `mor verify --ufvk-file KEY --txid TX` opens one transaction with a viewing key, no wallet sync (a one-time `cargo build` of `tools/mor-vk`); an always-on API, `/api/check` | **Mör** |
+| Tests | `smoke_test.py`: 60 checks against the running server | 403 pytest tests (Python, the browser code in Node and in headless Chromium, the live explorer) | **Mör** in count; both test their own attack list |
+| Privacy of what is anchored | memo encrypted; every record on the local chain has the same size | memo encrypted; with `--salt`, a key holder cannot confirm a guessed file | comparable |
+
 ## zreceipt
 
 [Cosmiq2025/zreceipt](https://github.com/Cosmiq2025/zreceipt), commit `997178388def8f233a0dbc4fa768266ab0837206`
