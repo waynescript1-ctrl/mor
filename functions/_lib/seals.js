@@ -152,6 +152,46 @@ export default {
    "memo": "MOR1|16d33454537a7f0933d29bfa60c6120d1ffac3fc109891885741d6e3bfa2a7a3|S",
    "source": "proof/seals-all.testnet.json",
    "viewing_key_sha256": "cd34007cf666d89c"
+  },
+  {
+   "txid": "43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542",
+   "height": 4765057,
+   "time": "2026-12-20T07:07:50+00:00",
+   "kind": "file",
+   "digest": "b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04",
+   "memo": "MOR1|b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04",
+   "source": "proof/seals-all.testnet.json",
+   "viewing_key_sha256": "cd34007cf666d89c"
+  },
+  {
+   "txid": "6f282524b328cf4bc58b2fb4e61d9fb527179071b93099dbfea0ed3133e01f73",
+   "height": 4765059,
+   "time": "2026-12-20T07:08:45+00:00",
+   "kind": "salted",
+   "digest": "81a1ce8e27b7effc8b597add3e2d57ace73663b133fe71b5a7f6564a12f5a5da",
+   "memo": "MOR1|81a1ce8e27b7effc8b597add3e2d57ace73663b133fe71b5a7f6564a12f5a5da|S",
+   "source": "proof/seals-all.testnet.json",
+   "viewing_key_sha256": "cd34007cf666d89c"
+  },
+  {
+   "txid": "863bb0a78e948e0bc52bfdfe4d0b6469a75899745742757a900e1cbd8e914628",
+   "height": 4765062,
+   "time": "2026-12-20T07:10:50+00:00",
+   "kind": "file",
+   "digest": "c4344ffdc3f0588a93d0afc772d93f01ed10a53754597209058312718c645e7a",
+   "memo": "MOR1|c4344ffdc3f0588a93d0afc772d93f01ed10a53754597209058312718c645e7a|R43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542",
+   "source": "proof/seals-all.testnet.json",
+   "viewing_key_sha256": "cd34007cf666d89c"
+  },
+  {
+   "txid": "19fa202650c44a9b9a6001be385de1e847c8a84369791e465090b184f9f34e62",
+   "height": 4765069,
+   "time": "2026-12-20T07:13:10+00:00",
+   "kind": "salted",
+   "digest": "0a94465424258198b4afd61be6263f09d3f0e5397eb97042ad9d2983b4c6a720",
+   "memo": "MOR1|0a94465424258198b4afd61be6263f09d3f0e5397eb97042ad9d2983b4c6a720|S",
+   "source": "proof/seals-all.testnet.json",
+   "viewing_key_sha256": "cd34007cf666d89c"
   }
  ]
 };

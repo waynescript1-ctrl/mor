@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "rules-v1.md",
+  "size": 821,
+  "commitment": "b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04",
+  "salted": false,
+  "salt": null,
+  "memo": "MOR1|b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04",
+  "txid": "43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T07:07:49+00:00"
+}

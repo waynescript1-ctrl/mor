@@ -132,3 +132,32 @@ pay to itself to seal; we have not paid one from a phone (README, Limitations).
 
 [Testnet guide](https://zcash.readthedocs.io/en/latest/rtd_pages/testnet_guide.html). Every seal in this
 repository is on testnet, from one wallet whose viewing key is published: [PROOF.md](../PROOF.md).
+
+## ShieldedBounty (a bug bounty record on Zcash)
+
+[FlyingStraus/shieldedbounty](https://github.com/FlyingStraus/shieldedbounty), commit
+`c7356e5d1592b87337e6b6ccfeb70fd5469d5d77` (2026-12-19). Read: README only; not run, its transactions not
+checked. A public bug bounty board for Zcash projects: the researcher pays a deposit to the project's address
+with the GitHub advisory (GHSA) ID as the memo, the project refunds valuable reports, each rules version is
+dated on chain (`ZBB-RULES <version> sha256:<hash>` to the project's own address), and a site reads it all
+with the project's published viewing key. Mör's `mor priority` and `mor rules-at` answer the two record
+questions of the same problem: who reported first, and which rules applied then
+([examples/bug-bounty](../examples/bug-bounty), [run log](runs/priority-2026-12-20.txt)).
+
+| | ShieldedBounty (per its README) | Mör |
+|---|---|---|
+| The problem | Named precisely: the Zcash Community Grants bounty programme closed on 2026-05-26, Zebra does not pay for reports, retro-grant threads argue over report dates and co-reporters | The same two questions, as general tools: `priority` (first report, invention or idea) and `rules-at` (any versioned document) |
+| A running service | Yes: per-project pages, live feed, "Check a GHSA" lookup, deposits and refunds (Refunded / not), demo wallets, three themes | No service for bounties: two commands and a folder; no deposit, no refund, no page for it yet |
+| Money flow | A deposit and its refund are the record; spam costs the deposit | None: a seal is a self-send of 0.0001 TAZ (fee only) |
+| What is public | Everything the viewing key shows: every deposit, its amount, date, GHSA ID and paying address, the refunds, the rules (its README: publishing the key "is this app's choice, so the numbers are public") | Nothing about a report: only a salted hash, inside an encrypted memo; the output of `priority` shows a file name, an 8-character commitment prefix, the transaction and the block. Rules are public on purpose; their hash is printed |
+| Who decides "first" | The block of the deposit, read with the project's key | The block of the report's own seal; a changed report, a reused or copied receipt fail; with the viewing key, the memo of the named transaction must be that report's seal |
+| Checked with no wallet and no key | Their README lists no transaction id; the claimed reports, refund and rules version can be checked by running their server with the keys in `projects.json` | `python -m mor priority examples/bug-bounty/reports` and `rules-at` through a public explorer, and `python -m mor check-explorer`: every seal of this repository, PASS per row |
+| Rules history | Yes, on the page, with the version live at each report | `mor rules-at DIR --block N`: versions chained by `seal --replaces` (each memo names the transaction of the version before); a fork, a gap or a changed version fails |
+| Tests | 7 (hashing and encoding), no CI, per its README | `tests/test_priority.py` (offline) and live tests in `tests/test_live_explorer.py` |
+
+Where ShieldedBounty is stronger: it is a working service for the actual bounty flow (deposits, refunds,
+project pages) aimed at a gap Zcash has today, with a clear story for researchers and coinholders. Mör does
+not pay or refund anything. Where Mör is stronger: the report, its advisory ID, the amounts and the payer are
+not visible to anyone, and every claim in the example is a transaction id anyone can check without a wallet.
+The two fit together: a board like ShieldedBounty could accept a Mör seal instead of a GHSA memo, and keep the
+advisory ID private until the fix is out.

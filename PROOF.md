@@ -1,6 +1,6 @@
 # Proof: real Zcash testnet transactions
 
-Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 14 on 2026-12-20) from one dedicated sealer wallet made only
+Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 18 on 2026-12-20) from one dedicated sealer wallet made only
 for seals (viewing key [`proof/sealer.ufvk.txt`](proof/sealer.ufvk.txt), fingerprint `cd34007cf666d89c`,
 birthday [`proof/sealer.birthday.txt`](proof/sealer.birthday.txt) = 4761985). A seal is a shielded
 transaction to the wallet's own address, so an explorer shows only an ordinary shielded transaction: the
@@ -95,10 +95,28 @@ DEMO DATA) published at chain tip 4765017 with deadline block **4765021**; bid A
 | 13 | [`2cf69ea2…4560`](https://testnet.cipherscan.app/tx/2cf69ea2ef747695361431d9558792e0608290f1f01b298dbce2ed8e8b7a4560) | 4765020 (06:49:36) | `MOR1\|327a9e1a…9753\|S` | [`examples/tender/bid-a.md`](examples/tender/bid-a.md), salted | ON TIME (1 block before) |
 | 14 | [`f0561dd1…d5c6`](https://testnet.cipherscan.app/tx/f0561dd167a3dad3f82e96bfddd032a2bed5ac2cbcb969bdbd1d2cb8093fd5c6) | 4765026 (06:51:57) | `MOR1\|16d33454…a7a3\|S` | [`examples/tender/bid-b.md`](examples/tender/bid-b.md), salted | LATE (5 blocks after) |
 
-All fourteen seals are in [`proof/seals-all.testnet.json`](proof/seals-all.testnet.json), exported from the
-wallet at 06:55:36 UTC after seal 14 (fingerprint `cd34007cf666d89c`). `python -m mor check-explorer` re-checks
-every one of them on the public explorer with no wallet, one row each:
-[`docs/runs/explorer-table-2026-12-20.txt`](docs/runs/explorer-table-2026-12-20.txt) (14 of 14 PASS).
+## Seals 15 to 18: who reported first, and which rules applied
+
+Made on 2026-12-20 for a bug bounty (an invented program, `examples/bug-bounty/`, DEMO DATA): rules version 1,
+then a salted report of an issue, then rules version 2 naming version 1's seal (`--replaces`), then a second
+salted report of the same issue (log: [`docs/runs/priority-2026-12-20.txt`](docs/runs/priority-2026-12-20.txt)).
+`python -m mor priority examples/bug-bounty/reports --rules examples/bug-bounty/rules` answers through the
+public explorer alone: report 1 `FIRST` under rules version 1, report 2 `SECOND` under version 2, without
+printing either report, its advisory ID or its salt; `python -m mor rules-at examples/bug-bounty/rules --block N`
+gives the version in force at any block. The same answers with the viewing key are in the log (step 8).
+
+| # | Transaction | Block (UTC) | Memo | What was sealed | Answer |
+|---|---|---|---|---|---|
+| 15 | [`43005c79…0542`](https://testnet.cipherscan.app/tx/43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542) | 4765057 | `MOR1\|b43418e6…ed04` | [`examples/bug-bounty/rules/rules-v1.md`](examples/bug-bounty/rules/rules-v1.md), no salt | rules version 1, in force at blocks 4765057 to 4765061 |
+| 16 | [`6f282524…1f73`](https://testnet.cipherscan.app/tx/6f282524b328cf4bc58b2fb4e61d9fb527179071b93099dbfea0ed3133e01f73) | 4765059 | `MOR1\|81a1ce8e…a5da\|S` | [`examples/bug-bounty/reports/report-1.md`](examples/bug-bounty/reports/report-1.md), salted | FIRST (rules version 1) |
+| 17 | [`863bb0a7…4628`](https://testnet.cipherscan.app/tx/863bb0a78e948e0bc52bfdfe4d0b6469a75899745742757a900e1cbd8e914628) | 4765062 | `MOR1\|c4344ffd…5e7a\|R43005c79…` | [`examples/bug-bounty/rules/rules-v2.md`](examples/bug-bounty/rules/rules-v2.md), no salt, replaces seal 15 | rules version 2, in force from block 4765062 |
+| 18 | [`19fa2026…4e62`](https://testnet.cipherscan.app/tx/19fa202650c44a9b9a6001be385de1e847c8a84369791e465090b184f9f34e62) | 4765069 | `MOR1\|0a944654…a720\|S` | [`examples/bug-bounty/reports/report-2.md`](examples/bug-bounty/reports/report-2.md), salted | SECOND, 10 blocks after (rules version 2) |
+
+All eighteen seals are in [`proof/seals-all.testnet.json`](proof/seals-all.testnet.json), exported from the
+wallet at 07:18:42 UTC after seal 18 (fingerprint `cd34007cf666d89c`). `python -m mor check-explorer` re-checks
+every one of them on the public explorer with no wallet, one row each: 18 of 18 PASS at 07:20 UTC
+([`docs/runs/priority-2026-12-20.txt`](docs/runs/priority-2026-12-20.txt), step 9; the 14-seal table before them:
+[`docs/runs/explorer-table-2026-12-20.txt`](docs/runs/explorer-table-2026-12-20.txt)).
 
 ## Two more transactions on the same wallet, not seals
 
@@ -109,7 +127,7 @@ funding. In block 4764016 (2026-12-19 23:48:14 UTC) it also sent 0.0015 TAZ (fee
 test wallet, to try that tool on the file of seal 1:
 [`589ad662…b12f`](https://testnet.zcashexplorer.app/transactions/589ad6622ca95245a9277658c750283a600dda3dd455b090d02b3cd5fb19b12f),
 no memo ([docs/runs/zots-2026-12-20.txt](docs/runs/zots-2026-12-20.txt)). A viewing key shows
-all of this: that is why the wallet is used for nothing else. Apart from the fourteen seals, these two payments
+all of this: that is why the wallet is used for nothing else. Apart from the eighteen seals, these two payments
 and the funding, these files record no other transaction of the wallet.
 
 ## What the independent check found
@@ -130,7 +148,7 @@ pass).
 
 ```
 python -m mor check-testnet --offline     # documents + proofs against the published seal list, no network
-python -m mor check-explorer              # all 14 seal txs, one PASS/FAIL row each, per a public explorer (no wallet)
+python -m mor check-explorer              # all 18 seal txs, one PASS/FAIL row each, per a public explorer (no wallet)
 python -m mor tender examples/tender      # bid A ON TIME, bid B LATE against deadline block 4765021 (no wallet)
 python -m mor check-testnet               # also: a separate watch-only wallet, synced from the chain
 ```

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from mor import explorer, tender
+from mor import explorer, priority, rules, tender
 from mor.cli import main
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,6 +85,27 @@ def test_live_tender_a_changed_bid_fails(tmp_path):
     (tmp_path / "bid-a.md").write_text((tmp_path / "bid-a.md").read_text().replace("4 200 000", "3 900 000"))
     got = {e.name: e.verdict for e in tender.evaluate(tmp_path, 4765021, explorer.http_fetch)}
     assert got == {"bid-a.md": "FAIL", "bid-b.md": "LATE"}
+
+
+def test_live_bug_bounty_first_report_and_the_rules_in_force():
+    d = ROOT / "examples" / "bug-bounty"
+    got = {r.name: r for r in priority.evaluate(d / "reports", explorer.http_fetch)}
+    assert got["report-1.md"].verdict == "FIRST" and got["report-2.md"].verdict == "SECOND"
+    assert got["report-1.md"].height < got["report-2.md"].height
+    chain = rules.load(d / "rules", explorer.http_fetch)
+    assert [v.state for v in chain] == ["final", "final"]
+    assert chain[0].height <= got["report-1.md"].height < chain[1].height <= got["report-2.md"].height
+    assert rules.at(chain, got["report-1.md"].height).name == "rules-v1.md"
+    assert rules.at(chain, got["report-2.md"].height).name == "rules-v2.md"
+    assert rules.at(chain, chain[0].height - 1) is None
+
+
+def test_live_bug_bounty_a_changed_report_fails(tmp_path):
+    for f in (ROOT / "examples" / "bug-bounty" / "reports").iterdir():
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    (tmp_path / "report-1.md").write_text((tmp_path / "report-1.md").read_text().replace("critical", "high"))
+    got = {r.name: r.verdict for r in priority.evaluate(tmp_path, explorer.http_fetch)}
+    assert got == {"report-1.md": "FAIL", "report-2.md": "FIRST"}
 
 
 def test_live_cli_check_explorer_table(capsys):
