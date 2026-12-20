@@ -148,6 +148,7 @@ def test_readme_states_how_many_browser_tests_skip_without_chromium():
     n = int(re.search(r"(\d+) tests? collected", out).group(1))
     total = int(re.search(r"ends with `(\d+) passed`", README).group(1))
     assert f"the {n} browser tests are skipped too: `{total - n - 1} passed, {n + 1} skipped`" in README
+    assert f"or `{total - n} passed, {n} skipped` when zip321-kit is present" in README
 
 
 def test_readme_site_file_count_is_what_the_build_writes(tmp_path):

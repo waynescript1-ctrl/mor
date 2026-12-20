@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .explorer import default_seal_files, seals_to_check
+
 ROOT = Path(__file__).resolve().parent.parent
 STATUSES = ("USED", "PARTIAL", "COMPARED", "NOT DONE")
 
@@ -29,6 +31,8 @@ SEAL1 = "dacf40f5"
 GRANT_TXIDS = ["e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6",
                "cf6e4d3af01789d2ba90ec31aad6b9f35a882c03e11e0f7808933c0b163a1741",
                "8d4465169109be9df3c81a0ea77069def601e8ae2bd37f0e421ecdefc769e4d3"]
+# The live seals `check-explorer` looks up: every mined seal of the published seal lists, each once.
+LIVE_SEALS = len(seals_to_check(default_seal_files(ROOT)))
 
 RESOURCES: list[dict[str, Any]] = [
     {"id": "zreceipt", "name": "zreceipt", "status": "USED",
@@ -130,14 +134,15 @@ RESOURCES: list[dict[str, Any]] = [
      "runs": [], "txids": []},
     {"id": "testnet", "name": "Zcash Testnet", "status": "USED", "url": "https://testnet.cipherscan.app/",
      "offers": "a public chain to test wallets and transactions without real ZEC",
-     "does": "12 live seals of one published wallet, each looked up on a public explorer; seals 9 to 12 are "
-             "the grant spends and the proof of funds",
+     "does": f"{LIVE_SEALS} live seals of one published wallet, each looked up on a public explorer; seals 9 to 12 "
+             "are the grant spends and the proof of funds",
      "command": "python -m mor check-explorer",
      "not": "testnet coins have no value; no mainnet seal was made",
      "tests": ["tests/test_explorer.py::test_python_explorer_check",
                "tests/test_grants.py::test_live_example_matches_its_published_seals",
                "tests/test_funds.py::test_live_claim_checks_with_its_zreceipt"],
-     "runs": ["docs/runs/explorer-check-eight-seals.txt", "docs/runs/grants-and-funds-2026-12-20.txt"],
+     "runs": ["docs/runs/explorer-check-eight-seals.txt", "docs/runs/grants-and-funds-2026-12-20.txt",
+              "docs/runs/pathseal-2026-12-20.txt"],
      "txids": GRANT_TXIDS + [SEAL12]},
 ]
 
