@@ -30,6 +30,7 @@
     resources                                each listed resource: what it offers, what Mör does (test), what not
     demo                                     the whole flow offline on the mock chain
     scenarios [--live]                       15 trap questions of a doubting verifier, each attack run offline
+    attacks [--n N] [--seed S]               28 named tampering tricks + N random byte edits: CAUGHT / OK table
 
 Chain: --chain mock (default, offline file) or --chain zecd (a zecd wallet over JSON-RPC: --rpc URL,
 password from ZECD_RPC_PASSWORD or --env-file). Exit code 0 = sealed/ok, 1 = not found/changed, 2 = error.
@@ -900,6 +901,11 @@ def cmd_rules_at(a: argparse.Namespace) -> int:
         return 1
 
 
+def cmd_attacks(a: argparse.Namespace) -> int:
+    from . import attacks
+    return attacks.main(n=a.n, seed=a.seed, verbose=a.verbose)
+
+
 def cmd_scenarios(a: argparse.Namespace) -> int:
     from . import scenarios
     return scenarios.main(live=a.live, only=a.only, verbose=a.verbose)
@@ -1182,6 +1188,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--only", type=int, nargs="+", metavar="N", help="run only these scenario numbers")
     p.add_argument("-v", "--verbose", action="store_true", help="print every check, not only failures")
     p.set_defaults(fn=cmd_scenarios)
+
+    p = sub.add_parser("attacks", help="named tampering tricks (changed byte, swapped file, another leaf's proof, "
+                       "reordered batch, wrong department key, replayed old version, ...) run offline against verify: "
+                       "every attack must be CAUGHT, every honest case OK; plus N random single-byte edits")
+    p.add_argument("--n", type=int, default=32, help="random honest files and random single-byte edits (default 32)")
+    p.add_argument("--seed", type=int, default=20261220, help="seed of the random run (default 20261220)")
+    p.add_argument("-v", "--verbose", action="store_true", help="print the verifier output of failed tricks in full")
+    p.set_defaults(fn=cmd_attacks)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")

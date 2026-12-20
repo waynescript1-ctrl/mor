@@ -97,7 +97,8 @@ Certificate mode and installing, on a desktop (1366 px) and a phone-sized screen
 | `python -m mor resources` | each listed resource with `[USED]`, `[PARTIAL]`, `[COMPARED]` or `[NOT DONE]`, what Mör does (a command and its tests) and what not; last `PASS: 9 resources (3 USED, 4 PARTIAL, 1 COMPARED, 1 NOT DONE), …`; exit code 1 if a test it names is missing |
 | `python -m mor disclosure-check examples/proof-of-funds/zip311-disclosure.json --recovered examples/proof-of-funds/zreceipt.verified.json --challenge nonce-48d5f049c99f719c` | `OUTPUTS DISCLOSED` (ironwood output 1 of seal 12, 500000 zat), then the line that it is not a complete ZIP 311 disclosure (no spend) |
 | `python -m mor scenarios` | 15 trap questions (a changed byte, a stranger's wallet, a swapped salt, a lying explorer, …), each attack run offline; last `15/15 PASS (offline)`; exit code 0 ([below](#check-it-yourself-15-trap-questions)) |
-| `python -m pytest -q` (after `python -m pip install pytest`) | `403 passed` (see [Testing](#6-testing) for setups that skip some) |
+| `python -m mor attacks` | a table of 28 named tampering tricks, each `CAUGHT` (attack) or `OK` (honest case), then `random (seed 20261220): 32/32 honest files verify OK, 32/32 single-byte edits CAUGHT`; last `… 64/64 random checks: PASS`; exit code 0 ([below](#named-tampering-tricks-every-lie-caught-no-honest-file-accused)) |
+| `python -m pytest -q` (after `python -m pip install pytest`) | `436 passed` (see [Testing](#6-testing) for setups that skip some) |
 
 ### Check it yourself: 15 trap questions
 
@@ -106,6 +107,52 @@ python -m mor scenarios
 ```
 
 The questions a doubting verifier asks, each answered by running the attack on the offline mock chain or against a recorded explorer answer, and checking the verdict and exit code: the file changed by one byte after sealing; a seal from someone else's wallet; a receipt whose transaction carries another hash; a real seal shown with another file; a swapped salt; a transaction that does not exist; too few confirmations; backdating; the same file sealed twice; a memo cut short; a swapped receipt in `priority` and `rules-at`; one file of a `batch-send` swapped; another wallet's viewing key (or a spending key); `check-explorer` against a tampered explorer answer; garbage sent to `/api/check`. It ends with `15/15 PASS (offline)` in about a second (without Node, scenario 15 is `SKIP`, with the reason). `--live` adds three read-only checks against the public explorer and the online checker, `SKIP` without network; `-v` prints every check. Each question with its command, expected verdict and the attack it runs, the honest limits (a seal shows "no later than", never "not before"; `check-explorer` trusts the explorer it asks), and the two bugs the scenarios found and that are fixed: [docs/SCENARIOS.md](docs/SCENARIOS.md).
+
+### Named tampering tricks: every lie caught, no honest file accused
+
+```
+python -m mor attacks
+```
+
+Each trick builds its case on the offline mock chain (single seals with receipts, a sealed batch of 5 files with Merkle proofs, a second department's wallet) and runs the same `verify` / `who` a verifier would. An attack counts as `CAUGHT` only when the verifier rejects it (`NOT FOUND`, `NOT CONFIRMED`, `TRANSACTION DIFFERS`, `REORGED`, exit 1) or flags it (`SUPERSEDED`); an honest case counts as `OK` only when it still verifies. Then N random files (default 32, `--n`) are sealed as one batch and each must verify with its own proof, and one random bit of one random byte of each is flipped and must be caught (fixed `--seed`). Exit code 0 only if every attack is caught and no honest case is flagged; a crash or an error is a failure. About 3 seconds; `tests/test_attacks.py` runs each trick as its own test and checks that a missed attack or a false alarm fails the run. The output, as it prints:
+
+```
+28 named tricks (23 attacks, 5 honest cases), each run offline against mor verify / who on the mock chain
+
+  #  trick                                        verifier must say        result
+  1  original file, its own receipt               SEALED                   OK     (honest)
+  2  file renamed, bytes unchanged                SEALED                   OK     (honest)
+  3  batch file with its own proof                SEALED                   OK     (honest)
+  4  batch file renamed and moved                 SEALED                   OK     (honest)
+  5  same content sealed again later              SEALED, earliest block   OK     (honest)
+  6  one byte changed (12 500 000 -> 92 500 000)  NOT FOUND                CAUGHT (attack)
+  7  one bit flipped (O -> o)                     NOT FOUND                CAUGHT (attack)
+  8  last byte cut off (truncated)                NOT FOUND                CAUGHT (attack)
+  9  one byte appended                            NOT FOUND                CAUGHT (attack)
+ 10  line endings LF -> CRLF                      NOT FOUND                CAUGHT (attack)
+ 11  content emptied, name kept                   NOT FOUND                CAUGHT (attack)
+ 12  swapped with another sealed file             NOT FOUND                CAUGHT (attack)
+ 13  salt of another seal                         NOT FOUND                CAUGHT (attack)
+ 14  sealed by another department's key           NOT FOUND                CAUGHT (attack)
+ 15  forged receipt memo, real txid               NOT CONFIRMED            CAUGHT (attack)
+ 16  receipt pointed at another real txid         TRANSACTION DIFFERS      CAUGHT (attack)
+ 17  invented txid                                TRANSACTION DIFFERS      CAUGHT (attack)
+ 18  replayed old version as current              SUPERSEDED               CAUGHT (attack)
+ 19  proof backdated to an earlier block          REORGED                  CAUGHT (attack)
+ 20  batch file: one byte changed                 NOT FOUND                CAUGHT (attack)
+ 21  Merkle proof of another leaf                 NOT FOUND                CAUGHT (attack)
+ 22  another leaf's proof, own salt               NOT FOUND                CAUGHT (attack)
+ 23  proof index moved to another slot            NOT FOUND                CAUGHT (attack)
+ 24  proof leaf count changed (5 -> 6)            NOT FOUND                CAUGHT (attack)
+ 25  one hash of the Merkle path edited           NOT FOUND                CAUGHT (attack)
+ 26  batch reordered, new root                    NOT FOUND                CAUGHT (attack)
+ 27  file removed from batch, new root            NOT FOUND                CAUGHT (attack)
+ 28  outsider file added to batch                 NOT FOUND                CAUGHT (attack)
+
+random (seed 20261220): 32/32 honest files verify OK, 32/32 single-byte edits CAUGHT
+
+23/23 attacks CAUGHT, 5/5 honest cases OK, 64/64 random checks: PASS
+```
 
 ### If it does not run
 
@@ -270,7 +317,7 @@ Also in Mör beyond the page: versions of a record (`seal --replaces TXID`, `tes
   python -m mor demo
   ```
   GitHub Actions (`.github/workflows/ci.yml`) runs both on Ubuntu, Windows and macOS with Python 3.10, 3.12 and 3.13, Node 20 and Playwright's Chromium.
-- **Expected results:** `pytest` ends with `403 passed` and no failures (`402 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; where Playwright or its Chromium is missing, the 13 browser tests are skipped too: `389 passed, 14 skipped`, or `390 passed, 13 skipped` when zip321-kit is present; the 12 live tests (marker `live`: 11 in `tests/test_live_explorer.py`, 1 in `tests/test_scenarios.py`) ask the public testnet explorer about our real seals and are skipped when it cannot be reached, with `MOR_NO_NETWORK=1`, or with `-m "not live"` ([their run](docs/runs/live-tests-2026-12-20.txt)); one test in `tests/test_lightvk.py` runs the Rust `tools/mor-vk` and is skipped where it is not built and `MOR_VK` is unset (one more skipped; the other light-check tests replay its saved output); every other test runs offline; `tests/test_readme.py` checks these numbers against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
+- **Expected results:** `pytest` ends with `436 passed` and no failures (`435 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; where Playwright or its Chromium is missing, the 13 browser tests are skipped too: `422 passed, 14 skipped`, or `423 passed, 13 skipped` when zip321-kit is present; the 12 live tests (marker `live`: 11 in `tests/test_live_explorer.py`, 1 in `tests/test_scenarios.py`) ask the public testnet explorer about our real seals and are skipped when it cannot be reached, with `MOR_NO_NETWORK=1`, or with `-m "not live"` ([their run](docs/runs/live-tests-2026-12-20.txt)); one test in `tests/test_lightvk.py` runs the Rust `tools/mor-vk` and is skipped where it is not built and `MOR_VK` is unset (one more skipped; the other light-check tests replay its saved output); every other test runs offline; `tests/test_readme.py` checks these numbers against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
 
 ### Proof (live testnet)
 The first of the wallet's twenty live seals (all of them in [PROOF.md](PROOF.md#every-seal-of-the-wallet)), made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:
