@@ -67,6 +67,9 @@ def test_too_long_path_falls_back_to_compact_and_needs_the_proof_file():
 def test_proof_memo_is_not_a_seal_and_malformed_ones_parse_to_none():
     text = batchsend.proof_memo("ab" * 32, 0, 1, [])
     assert memo.parse(text).kind == "foreign"  # never counted as a seal of the sender
+    h_path = ["1c" + "00" * 31, "ab" * 32]  # a full path whose base64url starts with "H" is not the compact form
+    h_text = batchsend.proof_memo("ab" * 32, 0, 3, h_path)
+    assert h_text.split("|")[4].startswith("H") and batchsend.parse_proof_memo(h_text).path == h_path
     for bad in ("MOR1P|" + "ab" * 32 + "|1|1|", "MOR1P|" + "ab" * 32 + "|0|0|", "MOR1P|xyz|0|1|",
                 "MOR1P|" + "ab" * 32 + "|0|2|abc", "MOR1|" + "ab" * 32 + "|B2", "", None):
         assert batchsend.parse_proof_memo(bad) is None

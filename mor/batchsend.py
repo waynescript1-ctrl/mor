@@ -112,7 +112,8 @@ def parse_proof_memo(text: str | bytes | None) -> ProofMemo | None:
     index, size = int(f[2]), int(f[3])
     if index >= size:
         return None
-    if f[4].startswith("H"):
+    # compact is "H" + 64 hex (65 chars); a full path is a multiple of 43 chars and may itself start with "H"
+    if len(f[4]) == 1 + 64 and f[4].startswith("H"):
         return ProofMemo(f[1], index, size, None, f[4][1:]) if _HEX64.match(f[4][1:]) else None
     if len(f[4]) % HASH_B64 or not re.fullmatch(r"[A-Za-z0-9_-]*", f[4]):
         return None
@@ -188,7 +189,7 @@ def outputs(manifest: dict[str, Any], recipients: dict[str, str], each_zat: int 
         path = hashing.merkle_path(commitments, i)
         text = proof_memo(manifest["root"], i, len(files), path, compact=compact)
         out.append({"file": f["name"], "address": recipients[f["name"]], "memo": text,
-                    "form": "compact" if text.split(SEP)[4].startswith("H") else "full",
+                    "form": "compact" if parse_proof_memo(text).path is None else "full",
                     "memo_bytes": len(text.encode()), "amount_zat": each_zat})
     return out
 
