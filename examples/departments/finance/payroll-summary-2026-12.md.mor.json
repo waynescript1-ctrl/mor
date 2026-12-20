@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "payroll-summary-2026-12.md",
+  "size": 287,
+  "commitment": "f21fb0da3c3ac8e988adb1463d57c97e7516adee365e6c1a356c541859df5421",
+  "salted": false,
+  "salt": null,
+  "memo": "MOR1|f21fb0da3c3ac8e988adb1463d57c97e7516adee365e6c1a356c541859df5421",
+  "txid": "1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T12:48:58+00:00"
+}

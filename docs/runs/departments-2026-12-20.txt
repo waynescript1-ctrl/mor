@@ -1,0 +1,61 @@
+# One viewing key per department, 2026-12-20, Zcash testnet
+# Two departments of a fictional demo institute, each with its OWN zecd sealer wallet (own seed, own UFVK):
+#   python tools/zecd_wallet.py create --name deptreg --port 18402 --ufvk-out examples/departments/registrar.ufvk.txt --birthday-out examples/departments/registrar.birthday.txt
+#   python tools/zecd_wallet.py create --name deptfin --port 18412 --ufvk-out examples/departments/finance.ufvk.txt --birthday-out examples/departments/finance.birthday.txt
+#   (both at birthday 4765781; seeds stay in WSL, never printed)
+# Funding: one transaction from the project's testnet wallet, 0.0003 TAZ to each department wallet, fee 0.00015:
+#   1534022c16c85e140b19ca40d05652ac55237f39978e9516a1c752c22fcf25ee (block 4765887)
+# Fees spent in total: 0.00015 (funding) + 0.0001 + 0.0001 (the two seals) = 0.00035 TAZ
+
+$ python -m mor seal examples/departments/registrar/grade-register-2026-fall.md --chain zecd --rpc http://127.0.0.1:18402/
+file:  grade-register-2026-fall.md (271 bytes)
+commitment: f57451b7a100540c100f09880247c8a6e8309748bf0abd95d30b2c5cd4558f10
+memo:  MOR1|f57451b7a100540c100f09880247c8a6e8309748bf0abd95d30b2c5cd4558f10
+txid:  faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe  (chain: zecd, network: test)
+receipt: examples\departments\registrar\grade-register-2026-fall.md.mor.json
+[exit 0]
+$ python -m mor seal examples/departments/finance/payroll-summary-2026-12.md --chain zecd --rpc http://127.0.0.1:18412/
+file:  payroll-summary-2026-12.md (287 bytes)
+commitment: f21fb0da3c3ac8e988adb1463d57c97e7516adee365e6c1a356c541859df5421
+memo:  MOR1|f21fb0da3c3ac8e988adb1463d57c97e7516adee365e6c1a356c541859df5421
+txid:  1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369  (chain: zecd, network: test)
+receipt: examples\departments\finance\payroll-summary-2026-12.md.mor.json
+[exit 0]
+
+# both seals mined in block 4765899 (2026-12-20T12:49:37+00:00)
+# the matrix: each key against each seal, light check (raw tx from the public explorer, opened locally by tools/mor-vk)
+$ python examples/departments/check_matrix.py --write
+
+$ python -m mor verify examples/departments/registrar/grade-register-2026-fall.md --ufvk-file examples/departments/registrar.ufvk.txt --txid faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe
+VALID  the Mör seal MOR1|f57451b7a100540c100f09880247c8a6e8309748bf0abd95d30b2c5cd4558f10
+        is the memo of ironwood output 1 of tx faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe (2 ironwood actions),
+        opened on this machine with viewing key d53e349793f27b4e as sent (external); the note commitment matches
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4765899 (explorer)
+        not checked here: who wrote it (anyone can send a memo to a published key); mor who with a watch-only wallet checks that the key holder spent in this transaction
+[exit 0]
+
+$ python -m mor verify examples/departments/finance/payroll-summary-2026-12.md --ufvk-file examples/departments/registrar.ufvk.txt --txid 1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369
+NOT VALID  this viewing key opens none of the transaction's shielded outputs (another wallet's transaction)
+        tx 1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369 (2 ironwood actions); viewing key d53e349793f27b4e
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4765899 (explorer)
+[exit 1]
+
+$ python -m mor verify examples/departments/registrar/grade-register-2026-fall.md --ufvk-file examples/departments/finance.ufvk.txt --txid faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe
+NOT VALID  this viewing key opens none of the transaction's shielded outputs (another wallet's transaction)
+        tx faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe (2 ironwood actions); viewing key f8b1fc515dab53af
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4765899 (explorer)
+[exit 1]
+
+$ python -m mor verify examples/departments/finance/payroll-summary-2026-12.md --ufvk-file examples/departments/finance.ufvk.txt --txid 1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369
+VALID  the Mör seal MOR1|f21fb0da3c3ac8e988adb1463d57c97e7516adee365e6c1a356c541859df5421
+        is the memo of ironwood output 0 of tx 1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369 (2 ironwood actions),
+        opened on this machine with viewing key f8b1fc515dab53af as sent (external); the note commitment matches
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4765899 (explorer)
+        not checked here: who wrote it (anyone can send a memo to a published key); mor who with a watch-only wallet checks that the key holder spent in this transaction
+[exit 0]
+
+matrix as expected (each key opens only its own department's seal)

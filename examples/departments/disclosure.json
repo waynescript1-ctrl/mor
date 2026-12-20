@@ -1,0 +1,80 @@
+{
+  "format": "mor-departments/1",
+  "network": "test",
+  "institution": "Demo Institute of Records (fictional)",
+  "command": "python -m mor verify DOC --ufvk-file KEY --txid TX",
+  "departments": [
+    {
+      "name": "Registrar",
+      "ufvk_file": "examples/departments/registrar.ufvk.txt",
+      "key_fingerprint": "d53e349793f27b4e",
+      "birthday": 4765781,
+      "txid": "faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe",
+      "doc": "examples/departments/registrar/grade-register-2026-fall.md",
+      "memo": "MOR1|f57451b7a100540c100f09880247c8a6e8309748bf0abd95d30b2c5cd4558f10",
+      "height": 4765899,
+      "time": "2026-12-20T12:49:37+00:00",
+      "fee_zat": 10000
+    },
+    {
+      "name": "Finance",
+      "ufvk_file": "examples/departments/finance.ufvk.txt",
+      "key_fingerprint": "f8b1fc515dab53af",
+      "birthday": 4765781,
+      "txid": "1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369",
+      "doc": "examples/departments/finance/payroll-summary-2026-12.md",
+      "memo": "MOR1|f21fb0da3c3ac8e988adb1463d57c97e7516adee365e6c1a356c541859df5421",
+      "height": 4765899,
+      "time": "2026-12-20T12:49:37+00:00",
+      "fee_zat": 10000
+    }
+  ],
+  "matrix": [
+    {
+      "key": "Registrar",
+      "key_fingerprint": "d53e349793f27b4e",
+      "txid": "faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe",
+      "seal_of": "Registrar",
+      "result": "VALID",
+      "memo_seen": "MOR1|f57451b7a100540c100f09880247c8a6e8309748bf0abd95d30b2c5cd4558f10",
+      "reason": null,
+      "exit": 0
+    },
+    {
+      "key": "Registrar",
+      "key_fingerprint": "d53e349793f27b4e",
+      "txid": "1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369",
+      "seal_of": "Finance",
+      "result": "NOT VALID",
+      "memo_seen": null,
+      "reason": "this viewing key opens none of the transaction's shielded outputs (another wallet's transaction)",
+      "exit": 1
+    },
+    {
+      "key": "Finance",
+      "key_fingerprint": "f8b1fc515dab53af",
+      "txid": "faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe",
+      "seal_of": "Registrar",
+      "result": "NOT VALID",
+      "memo_seen": null,
+      "reason": "this viewing key opens none of the transaction's shielded outputs (another wallet's transaction)",
+      "exit": 1
+    },
+    {
+      "key": "Finance",
+      "key_fingerprint": "f8b1fc515dab53af",
+      "txid": "1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369",
+      "seal_of": "Finance",
+      "result": "VALID",
+      "memo_seen": "MOR1|f21fb0da3c3ac8e988adb1463d57c97e7516adee365e6c1a356c541859df5421",
+      "reason": null,
+      "exit": 0
+    }
+  ],
+  "funding": {
+    "txid": "1534022c16c85e140b19ca40d05652ac55237f39978e9516a1c752c22fcf25ee",
+    "height": 4765887,
+    "note": "one transaction from the project's testnet wallet: 30000 zat to each department wallet, fee 15000 zat"
+  },
+  "fees_zat_total": 35000
+}

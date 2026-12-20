@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "grade-register-2026-fall.md",
+  "size": 271,
+  "commitment": "f57451b7a100540c100f09880247c8a6e8309748bf0abd95d30b2c5cd4558f10",
+  "salted": false,
+  "salt": null,
+  "memo": "MOR1|f57451b7a100540c100f09880247c8a6e8309748bf0abd95d30b2c5cd4558f10",
+  "txid": "faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T12:48:55+00:00"
+}
