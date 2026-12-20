@@ -1,0 +1,594 @@
+# The online checker (functions/api/check.js, functions/api/health.js) run locally with
+#   npx wrangler pages dev dist/site --port 8788 --compatibility-date 2026-05-01   (wrangler 4.86.0, workerd)
+# and asked about real seals; every answer below comes from the live public CipherScan testnet API.
+# Date: 2026-12-20T07:06:31Z
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/health'   # 07:06:31Z
+{
+ "ok": true,
+ "network": "test",
+ "explorer": "https://api.testnet.cipherscan.app",
+ "height": 4765052,
+ "blockHash": "000002947e45c56ec8a941e0cbc2f44641802155eb6ce7b87013e7ae51000fc7",
+ "blockTime": "2026-12-20T07:04:32Z",
+ "blockAgeSeconds": 120,
+ "fresh": true,
+ "cached": false,
+ "checkedAt": "2026-12-20T07:06:31.798Z"
+}
+
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/check?txid=e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6   (seal 9, height from the published seal list)'   # 07:06:32Z
+{
+ "ok": true,
+ "verdict": "MATCH",
+ "network": "test",
+ "explorer": "https://api.testnet.cipherscan.app",
+ "txid": "e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6",
+ "minConfirmations": 10,
+ "seal": {
+  "memo": "MOR1|ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563|S",
+  "kind": "salted",
+  "time": "2026-12-20T05:57:34+00:00",
+  "height": 4764896,
+  "source": "examples/grant-milestone/spend-seals.testnet.json",
+  "viewing_key_sha256": "cd34007cf666d89c",
+  "sourceUrl": "https://github.com/waynescript1-ctrl/mor/blob/main/examples/grant-milestone/spend-seals.testnet.json",
+  "memoNote": "encrypted on the chain; this is the memo the sealer published in this seal list, not read from the chain",
+  "knownKeys": [
+   "cd34007cf666d89c"
+  ]
+ },
+ "proves": "the transaction exists and is mined at that height, with that many confirmations",
+ "cannotProve": "what its memo says: it is encrypted, only the sealer's viewing key reads it (mor verify --ufvk-file KEY --chain zecd). The memo shown here is the one the sealer published in a seal list.",
+ "checkedAt": "2026-12-20T07:06:32.203Z",
+ "height": 4764896,
+ "heightFrom": "published seal list",
+ "confirmations": 157,
+ "blockTime": "2026-12-20T05:57:34Z",
+ "steps": [
+  {
+   "id": "tx",
+   "status": "pass"
+  },
+  {
+   "id": "mined",
+   "status": "pass",
+   "confirmations": 157
+  },
+  {
+   "id": "height",
+   "status": "pass",
+   "got": 4764896,
+   "expected": 4764896
+  },
+  {
+   "id": "block",
+   "status": "pass",
+   "hash": "000014766d857dc9d430fc7dc4091e7f120743611c9e2fca88d52feb7ded026f",
+   "listed": true
+  },
+  {
+   "id": "final",
+   "status": "pass",
+   "reason": "confirmations",
+   "confirmations": 157,
+   "needed": 10
+  }
+ ],
+ "lines": [
+  "  OK    the transaction exists on Zcash testnet",
+  "  OK    it is mined in the canonical chain",
+  "  OK    it is in block 4764896, the height the seal list or proof states",
+  "  OK    block 000014766d85... lists it",
+  "  OK    157 confirmations: final (needs 10)"
+ ]
+}
+
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/check?txid=be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47   (seal 12: its receipt names no height, so it is learned from the explorer)'   # 07:06:32Z
+{
+ "ok": true,
+ "verdict": "MATCH",
+ "network": "test",
+ "explorer": "https://api.testnet.cipherscan.app",
+ "txid": "be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47",
+ "minConfirmations": 10,
+ "seal": {
+  "memo": "MOR1|8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe0659e4349|S",
+  "kind": "salted",
+  "time": "2026-12-20T06:04:23+00:00",
+  "height": null,
+  "source": "examples/proof-of-funds/funds-claim.json.mor.json",
+  "viewing_key_sha256": null,
+  "sourceUrl": "https://github.com/waynescript1-ctrl/mor/blob/main/examples/proof-of-funds/funds-claim.json.mor.json",
+  "memoNote": "encrypted on the chain; this is the memo the sealer published in this seal list, not read from the chain",
+  "knownKeys": [
+   "cd34007cf666d89c"
+  ]
+ },
+ "proves": "the transaction exists and is mined at that height, with that many confirmations",
+ "cannotProve": "what its memo says: it is encrypted, only the sealer's viewing key reads it (mor verify --ufvk-file KEY --chain zecd). The memo shown here is the one the sealer published in a seal list.",
+ "checkedAt": "2026-12-20T07:06:32.507Z",
+ "height": 4764913,
+ "heightFrom": "explorer",
+ "confirmations": 140,
+ "blockTime": "2026-12-20T06:04:26Z",
+ "steps": [
+  {
+   "id": "tx",
+   "status": "pass"
+  },
+  {
+   "id": "mined",
+   "status": "pass",
+   "confirmations": 140
+  },
+  {
+   "id": "height",
+   "status": "pass",
+   "got": 4764913,
+   "expected": 4764913
+  },
+  {
+   "id": "block",
+   "status": "pass",
+   "hash": "00000b306593a55923ea2b8088190592f31a7163ef07fe0f7a8d11f124bf5f0a",
+   "listed": true
+  },
+  {
+   "id": "final",
+   "status": "pass",
+   "reason": "confirmations",
+   "confirmations": 140,
+   "needed": 10
+  }
+ ],
+ "lines": [
+  "  OK    the transaction exists on Zcash testnet",
+  "  OK    it is mined in the canonical chain",
+  "  OK    it is in block 4764913, the height the seal list or proof states",
+  "  OK    block 00000b306593... lists it",
+  "  OK    140 confirmations: final (needs 10)"
+ ]
+}
+
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/check?txid=be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47&height=4764913'   # 07:06:32Z
+{
+ "ok": true,
+ "verdict": "MATCH",
+ "network": "test",
+ "explorer": "https://api.testnet.cipherscan.app",
+ "txid": "be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47",
+ "minConfirmations": 10,
+ "seal": {
+  "memo": "MOR1|8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe0659e4349|S",
+  "kind": "salted",
+  "time": "2026-12-20T06:04:23+00:00",
+  "height": null,
+  "source": "examples/proof-of-funds/funds-claim.json.mor.json",
+  "viewing_key_sha256": null,
+  "sourceUrl": "https://github.com/waynescript1-ctrl/mor/blob/main/examples/proof-of-funds/funds-claim.json.mor.json",
+  "memoNote": "encrypted on the chain; this is the memo the sealer published in this seal list, not read from the chain",
+  "knownKeys": [
+   "cd34007cf666d89c"
+  ]
+ },
+ "proves": "the transaction exists and is mined at that height, with that many confirmations",
+ "cannotProve": "what its memo says: it is encrypted, only the sealer's viewing key reads it (mor verify --ufvk-file KEY --chain zecd). The memo shown here is the one the sealer published in a seal list.",
+ "checkedAt": "2026-12-20T07:06:32.820Z",
+ "height": 4764913,
+ "heightFrom": "query",
+ "confirmations": 140,
+ "blockTime": "2026-12-20T06:04:26Z",
+ "steps": [
+  {
+   "id": "tx",
+   "status": "pass"
+  },
+  {
+   "id": "mined",
+   "status": "pass",
+   "confirmations": 140
+  },
+  {
+   "id": "height",
+   "status": "pass",
+   "got": 4764913,
+   "expected": 4764913
+  },
+  {
+   "id": "block",
+   "status": "pass",
+   "hash": "00000b306593a55923ea2b8088190592f31a7163ef07fe0f7a8d11f124bf5f0a",
+   "listed": true
+  },
+  {
+   "id": "final",
+   "status": "pass",
+   "reason": "confirmations",
+   "confirmations": 140,
+   "needed": 10
+  }
+ ],
+ "lines": [
+  "  OK    the transaction exists on Zcash testnet",
+  "  OK    it is mined in the canonical chain",
+  "  OK    it is in block 4764913, the height the seal list or proof states",
+  "  OK    block 00000b306593... lists it",
+  "  OK    140 confirmations: final (needs 10)"
+ ]
+}
+
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/check?txid=975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080&height=4762216   (a wrong height)'   # 07:06:32Z
+{
+ "ok": false,
+ "verdict": "FAIL",
+ "network": "test",
+ "explorer": "https://api.testnet.cipherscan.app",
+ "txid": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+ "minConfirmations": 10,
+ "seal": {
+  "memo": "MOR1|a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84|B5",
+  "kind": "batch",
+  "time": "2026-12-19T11:24:25+00:00",
+  "height": 4762217,
+  "source": "proof/seals.testnet.json",
+  "viewing_key_sha256": "cd34007cf666d89c",
+  "sourceUrl": "https://github.com/waynescript1-ctrl/mor/blob/main/proof/seals.testnet.json",
+  "memoNote": "encrypted on the chain; this is the memo the sealer published in this seal list, not read from the chain",
+  "knownKeys": [
+   "cd34007cf666d89c"
+  ]
+ },
+ "proves": "the transaction exists and is mined at that height, with that many confirmations",
+ "cannotProve": "what its memo says: it is encrypted, only the sealer's viewing key reads it (mor verify --ufvk-file KEY --chain zecd). The memo shown here is the one the sealer published in a seal list.",
+ "checkedAt": "2026-12-20T07:06:32.936Z",
+ "height": 4762216,
+ "heightFrom": "query",
+ "confirmations": 2836,
+ "blockTime": "2026-12-19T11:24:25Z",
+ "steps": [
+  {
+   "id": "tx",
+   "status": "pass"
+  },
+  {
+   "id": "mined",
+   "status": "pass",
+   "confirmations": 2836
+  },
+  {
+   "id": "height",
+   "status": "fail",
+   "got": 4762217,
+   "expected": 4762216
+  }
+ ],
+ "lines": [
+  "  OK    the transaction exists on Zcash testnet",
+  "  OK    it is mined in the canonical chain",
+  "  FAIL  it is in block 4762217, not 4762216 as stated"
+ ]
+}
+
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/check?txid=abababababababababababababababababababababababababababababababab   (no such transaction)'   # 07:06:33Z
+{
+ "ok": false,
+ "verdict": "NOT FOUND",
+ "network": "test",
+ "explorer": "https://api.testnet.cipherscan.app",
+ "txid": "abababababababababababababababababababababababababababababababab",
+ "minConfirmations": 10,
+ "seal": null,
+ "proves": "the transaction exists and is mined at that height, with that many confirmations",
+ "cannotProve": "what its memo says: it is encrypted, only the sealer's viewing key reads it (mor verify --ufvk-file KEY --chain zecd). The memo shown here is the one the sealer published in a seal list.",
+ "checkedAt": "2026-12-20T07:06:33.343Z",
+ "height": null,
+ "heightFrom": "explorer",
+ "steps": [
+  {
+   "id": "tx",
+   "status": "fail"
+  }
+ ],
+ "lines": [
+  "  FAIL  the explorer does not know this transaction"
+ ]
+}
+
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/check?txid=not-a-txid'   # 07:06:33Z
+{
+ "ok": false,
+ "verdict": "BADINPUT",
+ "error": "txid must be a transaction id: 64 hex characters"
+}
+
+HTTP 400
+
+# A sealed document, by its commitment: sha256(salt + examples/ashyq-qor-q4/documents/quarterly-0-4761185.md) = 33c31e7452c7099d2c1d55a0e3cdd04d15d20806395de41b96f807f5c666d6fa, with its batch proof
+
+$ curl -s -X POST http://127.0.0.1:8788/api/check -d '{"sha256": "33c31e7452c7099d2c1d55a0e3cdd04d15d20806395de41b96f807f5c666d6fa", "proof": <examples/ashyq-qor-q4/proofs/quarterly-0-4761185.md.mor-proof.json>}'   # 07:06:33Z
+{
+ "ok": true,
+ "verdict": "SEALED",
+ "network": "test",
+ "document": {
+  "commitment": "33c31e7452c7099d2c1d55a0e3cdd04d15d20806395de41b96f807f5c666d6fa",
+  "batch": {
+   "root": "a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84",
+   "index": 4,
+   "size": 5
+  },
+  "steps": [
+   {
+    "id": "leaf",
+    "status": "pass",
+    "expected": "33c31e7452c7099d2c1d55a0e3cdd04d15d20806395de41b96f807f5c666d6fa",
+    "got": "33c31e7452c7099d2c1d55a0e3cdd04d15d20806395de41b96f807f5c666d6fa"
+   },
+   {
+    "id": "root",
+    "status": "pass",
+    "expected": "a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84",
+    "got": "a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84"
+   },
+   {
+    "id": "sealed",
+    "status": "pass",
+    "txid": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+    "times": 1
+   },
+   {
+    "id": "claim",
+    "status": "pass",
+    "claimedTx": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+    "claimedHeight": 4762217,
+    "txid": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+    "height": 4762217
+   }
+  ]
+ },
+ "chain": {
+  "ok": true,
+  "verdict": "MATCH",
+  "network": "test",
+  "explorer": "https://api.testnet.cipherscan.app",
+  "txid": "975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080",
+  "minConfirmations": 10,
+  "seal": {
+   "memo": "MOR1|a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84|B5",
+   "kind": "batch",
+   "time": "2026-12-19T11:24:25+00:00",
+   "height": 4762217,
+   "source": "proof/seals.testnet.json",
+   "viewing_key_sha256": "cd34007cf666d89c",
+   "sourceUrl": "https://github.com/waynescript1-ctrl/mor/blob/main/proof/seals.testnet.json",
+   "memoNote": "encrypted on the chain; this is the memo the sealer published in this seal list, not read from the chain",
+   "knownKeys": [
+    "cd34007cf666d89c"
+   ]
+  },
+  "proves": "the transaction exists and is mined at that height, with that many confirmations",
+  "cannotProve": "what its memo says: it is encrypted, only the sealer's viewing key reads it (mor verify --ufvk-file KEY --chain zecd). The memo shown here is the one the sealer published in a seal list.",
+  "checkedAt": "2026-12-20T07:06:34.003Z",
+  "height": 4762217,
+  "heightFrom": "query",
+  "confirmations": 2836,
+  "blockTime": "2026-12-19T11:24:25Z",
+  "steps": [
+   {
+    "id": "tx",
+    "status": "pass"
+   },
+   {
+    "id": "mined",
+    "status": "pass",
+    "confirmations": 2836
+   },
+   {
+    "id": "height",
+    "status": "pass",
+    "got": 4762217,
+    "expected": 4762217
+   },
+   {
+    "id": "block",
+    "status": "pass",
+    "hash": "00000d28838a79076d0e6438e7f4c9636dced53c871ecb1b7f4f7460ebaae025",
+    "listed": true
+   },
+   {
+    "id": "final",
+    "status": "pass",
+    "reason": "confirmations",
+    "confirmations": 2836,
+    "needed": 10
+   }
+  ],
+  "lines": [
+   "  OK    the transaction exists on Zcash testnet",
+   "  OK    it is mined in the canonical chain",
+   "  OK    it is in block 4762217, the height the seal list or proof states",
+   "  OK    block 00000d28838a... lists it",
+   "  OK    2836 confirmations: final (needs 10)"
+  ]
+ },
+ "checkedAt": "2026-12-20T07:06:34.003Z"
+}
+
+HTTP 200
+
+# The same report with one number changed (balance 0.02000000 -> 0.02100000): e38021b72dbfee710e1c8ca3dbbce029ed26279d6d911643142fda7dac70fe4f
+
+$ curl -s -X POST http://127.0.0.1:8788/api/check -d '{"sha256": "e38021b72dbfee710e1c8ca3dbbce029ed26279d6d911643142fda7dac70fe4f", "proof": <examples/ashyq-qor-q4/proofs/quarterly-0-4761185.md.mor-proof.json>}'   # 07:06:34Z
+{
+ "ok": false,
+ "verdict": "NOT IN BATCH",
+ "network": "test",
+ "document": {
+  "commitment": "e38021b72dbfee710e1c8ca3dbbce029ed26279d6d911643142fda7dac70fe4f",
+  "batch": null,
+  "steps": [
+   {
+    "id": "leaf",
+    "status": "fail",
+    "expected": "33c31e7452c7099d2c1d55a0e3cdd04d15d20806395de41b96f807f5c666d6fa",
+    "got": "e38021b72dbfee710e1c8ca3dbbce029ed26279d6d911643142fda7dac70fe4f"
+   }
+  ]
+ },
+ "note": "this commitment is not a leaf of the proof's batch root. The proof is salted: send sha256(salt + file), not sha256(file)",
+ "checkedAt": "2026-12-20T07:06:34.256Z"
+}
+
+HTTP 200
+
+$ curl -s -w '\nHTTP %{http_code}' 'http://127.0.0.1:8788/api/check?sha256=ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563   (the commitment of the seal-9 spend record)'   # 07:06:34Z
+{
+ "ok": true,
+ "verdict": "SEALED",
+ "network": "test",
+ "document": {
+  "commitment": "ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563",
+  "batch": null,
+  "steps": [
+   {
+    "id": "sealed",
+    "status": "pass",
+    "txid": "e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6",
+    "times": 1
+   }
+  ]
+ },
+ "chain": {
+  "ok": true,
+  "verdict": "MATCH",
+  "network": "test",
+  "explorer": "https://api.testnet.cipherscan.app",
+  "txid": "e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6",
+  "minConfirmations": 10,
+  "seal": {
+   "memo": "MOR1|ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563|S",
+   "kind": "salted",
+   "time": "2026-12-20T05:57:34+00:00",
+   "height": 4764896,
+   "source": "examples/grant-milestone/spend-seals.testnet.json",
+   "viewing_key_sha256": "cd34007cf666d89c",
+   "sourceUrl": "https://github.com/waynescript1-ctrl/mor/blob/main/examples/grant-milestone/spend-seals.testnet.json",
+   "memoNote": "encrypted on the chain; this is the memo the sealer published in this seal list, not read from the chain",
+   "knownKeys": [
+    "cd34007cf666d89c"
+   ]
+  },
+  "proves": "the transaction exists and is mined at that height, with that many confirmations",
+  "cannotProve": "what its memo says: it is encrypted, only the sealer's viewing key reads it (mor verify --ufvk-file KEY --chain zecd). The memo shown here is the one the sealer published in a seal list.",
+  "checkedAt": "2026-12-20T07:06:34.441Z",
+  "height": 4764896,
+  "heightFrom": "query",
+  "confirmations": 157,
+  "blockTime": "2026-12-20T05:57:34Z",
+  "steps": [
+   {
+    "id": "tx",
+    "status": "pass"
+   },
+   {
+    "id": "mined",
+    "status": "pass",
+    "confirmations": 157
+   },
+   {
+    "id": "height",
+    "status": "pass",
+    "got": 4764896,
+    "expected": 4764896
+   },
+   {
+    "id": "block",
+    "status": "pass",
+    "hash": "000014766d857dc9d430fc7dc4091e7f120743611c9e2fca88d52feb7ded026f",
+    "listed": true
+   },
+   {
+    "id": "final",
+    "status": "pass",
+    "reason": "confirmations",
+    "confirmations": 157,
+    "needed": 10
+   }
+  ],
+  "lines": [
+   "  OK    the transaction exists on Zcash testnet",
+   "  OK    it is mined in the canonical chain",
+   "  OK    it is in block 4764896, the height the seal list or proof states",
+   "  OK    block 000014766d85... lists it",
+   "  OK    157 confirmations: final (needs 10)"
+  ]
+ },
+ "checkedAt": "2026-12-20T07:06:34.441Z"
+}
+
+HTTP 200
+
+# The same server, twice within 45 s: the second answer reuses the explorer's ("cached": true)
+ "height": 4765052,
+ "cached": true,
+
+# Opened in a browser (Accept: text/html) the same answer is a page; its first lines:
+$ curl -s -H 'accept: text/html' 'http://127.0.0.1:8788/api/check?txid=e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6'
+<h1 class="ok">MATCH</h1>
+<pre>  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4764896, the height the seal list or proof states
+  OK    block 000014766d85... lists it
+  OK    157 confirmations: final (needs 10)</pre>
+
+# The same transactions through the command line, for comparison:
+$ python -m mor check-explorer e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6 --height 4764896
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx e587969ee0537ffc... block 4764896 (command line): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4764896, the height the seal list or proof states
+  OK    block 000014766d85... lists it
+  OK    157 confirmations: final (needs 10)
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0
+$ python -m mor check-explorer be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47
+block height taken from the explorer: 4764913
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx be4a972dbb3514df... block 4764913 (command line): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4764913, the height the seal list or proof states
+  OK    block 00000b306593... lists it
+  OK    142 confirmations: final (needs 10)
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0
+
+# The page's new link, headless Chromium on the same local server (07:09Z): open /, press "Verify the original"
+# (the bundled quarterly report), then follow "Check online over the network" ("Проверить онлайн по сети"):
+link text: Проверить онлайн по сети
+href: /api/check?txid=975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080&height=4762217&format=html
+followed: MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4762217, the height the seal list or proof states
+  OK    block 00000d28838a... lists it
+  OK    2836 confirmations: final (needs 10)
+console errors: []

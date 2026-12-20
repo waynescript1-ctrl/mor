@@ -71,6 +71,8 @@
       chainWhat: "The check above runs offline, against the seal list bundled with this page. This button asks a public Zcash testnet block explorer (CipherScan) whether the transaction really exists and is mined in that block. It proves the transaction and its block are real. It cannot show the memo: that is encrypted, so whether this transaction carries this root still rests on the seal list or on python -m mor verify --ufvk-file KEY --chain zecd.",
       chainPrivacy: "Nothing is sent until you press the button. Then the explorer sees your IP address and this transaction id (never the document, the salt or the proof).",
       chainBtn: "Check on the chain",
+      liveBtn: "Check online over the network",
+      liveHint: "Opens mor-seal.pages.dev/api/check in a new tab: our always-on server asks the explorer the same questions and shows the verdict of mor check-explorer. It receives this transaction id and block, nothing else.",
       chainBusy: "Asking the explorer…",
       chainOkTitle: "ON THE CHAIN: the transaction is mined in the stated block",
       chainBadTitle: "DOES NOT MATCH THE CHAIN",
@@ -152,6 +154,8 @@
       chainWhat: "Проверка выше работает без сети, по списку печатей, приложенному к странице. Эта кнопка спрашивает открытый обозреватель тестовой сети Zcash (CipherScan), существует ли транзакция и добыта ли она в этом блоке. Это доказывает, что транзакция и её блок настоящие. Мемо она не покажет: оно зашифровано, поэтому то, что в этой транзакции именно этот корень, по-прежнему держится на списке печатей или на python -m mor verify --ufvk-file KEY --chain zecd.",
       chainPrivacy: "Пока вы не нажали кнопку, ничего не отправляется. После нажатия обозреватель видит ваш IP-адрес и номер этой транзакции (но не документ, соль или доказательство).",
       chainBtn: "Проверить в блокчейне",
+      liveBtn: "Проверить онлайн по сети",
+      liveHint: "Откроет mor-seal.pages.dev/api/check в новой вкладке: наш постоянно работающий сервер задаёт обозревателю те же вопросы и показывает вердикт mor check-explorer. Он получает только номер транзакции и блока.",
       chainBusy: "Спрашиваем обозреватель…",
       chainOkTitle: "В БЛОКЧЕЙНЕ: транзакция добыта в указанном блоке",
       chainBadTitle: "НЕ СОВПАДАЕТ С БЛОКЧЕЙНОМ",
@@ -233,6 +237,8 @@
       chainWhat: "Жоғарыдағы тексеру желісіз, бетке қоса берілген мөрлер тізімі бойынша жүреді. Бұл батырма Zcash сынақ желісінің ашық шолушысынан (CipherScan) транзакция шынымен бар ма және осы блокта өндірілген бе деп сұрайды. Бұл транзакция мен оның блогының нақты екенін дәлелдейді. Мемоны көрсете алмайды: ол шифрланған, сондықтан бұл транзакцияда дәл осы түбір бар екені әлі де мөрлер тізіміне немесе python -m mor verify --ufvk-file KEY --chain zecd командасына сүйенеді.",
       chainPrivacy: "Батырманы баспайынша ештеңе жіберілмейді. Басқаннан кейін шолушы сіздің IP-мекенжайыңызды және осы транзакция нөмірін көреді (құжатты, тұзды немесе дәлелді емес).",
       chainBtn: "Блокчейнде тексеру",
+      liveBtn: "Желі арқылы онлайн тексеру",
+      liveHint: "mor-seal.pages.dev/api/check жаңа бетте ашылады: үнемі жұмыс істейтін серверіміз шолушыға сол сұрақтарды қойып, mor check-explorer шешімін көрсетеді. Ол тек транзакция мен блок нөмірін алады.",
       chainBusy: "Шолушыдан сұрап жатырмыз…",
       chainOkTitle: "БЛОКЧЕЙНДЕ: транзакция көрсетілген блокта өндірілген",
       chainBadTitle: "БЛОКЧЕЙНМЕН СӘЙКЕС ЕМЕС",
@@ -366,7 +372,13 @@
     if (network !== "test") { wrap.append(el("p", t("chainMainnet"), "note")); return wrap; }
     const b = el("button", t("chainBtn")); b.type = "button";
     const res = el("div"); res.setAttribute("aria-live", "polite");
-    wrap.append(b, el("p", t("chainPrivacy"), "hint"), res);
+    // "Check online over the network": a plain link to our always-on checker (functions/api/check.js), opened in
+    // a new tab, so the page itself still contacts no one but the explorer (CSP connect-src is unchanged).
+    const live = el("a", t("liveBtn"), "live");
+    const here = /(^|\.)mor-seal\.pages\.dev$/.test(location.hostname) || location.port === "8788";
+    live.href = `${here ? "" : "https://mor-seal.pages.dev"}/api/check?txid=${txid}&height=${height}&format=html`;
+    live.target = "_blank"; live.rel = "noopener noreferrer";
+    wrap.append(b, " ", live, el("p", t("chainPrivacy"), "hint"), el("p", t("liveHint"), "hint"), res);
     b.addEventListener("click", async () => {
       const ask = (url) => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
       b.disabled = true;
