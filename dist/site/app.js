@@ -10,6 +10,7 @@
       step3: "3. Only if you were given them", salt: "Salt (for a salted seal)", proof: "Batch proof (.mor-proof.json)",
       sealed: "Sealed, unchanged", notFound: "No matching seal", pending: "Seal sent, not mined yet",
       superseded: "Replaced by a newer version",
+      revoked: "REVOKED by its issuer", revokedNote: (h, why) => `The file is unchanged since block ${h}, but the issuer withdrew it${why ? " (" + why + ")" : ""}: do not accept it as valid.`, revokedAt: "Revoked at block",
       existed: "Existed no later than", block: "Block", tx: "Transaction", commitment: "Commitment", batch: "Batch",
       leafOf: (i, n) => `leaf ${i} of ${n}`, conf: "Confirmations", replacedBy: "Replaced by", replaces: "Replaces",
       times: (n) => `Sealed ${n} times; the earliest counts.`,
@@ -93,6 +94,7 @@
       step3: "3. Только если вам их дали", salt: "Соль (для печати с солью)", proof: "Доказательство из пакета (.mor-proof.json)",
       sealed: "Запечатан, не изменён", notFound: "Печать не найдена", pending: "Печать отправлена, блок ещё не добыт",
       superseded: "Заменён более новой версией",
+      revoked: "ОТОЗВАН выдавшим", revokedNote: (h, why) => `Файл не менялся с блока ${h}, но выдавший его отозвал${why ? " (" + why + ")" : ""}: не принимать как действующий.`, revokedAt: "Отозван в блоке",
       existed: "Существовал не позднее", block: "Блок", tx: "Транзакция", commitment: "Хеш", batch: "Пакет",
       leafOf: (i, n) => `файл ${i} из ${n}`, conf: "Подтверждений", replacedBy: "Заменён на", replaces: "Заменяет",
       times: (n) => `Запечатан ${n} раз; считается самая ранняя печать.`,
@@ -176,6 +178,7 @@
       step3: "3. Тек сізге берілсе", salt: "Тұз (тұзды мөр үшін)", proof: "Топтама дәлелі (.mor-proof.json)",
       sealed: "Мөрленген, өзгермеген", notFound: "Сәйкес мөр жоқ", pending: "Мөр жіберілді, блок әлі өндірілмеген",
       superseded: "Жаңа нұсқамен ауыстырылған",
+      revoked: "Берушісі КЕРІ ҚАЙТАРҒАН", revokedNote: (h, why) => `Файл ${h}-блоктан бері өзгермеген, бірақ берушісі оны кері қайтарды${why ? " (" + why + ")" : ""}: жарамды деп қабылдамаңыз.`, revokedAt: "Кері қайтарылған блок",
       existed: "Кешіктірмей болған уақыт", block: "Блок", tx: "Транзакция", commitment: "Хеш", batch: "Топтама",
       leafOf: (i, n) => `${n} файлдың ${i}-сі`, conf: "Растаулар", replacedBy: "Ауыстырған", replaces: "Ауыстырады",
       times: (n) => `${n} рет мөрленген; ең ертесі есептеледі.`,
@@ -321,8 +324,10 @@
     const dl = el("dl");
     if (r.found) {
       const f = r.first;
-      box.className = r.supersededBy.length ? "bad" : "ok";
-      box.append(el("h2", r.supersededBy.length ? t("superseded") : t("sealed")));
+      const revoked = (r.revokedBy || []).length > 0;
+      box.className = r.supersededBy.length || revoked ? "bad" : "ok";
+      box.append(el("h2", revoked ? t("revoked") : r.supersededBy.length ? t("superseded") : t("sealed")));
+      if (revoked) box.append(el("p", t("revokedNote", f.height, r.revokedBy[0].reason), "note"));
       row(dl, t("existed"), `${f.time} UTC`);
       row(dl, t("block"), String(f.height));
       row(dl, t("tx"), f.txid);
@@ -336,6 +341,7 @@
     row(dl, t("commitment"), r.commitment);
     for (const s of r.supersededBy || []) row(dl, t("replacedBy"), `${s.newDigest} (${t("block")} ${s.height})`);
     for (const s of r.replaces || []) row(dl, t("replaces"), s.oldDigest);
+    for (const s of r.revokedBy || []) row(dl, t("revokedAt"), `${s.height}, ${t("tx")} ${s.txid}`);
     const v = r.version;
     if (v) {
       row(dl, t("version"), String(v.number));

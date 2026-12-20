@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "diploma-revoked.md",
+  "size": 779,
+  "commitment": "a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3",
+  "salted": false,
+  "salt": null,
+  "memo": "MOR1|a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3",
+  "txid": "9d00cbf855548b0514ac4596901e774a3085be43e15e82b99cc916cf3833fac9",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T15:32:40+00:00"
+}

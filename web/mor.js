@@ -72,6 +72,12 @@
         return { kind: "supersede", old: f[2], digest: f[3] };
       return foreign;
     }
+    if (f[1] === "REVOKE") {
+      const REASON = /^[a-z0-9][a-z0-9-]{0,31}$/;
+      if ((f.length === 3 || f.length === 4) && HEX64.test(f[2]) && (f.length === 3 || REASON.test(f[3])))
+        return { kind: "revoke", digest: f[2], reason: f.length === 4 ? f[3] : "" };
+      return foreign;
+    }
     if (!HEX64.test(f[1])) return foreign;
     let prev = "";
     if (f.length >= 3) {
@@ -90,7 +96,7 @@
   /** Look a commitment (or a batch root of a given size) up in an exported seal list (mor-seals/1). */
   function find(seals, commitment, batchRoot, batchSize) {
     const target = batchRoot || commitment;
-    const r = { commitment, found: false, first: null, hits: [], pending: [], supersededBy: [], replaces: [] };
+    const r = { commitment, found: false, first: null, hits: [], pending: [], supersededBy: [], replaces: [], revokedBy: [], revokePending: [] };
     for (const s of seals) {
       const m = parseMemo(s.memo);
       const mined = s.height !== null && s.height !== undefined;
@@ -103,11 +109,14 @@
         if (m.old === target) r.supersededBy.push({ ...s, newDigest: m.digest });
         else if (m.digest === target) { r.replaces.push({ ...s, oldDigest: m.old }); (mined ? r.hits : r.pending).push(s); }
       }
+      if (m.kind === "revoke" && (m.digest === commitment || m.digest === target)) (mined ? r.revokedBy : r.revokePending).push({ ...s, reason: m.reason });
     }
     const key = (s) => (s.height === null || s.height === undefined ? Infinity : s.height);
-    for (const l of [r.hits, r.pending, r.supersededBy, r.replaces]) l.sort((a, b) => key(a) - key(b) || (a.txid < b.txid ? -1 : 1));
+    for (const l of [r.hits, r.pending, r.supersededBy, r.replaces, r.revokedBy, r.revokePending]) l.sort((a, b) => key(a) - key(b) || (a.txid < b.txid ? -1 : 1));
     r.found = r.hits.length > 0;
     r.first = r.hits[0] || null;
+    // as in mor/verify.py: a revocation mined before the first seal does not count
+    r.revokedBy = r.revokedBy.filter((x) => r.first && x.height >= r.first.height);
     r.version = r.first ? versions(r.first, target, seals) : null;
     return r;
   }

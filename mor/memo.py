@@ -4,6 +4,8 @@
     MOR1|<sha256 hex>|S            a salted commitment: sha256(salt || file), salt kept by the owner
     MOR1|<merkle root hex>|B<n>    a batch: RFC 6962 Merkle root over n file commitments
     MOR1|SUPERSEDE|<old>|<new>     the sealer marks an earlier commitment as replaced by a newer one
+    MOR1|REVOKE|<hash>[|<reason>]  the sealer withdraws a commitment (a revoked diploma, a cancelled
+                                   certificate) with no replacement; reason is an optional short code
 
 Any of the first three may end with ``|R<txid>``: the seal names the earlier seal transaction it replaces
 (a version chain: "this is the next version of the seal in that transaction").
@@ -25,11 +27,13 @@ PREFIX = "MOR1"
 SEP = "|"
 MEMO_MAX_BYTES = 512
 SUPERSEDE = "SUPERSEDE"
+REVOKE = "REVOKE"
+_REASON = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _BATCH = re.compile(r"^B([1-9][0-9]{0,6})$")
 _PREV = re.compile(r"^R([0-9a-f]{64})$")
 
-Kind = Literal["file", "salted", "batch", "supersede", "foreign"]
+Kind = Literal["file", "salted", "batch", "supersede", "revoke", "foreign"]
 
 
 class MemoError(ValueError):
@@ -43,6 +47,7 @@ class Seal:
     old: str = ""  # supersede only
     leaves: int = 0  # batch only
     prev: str = ""  # file/salted/batch: txid of the earlier seal this one replaces ("" = none named)
+    reason: str = ""  # revoke only: optional short code such as "issued-in-error"
     raw: str = ""
 
 
@@ -77,6 +82,17 @@ def supersede_memo(old: str, new: str) -> str:
     return SEP.join((PREFIX, SUPERSEDE, old, new))
 
 
+def revoke_memo(digest: str, reason: str | None = None) -> str:
+    """The sealer withdraws ``digest``. The old seal stays on chain (it still proves the file existed), but a
+    verifier sees REVOKED. ``reason`` is a short public code (a-z, 0-9, '-'; at most 32), never personal data."""
+    parts = (PREFIX, REVOKE, _hex(digest))
+    if reason:
+        if not _REASON.match(reason):
+            raise MemoError("a revoke reason is a short code: a-z, 0-9 and '-', at most 32 characters")
+        parts += (reason,)
+    return SEP.join(parts)
+
+
 def memo_to_text(memo: str | bytes | None) -> str:
     """Raw memo bytes (or text) to text; ZIP 302 non-text memos become ''."""
     if memo is None:
@@ -102,6 +118,10 @@ def parse(memo: str | bytes | None) -> Seal:
     if f[1] == SUPERSEDE:
         if len(f) == 4 and _HEX64.match(f[2]) and _HEX64.match(f[3]) and f[2] != f[3]:
             return Seal("supersede", digest=f[3], old=f[2], raw=raw)
+        return foreign
+    if f[1] == REVOKE:
+        if len(f) in (3, 4) and _HEX64.match(f[2]) and (len(f) == 3 or _REASON.match(f[3])):
+            return Seal("revoke", digest=f[2], reason=f[3] if len(f) == 4 else "", raw=raw)
         return foreign
     if not _HEX64.match(f[1]):
         return foreign

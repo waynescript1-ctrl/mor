@@ -14,12 +14,18 @@ const job = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
   for (const c of job.checks || []) {
     const r = await Mor.check(fs.readFileSync(c.file), JSON.parse(fs.readFileSync(c.seals, "utf8")),
       { salt: c.salt, proof: c.proof ? JSON.parse(fs.readFileSync(c.proof, "utf8")) : null });
-    out.checks.push({ found: r.found, height: r.first ? r.first.height : null, superseded: (r.supersededBy || []).length });
+    out.checks.push({ found: r.found, height: r.first ? r.first.height : null, superseded: (r.supersededBy || []).length, revoked: (r.revokedBy || []).length });
   }
   out.versions = [];
   for (const v of job.versions || []) {
     const r = Mor.find(v.seals, v.commitment);
     out.versions.push(r.version);
+  }
+  out.finds = [];
+  for (const v of job.finds || []) {
+    const r = Mor.find(v.seals, v.commitment);
+    out.finds.push({ found: r.found, revoked: r.revokedBy.map((x) => x.txid), pending: r.revokePending.map((x) => x.txid),
+                     reason: r.revokedBy.length ? r.revokedBy[0].reason : null });
   }
   out.keys = [];
   for (const k of job.keys || []) out.keys.push({ problem: Mor.viewingKeyProblem(k), fp: await Mor.keyFingerprint(k) });

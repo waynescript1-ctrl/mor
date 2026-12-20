@@ -116,7 +116,7 @@ def test_live_testnet_seal_list(tmp_path):
     job = {"commits": [], "paths": [], "memos": [], "checks": [
         {"file": str(ROOT / "proof" / "sealed-on-testnet.txt"), "seals": str(ROOT / "proof" / "seals.testnet.json")}]}
     out = run_node(job, tmp_path)
-    assert out["checks"] == [{"found": True, "height": 4762100, "superseded": 0}]
+    assert out["checks"] == [{"found": True, "height": 4762100, "superseded": 0, "revoked": 0}]
 
 
 def test_live_testnet_batch_of_fund_documents(tmp_path):
@@ -127,7 +127,7 @@ def test_live_testnet_batch_of_fund_documents(tmp_path):
     job = {"commits": [], "paths": [], "memos": [], "proofOnly": pairs,
            "checks": [{**p, "seals": str(ex / "seals.testnet.json")} for p in pairs]}
     out = run_node(job, tmp_path)
-    assert out["checks"] == [{"found": True, "height": 4762217, "superseded": 0}] * len(docs)
+    assert out["checks"] == [{"found": True, "height": 4762217, "superseded": 0, "revoked": 0}] * len(docs)
     assert out["proofOnly"] == [{"inBatch": True, "height": 4762217}] * len(docs)
 
 

@@ -10,6 +10,7 @@
     prove FILE --batch B [--ufvk-file F]     inclusion proof of one file in a batch (+ chain check)
     proofs B [--ufvk-file F] [--out DIR]     a proof for every file of a batch (+ tx and height once mined)
     supersede OLD NEW                        mark an earlier commitment as replaced
+    revoke HASH [--reason CODE]              withdraw a sealed commitment: verify answers REVOKED
     export --ufvk-file F -o seals.json       seal list for the offline web checker (web/index.html)
     check-testnet [--offline]                re-check examples/ documents; online: via your own watch-only wallet
     check-explorer [TXID]                    every published seal, PASS/FAIL per row, via a public explorer (no wallet)
@@ -355,7 +356,7 @@ def cmd_verify(a: argparse.Namespace) -> int:
         print(json.dumps({**r.to_dict(), "finality": fin.to_dict() if fin else None}, indent=2))
     else:
         print("\n".join(describe(r, fin)))
-    ok = r.found and (fin is None or fin.state == "final")
+    ok = r.found and (fin is None or fin.state == "final") and not r.revoked_by
     if _deadline(a) and r.found:
         ok = _print_deadline(a, r.first.height, r.first.time) and ok
     return 0 if ok else 1
@@ -392,6 +393,7 @@ def cmd_who(a: argparse.Namespace) -> int:
     else:
         r = find(c, memos)
     ok, lines = sealer_report(r, key, claimed, a.org)
+    ok = ok and not r.revoked_by  # describe() below prints REVOKED
     print("\n".join(lines))
     if r.found:
         print("\n".join(describe(r)))
@@ -658,6 +660,15 @@ def cmd_prove(a: argparse.Namespace) -> int:
 
 def cmd_supersede(a: argparse.Namespace) -> int:
     text = memo.supersede_memo(a.old, a.new)
+    if a.dry_run:
+        print(f"memo:  {text}\n(dry run: nothing sent)")
+        return 0
+    _send(a, _sealing_chain(a), text)
+    return 0
+
+
+def cmd_revoke(a: argparse.Namespace) -> int:
+    text = memo.revoke_memo(a.commitment, a.reason)
     if a.dry_run:
         print(f"memo:  {text}\n(dry run: nothing sent)")
         return 0
@@ -1036,6 +1047,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("new")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_supersede)
+
+    p = sub.add_parser("revoke", parents=[common], help="withdraw a sealed commitment (a revoked diploma or "
+                       "certificate): verify and who then answer REVOKED and exit 1")
+    p.add_argument("commitment", help="the commitment to withdraw (a file's or a batch leaf's, as verify prints it)")
+    p.add_argument("--reason", help="optional public short code, e.g. issued-in-error (a-z, 0-9, '-')")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(fn=cmd_revoke)
 
     p = sub.add_parser("export", parents=[common], help="seal list JSON for web/index.html")
     p.add_argument("--ufvk-file", required=True)
