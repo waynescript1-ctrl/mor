@@ -1,5 +1,7 @@
 # mor — private file seals on Zcash
 
+![Looping preview of the mor-seal.pages.dev page: a sealed report checks as SEALED, a copy with one changed number as NOT IN BATCH, then on the Certificate tab the real diploma is VALID and a forged copy with one grade changed is NOT IN BATCH](docs/screens/preview.gif)
+
 [![ci](https://github.com/waynescript1-ctrl/mor/actions/workflows/ci.yml/badge.svg)](https://github.com/waynescript1-ctrl/mor/actions/workflows/ci.yml)
 
 *mor* is Kazakh «мөр», a seal. It records that a file existed no later than a given Zcash block and has not changed since, without putting the file, or even its hash, in public view.
