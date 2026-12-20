@@ -51,6 +51,55 @@ patch zots. The rows below compare the design, as read in its code.
 
 Both tools prove "these bytes existed by this block"; neither proves truth, authorship or ownership.
 
+## ProofStamp (zOpenTimestamps ported to NU8)
+
+[AlikhanZoldik/ProofStamp](https://github.com/AlikhanZoldik/ProofStamp), read on 2026-12-20 (README, `shared/src/merkle.ts`,
+the files in `samples/`); its zots fork [AlikhanZoldik/zopentimestamps, branch `nu8-upgrade`](https://github.com/AlikhanZoldik/zopentimestamps/tree/nu8-upgrade)
+not built. A web app (React + Node) around the zots CLI: the browser hashes the file with Web Crypto, the issuer's
+server runs `zots stamp`, the user gets a `.zots` receipt, a check link and a QR code; up to 64 files share one
+transaction through a Merkle tree; diplomas are the main use case. Its public demo site is a simulation (it says so
+on every result); the real stamps are in its README.
+
+**Checked with Mör's code, nothing of theirs run.** `python -m mor verify-zots` ([mor/zots.py](../mor/zots.py)) reads a
+zots JSON receipt and a ProofStamp batch receipt. On 2026-12-20, with a watch-only zecd wallet made from the viewing
+key they publish (`samples/issuer-testnet.ufvk`, birthday 4762300) and the public explorer
+([run log](runs/zots-proofstamp-2026-12-20.txt), fixtures in `tests/fixtures/proofstamp`, `tests/test_zots.py`):
+
+- their CLI stamp `26b5dc2e…c23516`: the file's SHA-256 matches, the transaction is mined in block 4762440 as
+  recorded, and the decrypted memo is the zots memo of that hash: **VALID**; their edited sample: **NOT VALID**;
+- their batch `7fb10f58…0fabca`: each of the 4 certificates leads to the root `ea4917cb…`, which the decrypted memo
+  holds: **VALID** 4 of 4; certificate 2 with certificate 1's receipt: **NOT VALID**. Their tree (pair neighbours,
+  carry an odd node up, `0x00`/`0x01` prefixes) gives the same root as Mör's RFC 9162 tree for every size 2 to 64
+  (`test_their_tree_is_moers_tree`), so one hashing serves both;
+- two findings: the batch receipts record block **4765146**, but the explorer and the wallet both have the
+  transaction in **4765147** (zots writes the height itself; ProofStamp's README says heights are "as recorded");
+  and in our watch-only wallet the single stamp `26b5dc2e…` shows only as *received*, with no spend by the key
+  holder, while the batch shows both. Mör counts a memo as a seal only if the key holder spent in its transaction,
+  because anyone can send any memo to a published address; zots's `verify_timestamp_tx` accepts any decrypted
+  output (row above). `verify-zots` says which case it is.
+
+| | ProofStamp | Mör | Stronger |
+|---|---|---|---|
+| Live evidence | 3 testnet stamps (2 single, 1 batch of 4), one wallet, viewing key published | 20 seals of one published wallet ([PROOF.md](../PROOF.md)); `check-explorer` 20 of 20 PASS with no wallet | **Mör** (count); both checkable from a published key |
+| Upstream tool | ported zots to NU8 and added `verify --ufvk` (no seed): the fix for exactly what failed in our zots run above, public, MIT | does not use zots; reads its format (`verify-zots`) | **ProofStamp**: it repaired the category's listed tool |
+| Verify with a viewing key | `zots verify --ufvk`: fetches the one transaction from lightwalletd, no wallet sync | a watch-only zecd wallet synced from the key's birthday; or a zreceipt with no key; or the explorer for the block | **ProofStamp** (lighter for one stamp); **Mör** for no-key checks |
+| A memo someone else sent | accepted, as in zots | refused unless the key holder spent in that transaction (`tests/test_chain.py`) | **Mör** |
+| Recorded block height | written by the stamping software; off by one on their batch (above) | taken from the wallet; checked against the explorer and the block hash; `REORGED` if it changes | **Mör** |
+| Many files, one tx | up to 64, RFC 6962 tree, one receipt per file | `batch`, any size, same tree; `batch-send` also delivers each file's proof to its recipient's wallet in the same transaction (live, 3 wallets) | **Mör** (delivery); equal tree |
+| Guessable documents | plain SHA-256: a key holder can confirm a guessed file (their README says so) | `--salt` per file | **Mör** |
+| Hashing in the browser | yes, Web Crypto | yes, Web Crypto ([mor-seal.pages.dev](https://mor-seal.pages.dev/)) | equal |
+| Check without installing | check link with the receipt in the URL fragment, QR code; on the issuer's server, or with the key | static page with `Check on the chain`; always-on `/api/check` endpoint (live, [log](runs/live-api-2026-12-20.txt)) | **ProofStamp** for check links and QR; **Mör** for a public always-on checker |
+| Public demo | simulated (no chain), clearly labelled | the real seals, checked live against the explorer | **Mör** |
+| Beyond documents | diplomas | diplomas plus grant spends, proof of funds, a tender deadline, priority of reports, rules versions | **Mör** |
+| Adversarial checks | unit tests (vitest) | `python -m mor scenarios`: 15 trap questions run as attacks, 15/15 PASS | **Mör** |
+| Interface | polished web app, demo video, cited problem (46 fake diplomas in Kazakhstan, Aug 2026) | CLI plus a static kk/ru/en page | **ProofStamp** (product) |
+
+Where ProofStamp is stronger: it fixed zots for NU8 and gave it a viewing-key verify, which helps every zots user;
+its web app with check links and QR codes is the friendlier product for an employer checking a diploma. Where Mör
+is stronger: 20 live seals against 3, a public checker that reads the real chain, salts, refusing a stranger's
+memo, heights taken from the chain, delivery of proofs in the sealing transaction, and use cases past documents.
+A ProofStamp receipt can be checked with Mör today; Mör's own seals use a text memo (`MOR1|…`) that zots does not read.
+
 ## zreceipt
 
 [Cosmiq2025/zreceipt](https://github.com/Cosmiq2025/zreceipt), commit `997178388def8f233a0dbc4fa768266ab0837206`

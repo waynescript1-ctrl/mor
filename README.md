@@ -79,7 +79,7 @@ Certificate mode and installing, on a desktop (1366 px) and a phone-sized screen
 | `python -m mor resources` | each listed resource with `[USED]`, `[PARTIAL]`, `[COMPARED]` or `[NOT DONE]`, what Mör does (a command and its tests) and what not; last `PASS: 9 resources (3 USED, 4 PARTIAL, 1 COMPARED, 1 NOT DONE), …`; exit code 1 if a test it names is missing |
 | `python -m mor disclosure-check examples/proof-of-funds/zip311-disclosure.json --recovered examples/proof-of-funds/zreceipt.verified.json --challenge nonce-48d5f049c99f719c` | `OUTPUTS DISCLOSED` (ironwood output 1 of seal 12, 500000 zat), then the line that it is not a complete ZIP 311 disclosure (no spend) |
 | `python -m mor scenarios` | 15 trap questions (a changed byte, a stranger's wallet, a swapped salt, a lying explorer, …), each attack run offline; last `15/15 PASS (offline)`; exit code 0 ([below](#check-it-yourself-15-trap-questions)) |
-| `python -m pytest -q` (after `python -m pip install pytest`) | `372 passed` (see [Testing](#6-testing) for setups that skip some) |
+| `python -m pytest -q` (after `python -m pip install pytest`) | `386 passed` (see [Testing](#6-testing) for setups that skip some) |
 
 ### Check it yourself: 15 trap questions
 
@@ -160,6 +160,8 @@ python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md \
 
 ### Category III: what is asked → where it is in Mör
 Every idea and developer resource of the [Records & Verification page](https://buildz.cash/category/records-verification), quoted exactly (page text saved on 2026-12-20 in [docs/category-iii.txt](docs/category-iii.txt); `tests/test_readme.py` checks the quotes, one row each). Seals 6 to 8 below were made for this table on the published sealer wallet ([PROOF.md](PROOF.md#every-seal-of-the-wallet)), and on 2026-12-20 four more for the grant and proof-of-funds rows ([PROOF.md](PROOF.md#seals-9-to-12-grant-spends-and-a-proof-of-funds)) and two for a deadline by block height ([PROOF.md](PROOF.md#seals-13-and-14-a-deadline-by-block-height)). Side by side with every resource, and where the others are stronger: [docs/COMPARE.md](docs/COMPARE.md). `python -m mor resources` prints each resource, what Mör does with it (a command and its test) and what not, and fails if a test it names is missing ([docs/RESOURCES.md](docs/RESOURCES.md)).
+
+A competing zots-based project, ProofStamp, checked with Mör's own code (`python -m mor verify-zots`: the stamps of their published receipts, one single and one batch of 4, VALID with their published viewing key) and compared row by row, including where it is stronger: [docs/COMPARE.md](docs/COMPARE.md#proofstamp-zopentimestamps-ported-to-nu8).
 
 | Asked (quoted) | Where it is, with evidence | Status |
 |---|---|---|
@@ -267,7 +269,7 @@ Also in Mör beyond the page: versions of a record (`seal --replaces TXID`, `tes
   python -m mor demo
   ```
   GitHub Actions (`.github/workflows/ci.yml`) runs both on Ubuntu, Windows and macOS with Python 3.10, 3.12 and 3.13, Node 20 and Playwright's Chromium.
-- **Expected results:** `pytest` ends with `372 passed` and no failures (`371 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; where Playwright or its Chromium is missing, the 11 browser tests are skipped too: `360 passed, 12 skipped`, or `361 passed, 11 skipped` when zip321-kit is present; the 12 live tests (marker `live`: 11 in `tests/test_live_explorer.py`, 1 in `tests/test_scenarios.py`) ask the public testnet explorer about our real seals and are skipped when it cannot be reached, with `MOR_NO_NETWORK=1`, or with `-m "not live"` ([their run](docs/runs/live-tests-2026-12-20.txt)); every other test runs offline; `tests/test_readme.py` checks these numbers against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
+- **Expected results:** `pytest` ends with `386 passed` and no failures (`385 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; where Playwright or its Chromium is missing, the 11 browser tests are skipped too: `374 passed, 12 skipped`, or `375 passed, 11 skipped` when zip321-kit is present; the 12 live tests (marker `live`: 11 in `tests/test_live_explorer.py`, 1 in `tests/test_scenarios.py`) ask the public testnet explorer about our real seals and are skipped when it cannot be reached, with `MOR_NO_NETWORK=1`, or with `-m "not live"` ([their run](docs/runs/live-tests-2026-12-20.txt)); every other test runs offline; `tests/test_readme.py` checks these numbers against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
 
 ### Proof (live testnet)
 The first of the wallet's twenty live seals (all of them in [PROOF.md](PROOF.md#every-seal-of-the-wallet)), made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:

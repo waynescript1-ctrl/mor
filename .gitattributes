@@ -3,3 +3,4 @@
 examples/** -text
 dist/site/example/** -text
 tests/vectors/** -text
+tests/fixtures/proofstamp/** -text
