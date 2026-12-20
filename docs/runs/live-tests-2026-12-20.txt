@@ -1,0 +1,17 @@
+Live tests against the public Zcash testnet explorer (marker live), read-only, no wallet
+date: 2026-12-20 06:59 UTC
+
+$ python -m pytest -m live -v -p no:cacheprovider
+tests/test_live_explorer.py::test_live_seal_2_is_mined_at_its_block_with_the_recorded_hash PASSED [ 11%]
+tests/test_live_explorer.py::test_live_every_published_seal_passes_in_one_table PASSED [ 22%]
+tests/test_live_explorer.py::test_live_a_false_block_height_fails PASSED [ 33%]
+tests/test_live_explorer.py::test_live_an_invented_transaction_is_unknown PASSED [ 44%]
+tests/test_live_explorer.py::test_live_tender_one_entry_on_time_one_late PASSED [ 55%]
+tests/test_live_explorer.py::test_live_tender_verdicts_follow_the_deadline_block PASSED [ 66%]
+tests/test_live_explorer.py::test_live_tender_a_changed_bid_fails PASSED [ 77%]
+tests/test_live_explorer.py::test_live_cli_check_explorer_table PASSED   [ 88%]
+tests/test_live_explorer.py::test_live_explorer_still_agrees_with_the_recorded_fixture PASSED [100%]
+===================== 9 passed, 276 deselected (time omitted) ======================
+
+$ MOR_NO_NETWORK=1 python -m pytest -m live -q -p no:cacheprovider     # the same tests with the network declared off
+9 skipped, 276 deselected (time omitted)

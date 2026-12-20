@@ -18,3 +18,4 @@ packages = ["mor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["live: asks the public Zcash testnet explorer (read-only); skipped when it cannot be reached"]

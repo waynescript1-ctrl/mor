@@ -1,6 +1,6 @@
 # Proof: real Zcash testnet transactions
 
-Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 12 on 2026-12-20) from one dedicated sealer wallet made only
+Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 14 on 2026-12-20) from one dedicated sealer wallet made only
 for seals (viewing key [`proof/sealer.ufvk.txt`](proof/sealer.ufvk.txt), fingerprint `cd34007cf666d89c`,
 birthday [`proof/sealer.birthday.txt`](proof/sealer.birthday.txt) = 4761985). A seal is a shielded
 transaction to the wallet's own address, so an explorer shows only an ordinary shielded transaction: the
@@ -83,6 +83,23 @@ that `tests/test_check_testnet.py` pins); the three spend seals are in
 | 11 | [`8d446516…e4d3`](https://testnet.cipherscan.app/tx/8d4465169109be9df3c81a0ea77069def601e8ae2bd37f0e421ecdefc769e4d3) | 4764905 (06:02:03) | `MOR1\|8705467b…a7b7\|S` | spend record: demo timesheet, 2000.00 USD, line `compensation` | same |
 | 12 | [`be4a972d…8e47`](https://testnet.cipherscan.app/tx/be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47) | 4764913 (06:04:26) | `MOR1\|8708c901…4349\|S` | proof-of-funds claim for challenge `nonce-48d5f049c99f719c`, in a self-send of 0.005 TAZ | [`examples/proof-of-funds`](examples/proof-of-funds) (claim, zreceipt, raw tx) |
 
+## Seals 13 and 14: a deadline by block height
+
+Made on 2026-12-20 for the Category III row "Sealed submissions": an invented call (`examples/tender/call.json`,
+DEMO DATA) published at chain tip 4765017 with deadline block **4765021**; bid A sealed before it, bid B after
+(log: [`docs/runs/tender-deadline-2026-12-20.txt`](docs/runs/tender-deadline-2026-12-20.txt)).
+`python -m mor tender examples/tender` checks both through the public explorer alone: A `ON TIME`, B `LATE`.
+
+| # | Transaction | Block (UTC) | Memo | What was sealed | Verdict for block 4765021 |
+|---|---|---|---|---|---|
+| 13 | [`2cf69ea2…4560`](https://testnet.cipherscan.app/tx/2cf69ea2ef747695361431d9558792e0608290f1f01b298dbce2ed8e8b7a4560) | 4765020 (06:49:36) | `MOR1\|327a9e1a…9753\|S` | [`examples/tender/bid-a.md`](examples/tender/bid-a.md), salted | ON TIME (1 block before) |
+| 14 | [`f0561dd1…d5c6`](https://testnet.cipherscan.app/tx/f0561dd167a3dad3f82e96bfddd032a2bed5ac2cbcb969bdbd1d2cb8093fd5c6) | 4765026 (06:51:57) | `MOR1\|16d33454…a7a3\|S` | [`examples/tender/bid-b.md`](examples/tender/bid-b.md), salted | LATE (5 blocks after) |
+
+All fourteen seals are in [`proof/seals-all.testnet.json`](proof/seals-all.testnet.json), exported from the
+wallet at 06:55:36 UTC after seal 14 (fingerprint `cd34007cf666d89c`). `python -m mor check-explorer` re-checks
+every one of them on the public explorer with no wallet, one row each:
+[`docs/runs/explorer-table-2026-12-20.txt`](docs/runs/explorer-table-2026-12-20.txt) (14 of 14 PASS).
+
 ## Two more transactions on the same wallet, not seals
 
 [`9f76e7ed…3817`](https://testnet.zcashexplorer.app/transactions/9f76e7ed02d46e7eb6901926d2b4aaf52960d4c2c45a2acec072cfa5bce23817)
@@ -92,7 +109,7 @@ funding. In block 4764016 (2026-12-19 23:48:14 UTC) it also sent 0.0015 TAZ (fee
 test wallet, to try that tool on the file of seal 1:
 [`589ad662…b12f`](https://testnet.zcashexplorer.app/transactions/589ad6622ca95245a9277658c750283a600dda3dd455b090d02b3cd5fb19b12f),
 no memo ([docs/runs/zots-2026-12-20.txt](docs/runs/zots-2026-12-20.txt)). A viewing key shows
-all of this: that is why the wallet is used for nothing else. Apart from the twelve seals, these two payments
+all of this: that is why the wallet is used for nothing else. Apart from the fourteen seals, these two payments
 and the funding, these files record no other transaction of the wallet.
 
 ## What the independent check found
@@ -113,7 +130,8 @@ pass).
 
 ```
 python -m mor check-testnet --offline     # documents + proofs against the published seal list, no network
-python -m mor check-explorer              # each seal tx mined at its stated block, per a public explorer
+python -m mor check-explorer              # all 14 seal txs, one PASS/FAIL row each, per a public explorer (no wallet)
+python -m mor tender examples/tender      # bid A ON TIME, bid B LATE against deadline block 4765021 (no wallet)
 python -m mor check-testnet               # also: a separate watch-only wallet, synced from the chain
 ```
 

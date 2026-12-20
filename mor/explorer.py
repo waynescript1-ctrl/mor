@@ -163,9 +163,14 @@ NOTE = ("What this proves: the transaction exists and is mined at that height. W
         "The explorer sees your IP address and the transaction ids asked about.")
 
 
+def default_seal_files(root: Path) -> list[Path]:
+    """Every published seal list of the repository: ``proof/*seals*.testnet.json`` and the examples' lists."""
+    return sorted(root.glob("proof/*seals*.testnet.json")) + sorted(root.glob("examples/**/*seals*.testnet.json"))
+
+
 def seals_to_check(files: list[Path]) -> list[tuple[str, int, str, str | None]]:
     """(txid, height, source, recorded block hash or None) of every mined seal in the given seal lists, each
-    transaction once."""
+    transaction once (the first list that names it), lowest block first."""
     seen: set[str] = set()
     out = []
     for f in files:
@@ -179,41 +184,96 @@ def seals_to_check(files: list[Path]) -> list[tuple[str, int, str, str | None]]:
             except ValueError:
                 src = str(f)
             out.append((s["txid"], int(s["height"]), src, s.get("block_hash")))
-    return out
+    return sorted(out, key=lambda j: (j[1], j[0]))
+
+
+def locate(txid: str, fetch: Fetch, network: str = "test") -> tuple[str, int | None, str | None]:
+    """Where is TXID mined, per the explorer? (state, height, error): state is ``mined``, ``unknown`` (the
+    explorer does not know it), ``unmined`` (known, not in a block yet), ``badInput`` or ``error``."""
+    base = EXPLORER_API.get(network)
+    if not base or not HEX64.match(str(txid)):
+        return "badInput", None, None
+    try:
+        st, tx = fetch(f"{base}/api/tx/{txid}")
+    except OSError as e:
+        return "error", None, str(e)
+    if st == 404:
+        return "unknown", None, None
+    if not (200 <= st < 300) or not isinstance(tx, dict) or tx.get("txid") != txid:
+        return "error", None, f"explorer answered HTTP {st}"
+    got = tx.get("blockHeight")
+    if got is None or tx.get("status") == "pending" or tx.get("isCanonical") is False:
+        return "unmined", None, None
+    return "mined", int(got), None
+
+
+def why(r: ExplorerResult) -> str:
+    """One short reason for a table row."""
+    if r.ok:
+        block = next((s for s in r.steps if s["id"] == "block"), {})
+        return f"block {(block.get('hash') or '')[:12]}... lists it; final"
+    if r.status == "error":
+        return f"explorer unreachable: {r.error}"
+    if r.status in ("pending", "reorged"):
+        return final_text(r.steps[-1])
+    failed = next((s for s in r.steps if s["status"] == "fail"), None)
+    if not failed:
+        return r.status
+    ok_text, bad_text = TEXT[failed["id"]]
+    return bad_text.format(expected=failed.get("expected"), got=failed.get("got"),
+                           hash12=(failed.get("hash") or "")[:12])
+
+
+def table(jobs: list[tuple[str, int, str, str | None]], fetch: Fetch, min_conf: int = 10) -> tuple[list[str], int, int]:
+    """One row per seal: number, transaction, stated block, confirmations, seal list, PASS or FAIL.
+    Returns (lines, passed, worst exit code)."""
+    head = f"{'#':>3}  {'transaction':<15} {'block':>8} {'conf':>6}  {'result':<6} {'seal list':<50} detail"
+    lines, passed, worst = [head, "-" * len(head)], 0, 0
+    for n, (t, h, src, recorded) in enumerate(jobs, 1):
+        r = apply_finality(check(t, h, "test", fetch), min_conf, recorded)
+        verdict = "PASS" if r.ok else "FAIL"
+        passed += r.ok
+        conf = "" if r.confirmations is None else str(r.confirmations)
+        lines.append(f"{n:>3}  {t[:8]}…{t[-4:]:<6} {h:>8} {conf:>6}  {verdict:<6} {src:<50} " + why(r))
+        worst = max(worst, 0 if r.ok else (2 if r.status == "error" else 1))
+    lines.append(f"{passed} of {len(jobs)} PASS" + ("" if passed == len(jobs) else f", {len(jobs) - passed} FAIL"))
+    return lines, passed, worst
 
 
 def run(txid: str | None, height: int | None, seal_files: list[str], fetch: Fetch | None = None,
-        min_conf: int = 10, block_hash: str | None = None) -> int:
+        min_conf: int = 10, block_hash: str | None = None, steps: bool = False) -> int:
     fetch = fetch or http_fetch
     root = Path(__file__).resolve().parent.parent
     if txid:
         if height is None:  # learn the height from the explorer, then check it like any other
-            if not HEX64.match(txid):
+            state, got, err = locate(txid, fetch)
+            if state == "badInput":
                 print("not a transaction id (64 lower-case hex characters)")
                 return 2
-            try:
-                st, tx = fetch(f"{EXPLORER_API['test']}/api/tx/{txid}")
-            except OSError as e:
-                print(f"could not ask the explorer: {e}")
+            if state == "error":
+                print(f"could not ask the explorer: {err}")
                 return 2
-            if st == 404:
+            if state == "unknown":
                 print(f"tx {txid[:16]}...: NOT FOUND on Zcash testnet")
                 return 1
-            got = tx.get("blockHeight") if isinstance(tx, dict) else None
-            if got is None:
-                print(f"tx {txid[:16]}...: not mined yet (or the explorer answered HTTP {st}); try again later")
+            if state == "unmined":
+                print(f"tx {txid[:16]}...: not mined yet; try again later")
                 return 1
-            height = int(got)
+            height = got
             print(f"block height taken from the explorer: {height}")
         jobs = [(txid, height, "command line", block_hash)]
     else:
-        files = [Path(p) for p in seal_files] or sorted(root.glob("examples/*/seals.testnet.json")) + \
-            [root / "proof" / "seals.testnet.json"]
+        files = [Path(p) for p in seal_files] or default_seal_files(root)
         jobs = seals_to_check([f for f in files if f.exists()])
     if not jobs:
         print("nothing to check")
         return 2
-    print(f"explorer: {EXPLORER_API['test']} (Zcash testnet)")
+    print(f"explorer: {EXPLORER_API['test']} (Zcash testnet); read-only: no wallet, no key, no node")
+    if not txid and not steps:
+        lines, _, worst = table(jobs, fetch, min_conf)
+        print("\n".join(lines))
+        print(NOTE)
+        return worst
     worst = 0
     for t, h, src, recorded in jobs:
         r = apply_finality(check(t, h, "test", fetch), min_conf, recorded)
