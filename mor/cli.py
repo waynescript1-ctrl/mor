@@ -28,6 +28,7 @@
     disclosure-check D --recovered V.json    verifier: ZIP 311 structure, challenge, outputs recovered by zreceipt
     resources                                each listed resource: what it offers, what Mör does (test), what not
     demo                                     the whole flow offline on the mock chain
+    scenarios [--live]                       15 trap questions of a doubting verifier, each attack run offline
 
 Chain: --chain mock (default, offline file) or --chain zecd (a zecd wallet over JSON-RPC: --rpc URL,
 password from ZECD_RPC_PASSWORD or --env-file). Exit code 0 = sealed/ok, 1 = not found/changed, 2 = error.
@@ -813,6 +814,11 @@ def cmd_rules_at(a: argparse.Namespace) -> int:
         return 1
 
 
+def cmd_scenarios(a: argparse.Namespace) -> int:
+    from . import scenarios
+    return scenarios.main(live=a.live, only=a.only, verbose=a.verbose)
+
+
 def cmd_demo(a: argparse.Namespace) -> int:
     from .demo import run_demo
     return run_demo(Path(a.out))
@@ -1059,6 +1065,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--run", action="store_true", help="also run every mapped test")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_resources)
+
+    p = sub.add_parser("scenarios", help="15 trap questions (changed byte, stranger's wallet, swapped salt, lying "
+                       "explorer, ...): each attack is run offline and its verdict checked (docs/SCENARIOS.md)")
+    p.add_argument("--live", action="store_true", help="also 3 read-only checks against the public explorer and "
+                   "the online checker (SKIP without network or with MOR_NO_NETWORK=1)")
+    p.add_argument("--only", type=int, nargs="+", metavar="N", help="run only these scenario numbers")
+    p.add_argument("-v", "--verbose", action="store_true", help="print every check, not only failures")
+    p.set_defaults(fn=cmd_scenarios)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")
