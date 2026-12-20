@@ -17,11 +17,11 @@ testnet, on the file Mör sealed in seal 1 (`proof/sealed-on-testnet.txt`): full
 
 | | zOpenTimestamps (a83e060c) | Mör |
 |---|---|---|
-| Setup | `cargo build --release` failed on Windows after 197 s: `crates/ikki/src-tauri` needs `icons/icon.ico`, not in the repo; `cargo build --release -p zots-cli` then built in 63 s (rustup first installed the pinned Rust 1.88.0); a 24-word seed in `.env`; `zots wallet sync` 1 s from a recent birthday | Python 3.10+, no dependencies, no build; sealing needs a zecd wallet (`tools/zecd_wallet.py`), verifying a synced watch-only zecd wallet from the UFVK, or nothing but a zreceipt file, or only the public explorer |
+| Setup | `cargo build --release` failed on Windows after 197 s: `crates/ikki/src-tauri` needs `icons/icon.ico`, not in the repo; `cargo build --release -p zots-cli` then built in 63 s (rustup first installed the pinned Rust 1.88.0); a 24-word seed in `.env`; `zots wallet sync` 1 s from a recent birthday | Python 3.10+, no dependencies, no build; sealing needs a zecd wallet (`tools/zecd_wallet.py`), verifying a synced watch-only zecd wallet from the UFVK, or the UFVK and one transaction with `tools/mor-vk` (a Rust build, built in WSL), or nothing but a zreceipt file, or only the public explorer |
 | Cost | 0.0016 TAZ left our sealer wallet to fund the zots wallet (0.0015 + 0.0001 fee); the stamp itself was never sent | one fee per seal, 0.0001 TAZ (the 0.0001 sent to itself comes back); verifying is free |
 | Stamp the file | **failed**: the funding tx `589ad662…` (block 4764016, v6, NU8, zecd reports the output in the `ironwood` pool) is inside the scanned range, yet `zots wallet balance` stays `0 zatoshis`, so `zots stamp` stops with `Insufficient funds` | sealed earlier, seal 1 `dacf40f5…` (block 4762100) |
 | Verify | **failed**: a hand-written `.zots` for seal 1, and one for the funding tx, both give `Failed to parse transaction: … "Unknown transaction format"` (`verify_timestamp_tx` parses with `BranchId::Nu6`) | `SEALED` with the published UFVK in a watch-only wallet, `DISCLOSED` from a zreceipt with no key, `MATCH` on the public explorer |
-| Verifier needs | the creator's seed (`ZOTS_SEED`) and a lightwalletd; no explorer step | the UFVK and a synced watch-only zecd, or a zreceipt for one output, or only a public explorer (block, not memo) |
+| Verifier needs | the creator's seed (`ZOTS_SEED`) and a lightwalletd; no explorer step | the UFVK and a synced watch-only zecd, or the UFVK and the txid (`tools/mor-vk`), or a zreceipt for one output, or only a public explorer (block, not memo) |
 | Privacy of the stamp | memo encrypted to the stamper; plain hash, so a key holder can confirm a guessed file | memo encrypted to the sealer; with `--salt`, a guessed file cannot be confirmed |
 | Failure modes seen | whole-workspace build fails on Windows; no notes seen on NU8 testnet; no v6 transaction parses; zots does not warn about the network upgrade, it reports a zero balance | none in this run; the watch-only wallet must be synced past the seal block |
 
@@ -71,6 +71,11 @@ key they publish (`samples/issuer-testnet.ufvk`, birthday 4762300) and the publi
   holds: **VALID** 4 of 4; certificate 2 with certificate 1's receipt: **NOT VALID**. Their tree (pair neighbours,
   carry an odd node up, `0x00`/`0x01` prefixes) gives the same root as Mör's RFC 9162 tree for every size 2 to 64
   (`test_their_tree_is_moers_tree`), so one hashing serves both;
+- the same, with no wallet at all (`mor verify … --ufvk … --txid …` and `verify-zots … --light`, `tools/mor-vk`,
+  `tests/test_lightvk.py`): their stamp `26b5dc2e…` and the 4 certificates of `7fb10f58…` **VALID**, the edited
+  sample and certificate 2 with certificate 1's receipt **NOT VALID**; Mör's seals 1 and 2 likewise. Their
+  stamp `26b5dc2e…` opens with their key's *outgoing* viewing key too (as sent, not only received), which fits
+  their wallet having built it, though with a published key that is not proof;
 - two findings: the batch receipts record block **4765146**, but the explorer and the wallet both have the
   transaction in **4765147** (zots writes the height itself; ProofStamp's README says heights are "as recorded");
   and in our watch-only wallet the single stamp `26b5dc2e…` shows only as *received*, with no spend by the key
@@ -82,7 +87,7 @@ key they publish (`samples/issuer-testnet.ufvk`, birthday 4762300) and the publi
 |---|---|---|---|
 | Live evidence | 3 testnet stamps (2 single, 1 batch of 4), one wallet, viewing key published | 20 seals of one published wallet ([PROOF.md](../PROOF.md)); `check-explorer` 20 of 20 PASS with no wallet | **Mör** (count); both checkable from a published key |
 | Upstream tool | ported zots to NU8 and added `verify --ufvk` (no seed): the fix for exactly what failed in our zots run above, public, MIT | does not use zots; reads its format (`verify-zots`) | **ProofStamp**: it repaired the category's listed tool |
-| Verify with a viewing key | `zots verify --ufvk`: fetches the one transaction from lightwalletd, no wallet sync | a watch-only zecd wallet synced from the key's birthday; or a zreceipt with no key; or the explorer for the block | **ProofStamp** (lighter for one stamp); **Mör** for no-key checks |
+| Verify with a viewing key | `zots verify --ufvk`: fetches the one transaction from lightwalletd, no wallet sync | `mor verify FILE --ufvk KEY --txid T`: fetches the one transaction (explorer, a node, or a hex file), opens it locally with `tools/mor-vk`, no wallet sync, about 1 s; also checks their stamps (`verify-zots --light`); a synced watch-only wallet only for `mor who` (authorship); or a zreceipt with no key | equal for one stamp (both say only that the memo is in the transaction, not who wrote it); **Mör** for no-key and authorship checks |
 | A memo someone else sent | accepted, as in zots | refused unless the key holder spent in that transaction (`tests/test_chain.py`) | **Mör** |
 | Recorded block height | written by the stamping software; off by one on their batch (above) | taken from the wallet; checked against the explorer and the block hash; `REORGED` if it changes | **Mör** |
 | Many files, one tx | up to 64, RFC 6962 tree, one receipt per file | `batch`, any size, same tree; `batch-send` also delivers each file's proof to its recipient's wallet in the same transaction (live, 3 wallets) | **Mör** (delivery); equal tree |

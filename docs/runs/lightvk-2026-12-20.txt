@@ -1,0 +1,52 @@
+# mor verify --ufvk --txid (light, no wallet) and verify-zots --light, 2026-12-20, live testnet explorer for the raw tx
+# mor-vk built in WSL Ubuntu: cargo build --release --offline (orchard 0.17, sapling-crypto 0.10, zcash_primitives 0.32.1)
+
+$ python -m mor verify --file proof/sealed-on-testnet.txt --ufvk-file proof/sealer.ufvk.txt --txid dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4
+VALID  the Mör seal MOR1|1ae63081a6af993b5c00de78206e36655cfdc60b7dd872c8cbcb59a6d36a0e4d
+        is the memo of ironwood output 0 of tx dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4 (2 ironwood actions),
+        opened on this machine with viewing key cd34007cf666d89c as sent (external); the note commitment matches
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4762100 (explorer)
+        not checked here: who wrote it (anyone can send a memo to a published key); mor who with a watch-only wallet checks that the key holder spent in this transaction
+[exit 0]
+
+$ python -m mor verify examples/ashyq-qor-q4/documents/quarterly-0-4761185.md --proof examples/ashyq-qor-q4/proofs/quarterly-0-4761185.md.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --txid 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080
+VALID  the Mör seal MOR1|a18fde3559484d5bfd7c31fab8ecf8b073c3b7120d560d55d3ae0638e5ae9f84|B5
+        is the memo of ironwood output 0 of tx 975cd7e78cebe229555c619bd58ead0fc3c041286228846aee5b51a67562c080 (2 ironwood actions),
+        opened on this machine with viewing key cd34007cf666d89c as sent (external); the note commitment matches
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4762217 (explorer)
+        not checked here: who wrote it (anyone can send a memo to a published key); mor who with a watch-only wallet checks that the key holder spent in this transaction
+[exit 0]
+
+$ python -m mor verify tests/fixtures/proofstamp/proofstamp-test.txt --ufvk-file tests/fixtures/proofstamp/issuer-testnet.ufvk --txid 26b5dc2ec788d1c1173ea15107bb0ac9cf9f647814a8a8854dd6e76cabc23516
+VALID  the zots stamp of SHA-256 b1d2d76476188726...
+        is the memo of ironwood output 0 of tx 26b5dc2ec788d1c1173ea15107bb0ac9cf9f647814a8a8854dd6e76cabc23516 (2 ironwood actions),
+        opened on this machine with viewing key bba92bdedc8555c7 as sent (external); the note commitment matches
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4762440 (explorer)
+        not checked here: who wrote it (anyone can send a memo to a published key); mor who with a watch-only wallet checks that the key holder spent in this transaction
+[exit 0]
+
+$ python -m mor verify tests/fixtures/proofstamp/proofstamp-test-edited.txt --ufvk-file tests/fixtures/proofstamp/issuer-testnet.ufvk --txid 26b5dc2ec788d1c1173ea15107bb0ac9cf9f647814a8a8854dd6e76cabc23516
+NOT VALID  the memos this key opens hold another seal
+        tx 26b5dc2ec788d1c1173ea15107bb0ac9cf9f647814a8a8854dd6e76cabc23516 (2 ironwood actions); viewing key bba92bdedc8555c7
+        raw transaction from the explorer https://api.testnet.cipherscan.app; its txid was recomputed from the bytes
+        mined in block 4762440 (explorer)
+[exit 1]
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/batch/certificate-3.txt.proofstamp.json --file tests/fixtures/proofstamp/batch/certificate-3.txt --ufvk-file tests/fixtures/proofstamp/issuer-testnet.ufvk --light
+receipt: certificate-3.txt.proofstamp.json (proofstamp-batch), stamped hash ea4917cb4ef5a91b...
+  OK    batch path (2 steps) leads from the file's leaf to the stamped root ea4917cb4ef5a91b...
+  OK    SHA-256 of the file 2e0b0877bcbff353... matches the receipt's 2e0b0877bcbff353...
+  OK    viewing key (light, no wallet): ironwood output 0 of tx 7fb10f58913a295b... holds the zots stamp of ea4917cb4ef5a91b..., opened on this machine as received; the note commitment matches (who wrote it is not checked: anyone can send a memo to a published key)
+VALID (receipt, file and the memo read with the viewing key)
+[exit 0]
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/batch/certificate-1.txt.proofstamp.json --file tests/fixtures/proofstamp/batch/certificate-2.txt --ufvk-file tests/fixtures/proofstamp/issuer-testnet.ufvk --light
+receipt: certificate-1.txt.proofstamp.json (proofstamp-batch), stamped hash ea4917cb4ef5a91b...
+  OK    batch path (2 steps) leads from the file's leaf to the stamped root ea4917cb4ef5a91b...
+  FAIL  SHA-256 of the file 475dcb98e780aec3... differs from the receipt's b76d8c959e88849c...  -> MODIFIED (not the file that was stamped)
+  OK    viewing key (light, no wallet): ironwood output 0 of tx 7fb10f58913a295b... holds the zots stamp of ea4917cb4ef5a91b..., opened on this machine as received; the note commitment matches (who wrote it is not checked: anyone can send a memo to a published key)
+NOT VALID (receipt, file and the memo read with the viewing key)
+[exit 1]

@@ -20,6 +20,7 @@
     priority DIR [--rules R] [--ufvk-file F] who reported first: FIRST / SECOND / TIE by block, reports never shown
     rules-at DIR --block N [--ufvk-file F]   which version of a sealed document (rules) was in force at block N
     verify FILE --zreceipt D.json            a seal disclosed with a zreceipt payment receipt, no viewing key
+    verify FILE --ufvk KEY --txid T          one seal, no wallet: fetch tx T, open its outputs locally (tools/mor-vk)
     grant-spend RECEIPT --grant G --line L --amount A   seal one grant spend (record of the receipt file's hash)
     grant-check REPORT --ufvk-file F | --seals S        reviewer: sealed spends vs. approved lines and reported total
     funds-claim --min ZEC --challenge C      proof of funds: seal a claim in a self-send worth exactly that amount
@@ -248,7 +249,66 @@ def _verify_disclosed(a: argparse.Namespace, c: str, proof: dict[str, Any] | Non
     return 0
 
 
+def _light_raw(a: argparse.Namespace, txid: str, network: str) -> tuple[str, str]:
+    """The raw transaction for the light check, and where it came from."""
+    from . import lightvk
+    if a.tx_hex:
+        return Path(a.tx_hex).read_text(encoding="utf-8").strip(), f"file {Path(a.tx_hex).name}"
+    if a.tx_source == "node":
+        chain = ZecdChain.from_env(a.rpc, a.env_file)
+        return lightvk.fetch_raw_node(txid, chain.rpc), "the node's getrawtransaction"
+    return lightvk.fetch_raw_explorer(txid, network), f"the explorer {explorer_api(network)}"
+
+
+def explorer_api(network: str) -> str:
+    from .explorer import EXPLORER_API
+    return EXPLORER_API.get(network, "?")
+
+
+def _verify_light(a: argparse.Namespace) -> int:
+    """verify FILE --ufvk KEY --txid T: one transaction, opened on this machine, no wallet."""
+    from . import lightvk
+    from .explorer import http_fetch, locate
+    from .verify import key_fingerprint
+    from .zots import sha256_file
+    key = _key_from(a)
+    net = key_network(key)
+    txid = lightvk.valid_txid(a.txid)
+    salt = _salt_from(a)
+    proof = json.loads(Path(a.proof).read_text(encoding="utf-8")) if a.proof else None
+    if proof and not salt:
+        salt = proof.get("salt")
+    c = hashing.commit_file(a.file, salt)
+    root = None
+    if proof:
+        root = check_proof(proof, c)
+        if not root:
+            print("NOT VALID  the batch proof does not match this file (changed, or wrong salt)")
+            return 1
+    try:
+        raw, source = _light_raw(a, txid, net)
+        report = lightvk.open_tx(key, raw, net, a.vk_tool)
+    except (lightvk.LightError, OSError, ChainError) as e:
+        print(f"ERROR  {e}")
+        return 2
+    r = lightvk.match(txid, report, c, sha256_file(a.file), batch_root=root,
+                      batch_size=int(proof["size"]) if proof else None)
+    where = None if a.tx_hex or net != "test" else locate(txid, http_fetch)
+    if a.json:
+        print(json.dumps({"valid": r.ok, "txid": txid, "kind": r.kind, "seal": r.seal, "reason": r.reason,
+                          "output": None if not r.match else {k: v for k, v in vars(r.match).items() if k != "memo"},
+                          "block": where[1] if where and where[0] == "mined" else None}, indent=2))
+    else:
+        print("\n".join(lightvk.describe(r, key_fingerprint(key), where, source)))
+    return 0 if r.ok else 1
+
+
 def cmd_verify(a: argparse.Namespace) -> int:
+    a.file = a.file or a.file_opt
+    if not a.file:
+        raise ValueError("verify needs the file: verify FILE ... (or --file FILE)")
+    if a.txid and (a.ufvk or a.ufvk_file) and a.inbox is None and not a.memo and not a.zreceipt:
+        return _verify_light(a)
     if a.inbox is not None or a.memo:
         salt = _salt_from(a)
         proof = json.loads(Path(a.proof).read_text(encoding="utf-8")) if a.proof else None
@@ -786,14 +846,28 @@ def cmd_check_explorer(a: argparse.Namespace) -> int:
 
 def cmd_verify_zots(a: argparse.Namespace) -> int:
     from .zots import run
-    chain = None
-    if a.ufvk_file:
+    chain = light = None
+    if a.ufvk_file and a.light:
+        from . import lightvk
+        key = read_viewing_key(a.ufvk_file)
+        net = key_network(key)
+
+        def light(txid: str):
+            if a.tx_hex:
+                raw = Path(a.tx_hex).read_text(encoding="utf-8")
+            else:
+                raw = lightvk.fetch_raw_explorer(txid, net)
+            rep = lightvk.open_tx(key, raw, net, a.vk_tool)
+            if rep.get("txid") != txid:
+                raise lightvk.LightError(f"the raw transaction is {rep.get('txid')}, not {txid}")
+            return [(o.pool, o.index, o.how, o.memo) for o in lightvk.opened_outputs(rep)]
+    elif a.ufvk_file:
         if a.chain != "zecd":
             print("--ufvk-file needs --chain zecd: a watch-only zecd wallet made from that viewing key")
             return 2
         chain = open_chain(a, read_viewing_key(a.ufvk_file))
     return run(a.receipt, a.file, a.explorer, chain,
-               min_conf=a.min_conf if a.min_conf is not None else finality.DEFAULT_MIN_CONF)
+               min_conf=a.min_conf if a.min_conf is not None else finality.DEFAULT_MIN_CONF, light=light)
 
 
 def cmd_tender(a: argparse.Namespace) -> int:
@@ -875,8 +949,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_link)
 
     p = sub.add_parser("verify", parents=[common], help="verify a file against the sealer's viewing key")
-    p.add_argument("file")
+    p.add_argument("file", nargs="?")
+    p.add_argument("--file", dest="file_opt", metavar="FILE", help="the same as the FILE argument")
     p.add_argument("--ufvk-file", help="the sealer's viewing key (required unless --proof is given)")
+    p.add_argument("--ufvk", help="the viewing key as text ('-' reads stdin); with --txid: the light check, no wallet")
     p.add_argument("--salt", help="64 hex chars, given by the owner")
     p.add_argument("--receipt", help="take the salt from a seal receipt")
     p.add_argument("--proof", help=f"batch inclusion proof ({PROOF_SUFFIX})")
@@ -889,7 +965,14 @@ def build_parser() -> argparse.ArgumentParser:
                    help="recipient of a batch-send: find the proof memo among the memos THIS wallet received "
                         "(--chain zecd --rpc YOUR_WALLET; on the mock chain give your own mock viewing key file)")
     p.add_argument("--memo", help="recipient: the proof memo text (MOR1P|...) as any wallet app shows it")
-    p.add_argument("--txid", help="with --memo: the transaction it arrived in")
+    p.add_argument("--txid", help="with --memo: the transaction it arrived in; with --ufvk/--ufvk-file: check only "
+                   "this transaction, opened on this machine by tools/mor-vk (no wallet, no sync)")
+    p.add_argument("--tx-hex", metavar="FILE", help="light check: the raw transaction from a file (no network)")
+    p.add_argument("--tx-source", choices=("explorer", "node"), default="explorer",
+                   help="light check: fetch the raw transaction from the public explorer (default) or from "
+                        "--rpc with getrawtransaction")
+    p.add_argument("--vk-tool", metavar="CMD", help="light check: how to run mor-vk (default: MOR_VK, "
+                   "tools/mor-vk/target/release, PATH)")
     p.add_argument("--seals", metavar="LIST", help="with --inbox/--memo: the sealer's published seal list "
                    "(mor-seals/1); the root must be the sealer's own seal in that same transaction")
     p.set_defaults(fn=cmd_verify)
@@ -986,7 +1069,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("receipt", help=".zots JSON receipt, or a ProofStamp *.proofstamp.json batch receipt")
     p.add_argument("--file", help="the document the receipt is for")
     p.add_argument("--explorer", action="store_true", help="also ask the public testnet explorer about the transaction")
-    p.add_argument("--ufvk-file", help="the issuer's viewing key; needs --chain zecd (a watch-only wallet from it)")
+    p.add_argument("--ufvk-file", help="the issuer's viewing key; needs --chain zecd (a watch-only wallet from it)"
+                   " or --light")
+    p.add_argument("--light", action="store_true", help="with --ufvk-file: no wallet; fetch each stamped transaction"
+                   " and open it on this machine with tools/mor-vk")
+    p.add_argument("--tx-hex", metavar="FILE", help="with --light: the raw transaction from a file (no network)")
+    p.add_argument("--vk-tool", metavar="CMD", help="with --light: how to run mor-vk (default: MOR_VK, "
+                   "tools/mor-vk/target/release, PATH)")
     p.set_defaults(fn=cmd_verify_zots)
 
     p = sub.add_parser("tender", help="sealed entries of a call: ON TIME / LATE against its deadline block, "

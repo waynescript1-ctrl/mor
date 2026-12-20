@@ -1,3 +1,5 @@
 Copied from github.com/AlikhanZoldik/ProofStamp samples/ (MIT licence, (c) its authors), 2026-12-20, as test data only:
 the files, their zots receipt and the four batch receipts. watch-listtransactions.json is what a watch-only zecd
 wallet made from their published samples/issuer-testnet.ufvk listed on 2026-12-20 (memos trimmed to 40 bytes).
+issuer-testnet.ufvk is their published samples/issuer-testnet.ufvk (a viewing key only); 26b5dc2e.tx.hex and
+7fb10f58.tx.hex are the raw transactions of their single stamp and their batch, from api.testnet.cipherscan.app.

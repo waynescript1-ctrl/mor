@@ -17,3 +17,4 @@ demo-out/
 !dist/site/example/**/*.mor-proof.json
 !examples/**/*.mor.json
 .wrangler/
+tools/mor-vk/target/

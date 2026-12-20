@@ -1,0 +1,26 @@
+[package]
+name = "mor-vk"
+version = "0.1.0"
+license = "MIT"
+edition = "2024"
+publish = false
+description = "Open the shielded outputs of one raw Zcash transaction with a viewing key, locally"
+
+[dependencies]
+anyhow = "1.0.104"
+hex = "0.4.3"
+orchard = { version = "0.17", default-features = false, features = ["std"] }
+sapling = { package = "sapling-crypto", version = "0.10", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+zcash_keys = { version = "0.18", features = ["orchard", "sapling"] }
+zcash_note_encryption = "0.5"
+zcash_primitives = { version = "0.32.1", default-features = false, features = ["std"] }
+zcash_protocol = "0.12"
+zip32 = "0.3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+
+[workspace]

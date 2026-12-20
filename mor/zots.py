@@ -179,7 +179,8 @@ def memos_in_entries(entries: list[dict[str, Any]], txid: str) -> tuple[list[str
     return found, authored
 
 
-def run(receipt: str, file: str | None, explorer: bool, chain=None, min_conf: int = 10, fetch=None) -> int:
+def run(receipt: str, file: str | None, explorer: bool, chain=None, min_conf: int = 10, fetch=None,
+        light=None) -> int:
     try:
         r = load(receipt)
     except (OSError, ZotsError) as e:
@@ -221,10 +222,30 @@ def run(receipt: str, file: str | None, explorer: bool, chain=None, min_conf: in
                      " not show the key holder wrote it; Mör's own seals count only memos the key holder spent in)"))
             if not good:
                 worst = max(worst, 1)
+    if light is not None and r.attestations:
+        for a in r.attestations:
+            try:
+                opened = light(a.txid)   # [(pool, index, how, memo bytes)] this key opens in that one transaction
+            except Exception as e:  # noqa: BLE001 - reported as ERROR, never as a verdict
+                print(f"  FAIL  viewing key (light): {e}")
+                worst = 2
+                continue
+            hits = [o for o in opened if memo_hash(o[3]) == r.stamped_hash]
+            if hits:
+                pool, index, how = hits[0][:3]
+                print(f"  OK    viewing key (light, no wallet): {pool} output {index} of tx {a.txid[:16]}... holds the"
+                      f" zots stamp of {r.stamped_hash[:16]}..., opened on this machine as {how}; the note commitment"
+                      " matches (who wrote it is not checked: anyone can send a memo to a published key)")
+            else:
+                print(f"  FAIL  viewing key (light): tx {a.txid[:16]}... "
+                      + ("holds another hash" if any(memo_hash(o[3]) for o in opened) else
+                         "has no output this key opens with a zots memo"))
+                worst = max(worst, 1)
     verdict = {0: "VALID", 1: "NOT VALID", 2: "ERROR"}[worst]
-    scope = "receipt and file" if chain is None else "receipt, file and the memo read with the viewing key"
+    scope = ("receipt and file" if chain is None and light is None else
+             "receipt, file and the memo read with the viewing key")
     print(f"{verdict} ({scope}{', explorer' if explorer else ''})")
-    if chain is None:
+    if chain is None and light is None:
         print("Without --ufvk-file/--chain zecd the memo itself is not read: that the transaction carries this hash"
               " rests on the receipt.")
     return worst
