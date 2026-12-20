@@ -1,0 +1,68 @@
+# 2026-12-20: Mör's code checks ProofStamp's zots receipts. Watch-only zecd wallet from their published
+# samples/issuer-testnet.ufvk (birthday 4762300), public explorer api.testnet.cipherscan.app. Nothing of zots or ProofStamp was run.
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/proofstamp-test.txt.zots --file tests/fixtures/proofstamp/proofstamp-test.txt --explorer --chain zecd --ufvk-file issuer-testnet.ufvk
+receipt: proofstamp-test.txt.zots (zots), stamped hash b1d2d76476188726...
+  OK    SHA-256 of the file b1d2d76476188726... matches the receipt's b1d2d76476188726...
+  OK    explorer: tx 26b5dc2ec788d1c1... MATCH
+  OK    viewing key: memo of tx 26b5dc2ec788d1c1... holds the zots stamp of b1d2d76476188726... (seen only as RECEIVED: anyone can send a memo to a published address, so this alone does not show the key holder wrote it; Mör's own seals count only memos the key holder spent in)
+VALID (receipt, file and the memo read with the viewing key, explorer)
+exit 0
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/proofstamp-test.txt.zots --file tests/fixtures/proofstamp/proofstamp-test-edited.txt --explorer --chain zecd --ufvk-file issuer-testnet.ufvk
+receipt: proofstamp-test.txt.zots (zots), stamped hash b1d2d76476188726...
+  FAIL  SHA-256 of the file dcdf5ef06ad00ff6... differs from the receipt's b1d2d76476188726...  -> MODIFIED (not the file that was stamped)
+  OK    explorer: tx 26b5dc2ec788d1c1... MATCH
+  OK    viewing key: memo of tx 26b5dc2ec788d1c1... holds the zots stamp of b1d2d76476188726... (seen only as RECEIVED: anyone can send a memo to a published address, so this alone does not show the key holder wrote it; Mör's own seals count only memos the key holder spent in)
+NOT VALID (receipt, file and the memo read with the viewing key, explorer)
+exit 1
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/batch/certificate-1.txt.proofstamp.json --file tests/fixtures/proofstamp/batch/certificate-1.txt --explorer --chain zecd --ufvk-file issuer-testnet.ufvk
+receipt: certificate-1.txt.proofstamp.json (proofstamp-batch), stamped hash ea4917cb4ef5a91b...
+  OK    batch path (2 steps) leads from the file's leaf to the stamped root ea4917cb4ef5a91b...
+  OK    SHA-256 of the file b76d8c959e88849c... matches the receipt's b76d8c959e88849c...
+  NOTE  tx 7fb10f58913a295b... is mined, but in block 4765147, not 4765146 as the receipt records (zots writes the height itself; the transaction does not prove it)
+  OK    explorer: tx 7fb10f58913a295b... MATCH
+  OK    viewing key: memo of tx 7fb10f58913a295b... holds the zots stamp of ea4917cb4ef5a91b... (the wallet spent in it: written by the key holder)
+VALID (receipt, file and the memo read with the viewing key, explorer)
+exit 0
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/batch/certificate-2.txt.proofstamp.json --file tests/fixtures/proofstamp/batch/certificate-2.txt --explorer --chain zecd --ufvk-file issuer-testnet.ufvk
+receipt: certificate-2.txt.proofstamp.json (proofstamp-batch), stamped hash ea4917cb4ef5a91b...
+  OK    batch path (2 steps) leads from the file's leaf to the stamped root ea4917cb4ef5a91b...
+  OK    SHA-256 of the file 475dcb98e780aec3... matches the receipt's 475dcb98e780aec3...
+  NOTE  tx 7fb10f58913a295b... is mined, but in block 4765147, not 4765146 as the receipt records (zots writes the height itself; the transaction does not prove it)
+  OK    explorer: tx 7fb10f58913a295b... MATCH
+  OK    viewing key: memo of tx 7fb10f58913a295b... holds the zots stamp of ea4917cb4ef5a91b... (the wallet spent in it: written by the key holder)
+VALID (receipt, file and the memo read with the viewing key, explorer)
+exit 0
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/batch/certificate-3.txt.proofstamp.json --file tests/fixtures/proofstamp/batch/certificate-3.txt --explorer --chain zecd --ufvk-file issuer-testnet.ufvk
+receipt: certificate-3.txt.proofstamp.json (proofstamp-batch), stamped hash ea4917cb4ef5a91b...
+  OK    batch path (2 steps) leads from the file's leaf to the stamped root ea4917cb4ef5a91b...
+  OK    SHA-256 of the file 2e0b0877bcbff353... matches the receipt's 2e0b0877bcbff353...
+  NOTE  tx 7fb10f58913a295b... is mined, but in block 4765147, not 4765146 as the receipt records (zots writes the height itself; the transaction does not prove it)
+  OK    explorer: tx 7fb10f58913a295b... MATCH
+  OK    viewing key: memo of tx 7fb10f58913a295b... holds the zots stamp of ea4917cb4ef5a91b... (the wallet spent in it: written by the key holder)
+VALID (receipt, file and the memo read with the viewing key, explorer)
+exit 0
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/batch/certificate-4.txt.proofstamp.json --file tests/fixtures/proofstamp/batch/certificate-4.txt --explorer --chain zecd --ufvk-file issuer-testnet.ufvk
+receipt: certificate-4.txt.proofstamp.json (proofstamp-batch), stamped hash ea4917cb4ef5a91b...
+  OK    batch path (2 steps) leads from the file's leaf to the stamped root ea4917cb4ef5a91b...
+  OK    SHA-256 of the file 7359225fb13f6b97... matches the receipt's 7359225fb13f6b97...
+  NOTE  tx 7fb10f58913a295b... is mined, but in block 4765147, not 4765146 as the receipt records (zots writes the height itself; the transaction does not prove it)
+  OK    explorer: tx 7fb10f58913a295b... MATCH
+  OK    viewing key: memo of tx 7fb10f58913a295b... holds the zots stamp of ea4917cb4ef5a91b... (the wallet spent in it: written by the key holder)
+VALID (receipt, file and the memo read with the viewing key, explorer)
+exit 0
+
+$ python -m mor verify-zots tests/fixtures/proofstamp/batch/certificate-1.txt.proofstamp.json --file tests/fixtures/proofstamp/batch/certificate-2.txt --explorer --chain zecd --ufvk-file issuer-testnet.ufvk
+receipt: certificate-1.txt.proofstamp.json (proofstamp-batch), stamped hash ea4917cb4ef5a91b...
+  OK    batch path (2 steps) leads from the file's leaf to the stamped root ea4917cb4ef5a91b...
+  FAIL  SHA-256 of the file 475dcb98e780aec3... differs from the receipt's b76d8c959e88849c...  -> MODIFIED (not the file that was stamped)
+  NOTE  tx 7fb10f58913a295b... is mined, but in block 4765147, not 4765146 as the receipt records (zots writes the height itself; the transaction does not prove it)
+  OK    explorer: tx 7fb10f58913a295b... MATCH
+  OK    viewing key: memo of tx 7fb10f58913a295b... holds the zots stamp of ea4917cb4ef5a91b... (the wallet spent in it: written by the key holder)
+NOT VALID (receipt, file and the memo read with the viewing key, explorer)
+exit 1

@@ -1,0 +1,3 @@
+Copied from github.com/AlikhanZoldik/ProofStamp samples/ (MIT licence, (c) its authors), 2026-12-20, as test data only:
+the files, their zots receipt and the four batch receipts. watch-listtransactions.json is what a watch-only zecd
+wallet made from their published samples/issuer-testnet.ufvk listed on 2026-12-20 (memos trimmed to 40 bytes).

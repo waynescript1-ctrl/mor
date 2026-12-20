@@ -784,6 +784,18 @@ def cmd_check_explorer(a: argparse.Namespace) -> int:
     return run(a.txid, a.height, a.seals or [], min_conf=a.min_conf, block_hash=a.block_hash, steps=a.steps)
 
 
+def cmd_verify_zots(a: argparse.Namespace) -> int:
+    from .zots import run
+    chain = None
+    if a.ufvk_file:
+        if a.chain != "zecd":
+            print("--ufvk-file needs --chain zecd: a watch-only zecd wallet made from that viewing key")
+            return 2
+        chain = open_chain(a, read_viewing_key(a.ufvk_file))
+    return run(a.receipt, a.file, a.explorer, chain,
+               min_conf=a.min_conf if a.min_conf is not None else finality.DEFAULT_MIN_CONF)
+
+
 def cmd_tender(a: argparse.Namespace) -> int:
     from .tender import run
     return run(a.dir, a.deadline_height, a.min_conf)
@@ -968,6 +980,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--block-hash", help="the block hash recorded for TXID earlier: a different one now means a reorg")
     p.add_argument("--steps", action="store_true", help="every step of every seal instead of one table row each")
     p.set_defaults(fn=cmd_check_explorer)
+
+    p = sub.add_parser("verify-zots", parents=[common], help="check a zOpenTimestamps (.zots) or ProofStamp batch "
+                       "receipt with Mör's code: file hash, batch path, explorer, memo read with the issuer's viewing key")
+    p.add_argument("receipt", help=".zots JSON receipt, or a ProofStamp *.proofstamp.json batch receipt")
+    p.add_argument("--file", help="the document the receipt is for")
+    p.add_argument("--explorer", action="store_true", help="also ask the public testnet explorer about the transaction")
+    p.add_argument("--ufvk-file", help="the issuer's viewing key; needs --chain zecd (a watch-only wallet from it)")
+    p.set_defaults(fn=cmd_verify_zots)
 
     p = sub.add_parser("tender", help="sealed entries of a call: ON TIME / LATE against its deadline block, "
                        "checked through a public explorer (no wallet, no key)")
