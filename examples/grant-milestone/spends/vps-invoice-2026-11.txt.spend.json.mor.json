@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "vps-invoice-2026-11.txt.spend.json",
+  "size": 383,
+  "commitment": "ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563",
+  "salted": true,
+  "salt": "6b0ba091d4711bc727d9d68666d921c8c698a37d0a9ed8cbec3fd2944fd282b4",
+  "memo": "MOR1|ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563|S",
+  "txid": "e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T05:56:30+00:00"
+}

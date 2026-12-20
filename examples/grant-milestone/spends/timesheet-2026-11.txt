@@ -1,0 +1,6 @@
+DEMO TIMESHEET - invented for the Mor grant example; not a real person or payment.
+Contributor: Developer A (fictional)
+Period:      2026-11-01 to 2026-11-30
+Work:        milestone 1 deliverables: seal, verify, batch proofs, tests
+Hours:       40 h at 50.00 USD
+Amount:      2000.00 USD

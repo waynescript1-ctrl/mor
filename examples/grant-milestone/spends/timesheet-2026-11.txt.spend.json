@@ -1,0 +1,12 @@
+{
+  "format": "mor-grant-spend/1",
+  "grant_id": "DEMO-GRANT-001",
+  "milestone": "Milestone 1",
+  "line": "compensation",
+  "amount": "2000.00",
+  "currency": "USD",
+  "date": "2026-11-30",
+  "description": "40 developer hours (demo)",
+  "receipt_file": "timesheet-2026-11.txt",
+  "receipt_sha256": "fe11ca594cf045b7719c4200f14a474d9dfc29f05f306294e602736eac4161bb"
+}

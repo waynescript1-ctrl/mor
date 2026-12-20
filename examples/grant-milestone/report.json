@@ -1,0 +1,18 @@
+{
+  "format": "mor-grant-report/1",
+  "demo": "Invented example. The budget lines follow the budget fields of the Zcash Community Grants application form (hardware/software, services, compensation); the grant, the vendors and the receipts are fictional. The seals of the three spend records are real testnet transactions.",
+  "grant_id": "DEMO-GRANT-001",
+  "milestone": "Milestone 1",
+  "currency": "USD",
+  "approved": {
+    "hardware_software": "300.00",
+    "services": "1500.00",
+    "compensation": "4000.00"
+  },
+  "reported_total": "3020.00",
+  "spends": [
+    {"record": "spends/vps-invoice-2026-11.txt.spend.json"},
+    {"record": "spends/review-invoice-2026-11.txt.spend.json"},
+    {"record": "spends/timesheet-2026-11.txt.spend.json"}
+  ]
+}

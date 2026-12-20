@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "funds-claim.json",
+  "size": 337,
+  "commitment": "8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe0659e4349",
+  "salted": true,
+  "salt": "91c2ff1b9ebd88f704bcdecf156f17e9516ff227f4ae54a7f51925d836d3968b",
+  "memo": "MOR1|8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe0659e4349|S",
+  "txid": "be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T06:04:23+00:00"
+}

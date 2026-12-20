@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "review-invoice-2026-11.txt.spend.json",
+  "size": 385,
+  "commitment": "30220875f30d71362b2ddc1a38b96fd6f20cc4a8f8a279cd2d913763d483edd2",
+  "salted": true,
+  "salt": "7719d7172e5bdd9660078e085c31344f577bbaedf40caaf8e62531f41feceeaf",
+  "memo": "MOR1|30220875f30d71362b2ddc1a38b96fd6f20cc4a8f8a279cd2d913763d483edd2|S",
+  "txid": "cf6e4d3af01789d2ba90ec31aad6b9f35a882c03e11e0f7808933c0b163a1741",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T05:59:58+00:00"
+}

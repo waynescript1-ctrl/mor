@@ -1,0 +1,12 @@
+{
+  "format": "mor-grant-spend/1",
+  "grant_id": "DEMO-GRANT-001",
+  "milestone": "Milestone 1",
+  "line": "hardware_software",
+  "amount": "120.00",
+  "currency": "USD",
+  "date": "2026-11-07",
+  "description": "testnet node VPS, 3 months (demo)",
+  "receipt_file": "vps-invoice-2026-11.txt",
+  "receipt_sha256": "b9cfb65be0a7047acc4af792cf18bc6c53c888ae36ce0ff70ec9ba8ac02bffae"
+}

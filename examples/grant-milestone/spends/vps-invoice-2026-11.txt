@@ -1,0 +1,7 @@
+DEMO RECEIPT - invented for the Mor grant example; no real vendor, no real payment.
+Vendor:      Example Hosting (fictional)
+Invoice:     EXH-2026-1107
+Date:        2026-11-07
+Item:        testnet node VPS, 2 vCPU / 4 GB, 3 months (Nov 2026 - Jan 2027)
+Amount:      120.00 USD
+Paid by:     grantee (demo)

@@ -1,0 +1,7 @@
+DEMO RECEIPT - invented for the Mor grant example; no real vendor, no real payment.
+Vendor:      Example Review Studio (fictional)
+Invoice:     ERS-0042
+Date:        2026-11-21
+Item:        external review of the memo parser and the batch proof format
+Amount:      900.00 USD
+Paid by:     grantee (demo)

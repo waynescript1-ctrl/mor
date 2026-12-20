@@ -1,9 +1,53 @@
-# Proof of funds: a research note (nothing here is built)
+# Proof of funds: what Mör does today, and what a full mechanism needs
 
 The Records & Verification page asks: *"Research a mechanism for proving a balance threshold without revealing
-the balance."* Mör does not do this. This note records what we looked at and why a seal is not the answer.
+the balance."* Mör ships an honest interim with existing tools (`mor funds-claim`, `mor funds-check`,
+[`mor/funds.py`](../mor/funds.py), `tests/test_funds.py`), run live on testnet below, and this note records
+what it does not prove and what a zero-knowledge version needs.
 
-## Why the tools in this repository do not prove a balance
+## What is built: a threshold shown to one verifier, nothing public
+
+1. The **verifier** chooses a fresh challenge (random text) and a threshold T.
+2. The **prover** runs `mor funds-claim --min T --challenge C --verifier NAME`. It writes a claim file
+   (threshold, challenge, verifier, network) and seals it with a salt in a **self-send worth exactly T**. To send
+   T to itself the wallet must spend notes worth at least T plus the fee in that transaction. On chain there is
+   only a shielded transaction; the memo (a salted hash) is encrypted to the wallet.
+3. The prover hands the verifier, privately: the claim, its seal receipt (the salt), and either
+   - a **zreceipt** of the one output carrying the seal (ZIP 311 output disclosure): the verifier sees that
+     output's value, recipient and memo, nothing else of the wallet: `mor funds-check CLAIM --receipt R
+     --challenge C --zreceipt D.json`, and the block with `mor check-explorer TXID`; or
+   - the wallet's **viewing key**: `mor funds-check CLAIM --receipt R --challenge C --ufvk-file KEY --chain zecd`
+     also shows that this wallet itself spent in that transaction, at the cost of the verifier seeing the
+     wallet's whole history.
+
+`funds-check` says **FUNDS SHOWN** only if the output's memo is the salted seal of this claim, its value is at
+least the threshold, the claim carries the verifier's challenge (no replay of an old claim to a new verifier),
+and, with the viewing key, the wallet spent in the transaction (funds sent *to* it by someone else do not count).
+A smaller output, another challenge, another salt or an edited claim fails (`tests/test_funds.py`).
+
+**Proven, to that verifier:** a transaction mined at block H, made after the challenge existed, created an
+output worth at least T that carries a seal of this claim; whoever made it controlled at least T + fee at H.
+
+**Not proven:** that the funds are still held after H (the output can be spent in the next block; ask for a
+recent H or a second claim later); the full balance (only "at least T"); with a zreceipt only, who sent the
+transaction (zreceipt has no spend-authority proof yet, so someone else holding T could have made it); that the
+wallet belongs to the prover rather than someone lending it (true of any proof of funds). The exact threshold T
+is revealed to the verifier, which is the point of a threshold claim; the balance above it is not.
+
+### Live on testnet, 2026-12-20
+
+[examples/proof-of-funds](../examples/proof-of-funds), log [runs/grants-and-funds-2026-12-20.txt](runs/grants-and-funds-2026-12-20.txt).
+The verifier's challenge `nonce-48d5f049c99f719c` (played by us for a fictional verifier) and a threshold of
+0.005 TAZ; the published sealer wallet sealed the claim in a self-send of exactly 500000 zat:
+[`be4a972d…8e47`](https://testnet.cipherscan.app/tx/be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47),
+block 4764913. `funds-check` says FUNDS SHOWN with the zreceipt of that one output
+([zreceipt.verified.json](../examples/proof-of-funds/zreceipt.verified.json): value 500000 zat, the seal memo)
+and with the viewing key (the wallet itself spent in it); another verifier's challenge, or the claim edited to
+a higher threshold, fails. Here the claim, salt and zreceipt are published so anyone can re-check; in real use
+they go to the verifier only, and the chain shows nothing but a shielded transaction. This wallet's viewing key
+is public for the demo, so its balance is not secret here; the mechanism does not depend on that.
+
+## Why a viewing key, a seal or a receipt alone does not prove a balance
 
 - **A viewing key shows too much and proves too little.** A UFVK reveals every transaction of the wallet (the
   thing the category wants to avoid), and it shows notes received, not that they are still unspent at a given
@@ -28,12 +72,12 @@ the balance."* Mör does not do this. This note records what we looked at and wh
 4. **Spend authority**: the proof must show the prover can spend the notes (as ZIP 311's spend authorization
    signature does for one spend), otherwise anyone handed note openings could prove someone else's funds.
 
-## Where this could go
+## Where this could go (beyond the interim above)
 
 - An Orchard or Tachyon circuit (Halo 2, or Ragu as the Tachyon receipts post plans for v1) proving
   "these notes are unspent at anchor A and sum to at least T", with a verifier challenge.
-- A weaker, honest interim: a ZIP 311 disclosure of the notes themselves to one verifier (reveals the exact
-  amount to that verifier) plus a Mör seal of the verifier's signed acknowledgment, so the check is
-  timestamped without being public.
+- The interim above, built: a self-send worth the threshold that seals a challenge-bound claim, disclosed to
+  one verifier with a zreceipt of that output or the viewing key. A ZIP 311 spend-authority proof in zreceipt
+  would let the zreceipt route also show who sent it.
 
 References: [ZIP 311](https://zips.z.cash/zip-0311), [Receipts for Tachyon payments](https://forum.zcashcommunity.com/t/receipts-for-tachyon-payments/59555), [zreceipt](https://github.com/Cosmiq2025/zreceipt).

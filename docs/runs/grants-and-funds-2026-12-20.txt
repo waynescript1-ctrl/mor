@@ -1,0 +1,212 @@
+Grant expenditure verification and proof of funds, live on Zcash testnet
+date: 2026-12-20 05:56-06:15 UTC (10:56-11:15 UTC+5)
+wallet: Mör's published sealer wallet (morseal, zecd 0.11.0-rc1 on 127.0.0.1:18292, tools/zecd_wallet.py),
+        viewing key proof/sealer.ufvk.txt (fingerprint cd34007cf666d89c); balance 0.0065 TAZ before, 0.0061 after
+        (4 transactions x 0.0001 TAZ fee; every value went back to the wallet itself)
+Testnet only; no mainnet node, wallet or endpoint was used. No key, seed, salt or password is printed below
+(the salts are in the seal receipts of the examples, published on purpose so anyone can re-check).
+
+== 1. Grant expenditure verification (examples/grant-milestone) ==
+
+A demo milestone report: grant DEMO-GRANT-001, budget lines named after the budget fields of the Zcash
+Community Grants application form (hardware/software, services, compensation). The grant, vendors and
+receipts are invented and say so in their first line. The grantee seals one spend record per receipt:
+
+$ cd examples/grant-milestone/spends
+$ python -m mor grant-spend vps-invoice-2026-11.txt --grant DEMO-GRANT-001 --milestone "Milestone 1" \
+    --line hardware_software --amount 120.00 --date 2026-11-07 --description "testnet node VPS, 3 months (demo)" \
+    --chain zecd --rpc http://127.0.0.1:18292/
+memo:  MOR1|ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563|S
+txid:  e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6  -> block 4764896 (05:57:34 UTC)
+
+$ python -m mor grant-spend review-invoice-2026-11.txt ... --line services --amount 900.00 ...
+memo:  MOR1|30220875f30d71362b2ddc1a38b96fd6f20cc4a8f8a279cd2d913763d483edd2|S
+txid:  cf6e4d3af01789d2ba90ec31aad6b9f35a882c03e11e0f7808933c0b163a1741  -> block 4764901 (06:00:02 UTC)
+
+$ python -m mor grant-spend timesheet-2026-11.txt ... --line compensation --amount 2000.00 ...
+memo:  MOR1|8705467b84a673f4f3576771075e5b05b7ca370e3dbb73d38689886ee045a7b7|S
+txid:  8d4465169109be9df3c81a0ea77069def601e8ae2bd37f0e421ecdefc769e4d3  -> block 4764905 (06:02:03 UTC)
+
+The second and third first failed with "Insufficient funds: 0 zatoshis spendable" (the wallet had one note,
+still unconfirmed after the first seal); the intent records made the reruns send each memo once.
+The seal list of these three (examples/grant-milestone/spend-seals.testnet.json) was filtered from
+`python -m mor export --ufvk-file proof/sealer.ufvk.txt` (12 seals of the wallet at 06:09:11 UTC).
+
+== 2. The reviewer's check ==
+
+The --ufvk-file checks below (sections 2 and 3) read the chain through the sealer's own zecd wallet, which
+holds the same viewing key; a separate watch-only wallet was not set up for these four transactions. The
+offline checks use only the files in the repository; section 4 confirms each block on the public explorer.
+
+$ python -m mor grant-check examples/grant-milestone/report.json --seals examples/grant-milestone/spend-seals.testnet.json
+  OK    spends/vps-invoice-2026-11.txt.spend.json: 120.00 USD on 'hardware_software', receipt vps-invoice-2026-11.txt matches; record sealed in tx e587969ee053... at block 4764896 (published seal list, offline)
+  OK    spends/review-invoice-2026-11.txt.spend.json: 900.00 USD on 'services', receipt review-invoice-2026-11.txt matches; record sealed in tx cf6e4d3af017... at block 4764901 (published seal list, offline)
+  OK    spends/timesheet-2026-11.txt.spend.json: 2000.00 USD on 'compensation', receipt timesheet-2026-11.txt matches; record sealed in tx 8d4465169109... at block 4764905 (published seal list, offline)
+  OK    line 'hardware_software': 120.00 of 300.00 USD approved
+  OK    line 'services': 900.00 of 1500.00 USD approved
+  OK    line 'compensation': 2000.00 of 4000.00 USD approved
+  OK    reported total 3020.00 USD; sealed and matching spends add up to 3020.00 USD
+MATCHED  every sealed spend matches the report and the approved budget
+        a seal shows each record existed unchanged by its block; it does not show the invoice is genuine
+exit 0
+
+$ python -m mor grant-check examples/grant-milestone/report.json --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/
+  OK    spends/vps-invoice-2026-11.txt.spend.json: 120.00 USD on 'hardware_software', receipt vps-invoice-2026-11.txt matches; record sealed in tx e587969ee053... at block 4764896 (the grantee's wallet, read with its viewing key (zecd))
+  OK    spends/review-invoice-2026-11.txt.spend.json: 900.00 USD on 'services', receipt review-invoice-2026-11.txt matches; record sealed in tx cf6e4d3af017... at block 4764901 (the grantee's wallet, read with its viewing key (zecd))
+  OK    spends/timesheet-2026-11.txt.spend.json: 2000.00 USD on 'compensation', receipt timesheet-2026-11.txt matches; record sealed in tx 8d4465169109... at block 4764905 (the grantee's wallet, read with its viewing key (zecd))
+  OK    line 'hardware_software': 120.00 of 300.00 USD approved
+  OK    line 'services': 900.00 of 1500.00 USD approved
+  OK    line 'compensation': 2000.00 of 4000.00 USD approved
+  OK    reported total 3020.00 USD; sealed and matching spends add up to 3020.00 USD
+MATCHED  every sealed spend matches the report and the approved budget
+        a seal shows each record existed unchanged by its block; it does not show the invoice is genuine
+exit 0
+
+$ (copy of the example, review-invoice-2026-11.txt edited: "900.00 USD" -> "1900.00 USD")
+$ python -m mor grant-check <copy>/report.json --seals <copy>/spend-seals.testnet.json
+  OK    spends/vps-invoice-2026-11.txt.spend.json: 120.00 USD on 'hardware_software', receipt vps-invoice-2026-11.txt matches; record sealed in tx e587969ee053... at block 4764896 (published seal list, offline)
+  FAIL  spends/review-invoice-2026-11.txt.spend.json: receipt file review-invoice-2026-11.txt is not the one the sealed record names (sha256 differs)
+  OK    spends/timesheet-2026-11.txt.spend.json: 2000.00 USD on 'compensation', receipt timesheet-2026-11.txt matches; record sealed in tx 8d4465169109... at block 4764905 (published seal list, offline)
+  OK    line 'hardware_software': 120.00 of 300.00 USD approved
+  OK    line 'services': 0 of 1500.00 USD approved
+  OK    line 'compensation': 2000.00 of 4000.00 USD approved
+  FAIL  reported total 3020.00 USD; sealed and matching spends add up to 2120.00 USD (DIFFERENT)
+MISMATCH  the report does not match its sealed spends; see FAIL lines
+        a seal shows each record existed unchanged by its block; it does not show the invoice is genuine
+exit 1
+
+$ (copy of the example, report.json reported_total "3020.00" -> "3500.00")
+  OK    spends/vps-invoice-2026-11.txt.spend.json: 120.00 USD on 'hardware_software', receipt vps-invoice-2026-11.txt matches; record sealed in tx e587969ee053... at block 4764896 (published seal list, offline)
+  OK    spends/review-invoice-2026-11.txt.spend.json: 900.00 USD on 'services', receipt review-invoice-2026-11.txt matches; record sealed in tx cf6e4d3af017... at block 4764901 (published seal list, offline)
+  OK    spends/timesheet-2026-11.txt.spend.json: 2000.00 USD on 'compensation', receipt timesheet-2026-11.txt matches; record sealed in tx 8d4465169109... at block 4764905 (published seal list, offline)
+  OK    line 'hardware_software': 120.00 of 300.00 USD approved
+  OK    line 'services': 900.00 of 1500.00 USD approved
+  OK    line 'compensation': 2000.00 of 4000.00 USD approved
+  FAIL  reported total 3500.00 USD; sealed and matching spends add up to 3020.00 USD (DIFFERENT)
+MISMATCH  the report does not match its sealed spends; see FAIL lines
+        a seal shows each record existed unchanged by its block; it does not show the invoice is genuine
+exit 1
+
+
+== 3. Proof of funds (examples/proof-of-funds) ==
+
+The verifier (here played by us, named "Example Bank (fictional verifier)") chose the challenge
+nonce-48d5f049c99f719c (random, examples/proof-of-funds/challenge.txt) and the threshold 0.005 TAZ.
+
+$ cd examples/proof-of-funds
+$ python -m mor funds-claim --min 0.005 --challenge nonce-48d5f049c99f719c \
+    --verifier "Example Bank (fictional verifier)" -o funds-claim.json --chain zecd --rpc http://127.0.0.1:18292/
+claim: funds-claim.json  (at least 0.005 ZEC, challenge 'nonce-48d5f049c99f719c', for 'Example Bank (fictional verifier)')
+self-send of exactly 500000 zat carries the seal; only the fee is spent
+file:  funds-claim.json (337 bytes)
+commitment: 8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe0659e4349  (salted)
+memo:  MOR1|8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe0659e4349|S
+txid:  be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47  -> block 4764913 (06:04:26 UTC)
+
+(A first attempt at 06:02 failed with "Insufficient funds" before sending; its claim file and intent record
+were deleted after checking that the wallet's sent list had no such memo. funds-claim now keeps the claim
+file when an unfinished seal of it is recorded: tests/test_funds.py::test_a_rerun_after_a_failed_send_keeps_the_claim.)
+
+zreceipt (Cosmiq2025/zreceipt 9971783 with docs/zreceipt-nu8.patch, built in WSL) for the one output the
+wallet's viewing key opens in that transaction:
+$ getrawtransaction be4a972d... > be4a972d.tx.hex          (zecd RPC; 24644 hex characters)
+$ zreceipt create --net test --tx @be4a972d.tx.hex --ufvk <proof/sealer.ufvk.txt>   -> 1 receipt, zreceipt.zrcpt.txt
+$ zreceipt verify --tx @be4a972d.tx.hex --receipt <zreceipt.zrcpt.txt> > zreceipt.verified.json
+{
+  "txid": "be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47",
+  "pool": "ironwood",
+  "index": 1,
+  "value_zat": 500000,
+  "recipient": "utest10ywkvmzjauv4v4yfykd7fmg0477vqjlc9pmzyumyq56p9pn2mwxxkx3x3889qtm4jtzmkgwmemrv7pnzz844vxtjass05avejq5ldmnm",
+  "memo": "MOR1|8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe0659e4349|S"
+}
+
+$ python -m mor funds-check funds-claim.json --receipt funds-claim.json.mor.json --challenge nonce-48d5f049c99f719c --zreceipt zreceipt.verified.json --height 4764913
+  OK    the output's memo is the salted seal of this claim
+  OK    output value 500000 zat >= threshold 500000 zat
+  OK    the claim carries your challenge
+  NOTE  who sent it is not shown by a zreceipt (no spend-authority proof); --ufvk-file shows that
+  NOTE  block 4764913 as given with --height; mor check-explorer confirms it
+FUNDS SHOWN  at least 0.00500000 ZEC was controlled at block 4764913 (tx be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47)
+        not proven: that the funds are still held after that block, the wallet's full balance, or who owns the wallet
+        block: python -m mor check-explorer be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47 --height 4764913
+exit 0
+
+$ python -m mor funds-check funds-claim.json --receipt funds-claim.json.mor.json --challenge nonce-48d5f049c99f719c --ufvk-file ../../proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/
+  OK    the output's memo is the salted seal of this claim
+  OK    output value 500000 zat >= threshold 500000 zat
+  OK    the claim carries your challenge
+  OK    claim network test, transaction on test
+  OK    this wallet itself spent in that transaction (only its spending key can)
+FUNDS SHOWN  at least 0.00500000 ZEC was controlled at block 4764913 (tx be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47)
+        not proven: that the funds are still held after that block, the wallet's full balance, or who owns the wallet
+exit 0
+
+$ python -m mor funds-check funds-claim.json --receipt funds-claim.json.mor.json --challenge nonce-of-another-verifier --zreceipt zreceipt.verified.json
+  OK    the output's memo is the salted seal of this claim
+  OK    output value 500000 zat >= threshold 500000 zat
+  FAIL  the claim carries a different challenge (replayed?)
+  NOTE  who sent it is not shown by a zreceipt (no spend-authority proof); --ufvk-file shows that
+NOT SHOWN  see FAIL lines
+        not proven: that the funds are still held after that block, the wallet's full balance, or who owns the wallet
+exit 1
+
+$ (copy of funds-claim.json with threshold_zat 500000 -> 5000000)
+  FAIL  the output's memo is not a seal of this claim (memo: MOR1|8708c901ff2541f33c1375afe2aff83d73a05f8f618ad468e516dfe)
+  FAIL  output value 500000 zat < threshold 5000000 zat
+  OK    the claim carries your challenge
+  NOTE  who sent it is not shown by a zreceipt (no spend-authority proof); --ufvk-file shows that
+NOT SHOWN  see FAIL lines
+        not proven: that the funds are still held after that block, the wallet's full balance, or who owns the wallet
+exit 1
+
+== 4. The four transactions on the public explorer ==
+
+$ python -m mor check-explorer e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6 --height 4764896
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx e587969ee0537ffc... block 4764896 (command line): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4764896, the height the seal list or proof states
+  OK    block 000014766d85... lists it
+  OK    31 confirmations: final (needs 10)
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0
+$ python -m mor check-explorer cf6e4d3af01789d2ba90ec31aad6b9f35a882c03e11e0f7808933c0b163a1741 --height 4764901
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx cf6e4d3af01789d2... block 4764901 (command line): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4764901, the height the seal list or proof states
+  OK    block 00005aa791b2... lists it
+  OK    26 confirmations: final (needs 10)
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0
+$ python -m mor check-explorer 8d4465169109be9df3c81a0ea77069def601e8ae2bd37f0e421ecdefc769e4d3 --height 4764905
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx 8d4465169109be9d... block 4764905 (command line): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4764905, the height the seal list or proof states
+  OK    block 0000153570e4... lists it
+  OK    23 confirmations: final (needs 10)
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0
+$ python -m mor check-explorer be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47 --height 4764913
+explorer: https://api.testnet.cipherscan.app (Zcash testnet)
+tx be4a972dbb3514df... block 4764913 (command line): MATCH
+  OK    the transaction exists on Zcash testnet
+  OK    it is mined in the canonical chain
+  OK    it is in block 4764913, the height the seal list or proof states
+  OK    block 00000b306593... lists it
+  OK    15 confirmations: final (needs 10)
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0

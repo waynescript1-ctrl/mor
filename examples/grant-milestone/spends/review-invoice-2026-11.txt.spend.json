@@ -1,0 +1,12 @@
+{
+  "format": "mor-grant-spend/1",
+  "grant_id": "DEMO-GRANT-001",
+  "milestone": "Milestone 1",
+  "line": "services",
+  "amount": "900.00",
+  "currency": "USD",
+  "date": "2026-11-21",
+  "description": "external review of the memo parser (demo)",
+  "receipt_file": "review-invoice-2026-11.txt",
+  "receipt_sha256": "bb9062e04398b1ced54b224484a18b7ab8bc46b33d025a6a08e59df8da608751"
+}

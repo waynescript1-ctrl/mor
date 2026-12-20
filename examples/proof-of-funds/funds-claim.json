@@ -1,0 +1,9 @@
+{
+  "format": "mor-funds-claim/1",
+  "statement": "the wallet that sealed this claim controlled at least threshold_zat in the transaction that seals it",
+  "threshold_zat": 500000,
+  "challenge": "nonce-48d5f049c99f719c",
+  "verifier": "Example Bank (fictional verifier)",
+  "network": "test",
+  "made_at": "2026-12-20T06:04:22+00:00"
+}

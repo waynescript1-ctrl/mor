@@ -1,0 +1,45 @@
+{
+  "format": "mor-seals/1",
+  "network": "test",
+  "exported_at": "2026-12-20T06:09:11+00:00",
+  "viewing_key_sha256": "cd34007cf666d89c",
+  "seals": [
+    {
+      "txid": "e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6",
+      "height": 4764896,
+      "time": "2026-12-20T05:57:34+00:00",
+      "confirmations": 28,
+      "kind": "salted",
+      "digest": "ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563",
+      "old": null,
+      "leaves": null,
+      "prev": null,
+      "memo": "MOR1|ef98b0364af5c99841a05bfeb862ede26859ef7448790a5dcc32703b0cb66563|S"
+    },
+    {
+      "txid": "cf6e4d3af01789d2ba90ec31aad6b9f35a882c03e11e0f7808933c0b163a1741",
+      "height": 4764901,
+      "time": "2026-12-20T06:00:02+00:00",
+      "confirmations": 23,
+      "kind": "salted",
+      "digest": "30220875f30d71362b2ddc1a38b96fd6f20cc4a8f8a279cd2d913763d483edd2",
+      "old": null,
+      "leaves": null,
+      "prev": null,
+      "memo": "MOR1|30220875f30d71362b2ddc1a38b96fd6f20cc4a8f8a279cd2d913763d483edd2|S"
+    },
+    {
+      "txid": "8d4465169109be9df3c81a0ea77069def601e8ae2bd37f0e421ecdefc769e4d3",
+      "height": 4764905,
+      "time": "2026-12-20T06:02:03+00:00",
+      "confirmations": 19,
+      "kind": "salted",
+      "digest": "8705467b84a673f4f3576771075e5b05b7ca370e3dbb73d38689886ee045a7b7",
+      "old": null,
+      "leaves": null,
+      "prev": null,
+      "memo": "MOR1|8705467b84a673f4f3576771075e5b05b7ca370e3dbb73d38689886ee045a7b7|S"
+    }
+  ],
+  "note": "the three spend-record seals of examples/grant-milestone, filtered from the sealer wallet's full seal list"
+}
