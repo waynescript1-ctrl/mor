@@ -1,5 +1,5 @@
 $ python -m mor check-testnet   # 2026-12-19 21:35 UTC
-1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-2026-q4\seals.testnet.json)
+1/2 offline: documents and proofs against the published seal list (examples/ashyq-qor-2026-q4/seals.testnet.json)
   OK    live-round.audit.json: leaf 2 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
   OK    paid-report-books.public.json: leaf 3 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
   OK    paid-report-live.books.txt: leaf 4 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
@@ -8,30 +8,30 @@ $ python -m mor check-testnet   # 2026-12-19 21:35 UTC
   OK    quarterly-4762185-4762252.md: leaf 7 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
   OK    REPORT.md: leaf 1 of 7, root 48a672f3bfc8..., block 4762782, tx 85baacf91597... (the published seal list)
   OK    CONTROL changed copy of live-round.audit.json: rejected, as it must be
-1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-path-live\seals.testnet.json)
+1/2 offline: documents and proofs against the published seal list (examples/ashyq-qor-path-live/seals.testnet.json)
   OK    path-live.audit.json: leaf 1 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
   OK    path-live.audit.txt: leaf 2 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
   OK    quarterly-4762253-4763084.csv: leaf 3 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
   OK    quarterly-4762253-4763084.md: leaf 4 of 4, root 0ce9dd237bff..., block 4763093, tx 664ba365f446... (the published seal list)
   OK    CONTROL changed copy of path-live.audit.json: rejected, as it must be
-1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-q4\seals.testnet.json)
+1/2 offline: documents and proofs against the published seal list (examples/ashyq-qor-q4/seals.testnet.json)
   OK    live-run-2.audit.json: leaf 1 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
   OK    paid-report-live.books.txt: leaf 2 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
   OK    paid-report-live.reports.txt: leaf 3 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
   OK    quarterly-0-4761185.csv: leaf 4 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
   OK    quarterly-0-4761185.md: leaf 5 of 5, root a18fde355948..., block 4762217, tx 975cd7e78ceb... (the published seal list)
   OK    CONTROL changed copy of quarterly-0-4761185.md: rejected, as it must be
-1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\ashyq-qor-run3-dispute\seals.testnet.json)
+1/2 offline: documents and proofs against the published seal list (examples/ashyq-qor-run3-dispute/seals.testnet.json)
   OK    P4-M1-dispute-reasoning.md: leaf 1 of 1, root 3f4971a093a5..., block 4763167, tx f3fc827004a3... (the published seal list)
   OK    CONTROL changed copy of P4-M1-dispute-reasoning.md: rejected, as it must be
-1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\certificates\seals.testnet.json)
+1/2 offline: documents and proofs against the published seal list (examples/certificates/seals.testnet.json)
   OK    diploma-01.md: leaf 1 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
   OK    diploma-02.md: leaf 2 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
   OK    diploma-03.md: leaf 3 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
   OK    diploma-04.md: leaf 4 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
   OK    diploma-05.md: leaf 5 of 5, root 9dc58505ceab..., block 4763700, tx 66a988ce0031... (the published seal list)
   OK    CONTROL changed copy of diploma-01.md: rejected, as it must be
-1/2 offline: documents and proofs against the published seal list (C:\Users\wayne\Desktop\funpay лоты и заработок\ХАКАТОН\ZCASH\mor\examples\statement\seals.testnet.json)
+1/2 offline: documents and proofs against the published seal list (examples/statement/seals.testnet.json)
   OK    sealer-statement-row-001.csv: leaf 1 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
   OK    sealer-statement-row-002.csv: leaf 2 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
   OK    sealer-statement-row-003.csv: leaf 3 of 9, root eac303703beb..., block 4763711, tx dbec1b5f0444... (the published seal list)
