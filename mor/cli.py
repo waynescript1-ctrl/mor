@@ -10,9 +10,11 @@
     supersede OLD NEW                        mark an earlier commitment as replaced
     export --ufvk-file F -o seals.json       seal list for the offline web checker (web/index.html)
     check-testnet [--offline]                re-check examples/ documents; online: via your own watch-only wallet
+    check-explorer [TXID]                    every published seal, PASS/FAIL per row, via a public explorer (no wallet)
     rows STATEMENT.csv [--out DIR]           one file per row (header + row), to batch-seal and disclose row by row
     statement -o FILE.csv                    per-transaction CSV of the zecd wallet (to seal, then disclose rows)
     verify ... --deadline-height H           sealed submission: ON TIME / LATE against a deadline (or --deadline T)
+    tender DIR [--deadline-height H]         every entry of a call vs. its deadline block, via a public explorer
     verify FILE --zreceipt D.json            a seal disclosed with a zreceipt payment receipt, no viewing key
     grant-spend RECEIPT --grant G --line L --amount A   seal one grant spend (record of the receipt file's hash)
     grant-check REPORT --ufvk-file F | --seals S        reviewer: sealed spends vs. approved lines and reported total
@@ -656,7 +658,12 @@ def cmd_check_testnet(a: argparse.Namespace) -> int:
 
 def cmd_check_explorer(a: argparse.Namespace) -> int:
     from .explorer import run
-    return run(a.txid, a.height, a.seals or [], min_conf=a.min_conf, block_hash=a.block_hash)
+    return run(a.txid, a.height, a.seals or [], min_conf=a.min_conf, block_hash=a.block_hash, steps=a.steps)
+
+
+def cmd_tender(a: argparse.Namespace) -> int:
+    from .tender import run
+    return run(a.dir, a.deadline_height, a.min_conf)
 
 
 def cmd_demo(a: argparse.Namespace) -> int:
@@ -784,7 +791,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--min-conf", type=int, default=finality.DEFAULT_MIN_CONF, metavar="N",
                    help=f"confirmations before a seal counts as final (default {finality.DEFAULT_MIN_CONF})")
     p.add_argument("--block-hash", help="the block hash recorded for TXID earlier: a different one now means a reorg")
+    p.add_argument("--steps", action="store_true", help="every step of every seal instead of one table row each")
     p.set_defaults(fn=cmd_check_explorer)
+
+    p = sub.add_parser("tender", help="sealed entries of a call: ON TIME / LATE against its deadline block, "
+                       "checked through a public explorer (no wallet, no key)")
+    p.add_argument("dir", help="folder with call.json, the entry files and their .mor.json receipts")
+    p.add_argument("--deadline-height", type=int, metavar="H", help="deadline block (default: call.json)")
+    p.add_argument("--min-conf", type=int, default=finality.DEFAULT_MIN_CONF, metavar="N",
+                   help=f"confirmations before an on-time entry counts (default {finality.DEFAULT_MIN_CONF})")
+    p.set_defaults(fn=cmd_tender)
 
     p = sub.add_parser("rows", help="one file per row of a CSV statement, to seal as a batch and disclose row by row")
     p.add_argument("file")

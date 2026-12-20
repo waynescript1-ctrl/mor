@@ -1,0 +1,34 @@
+Every published seal of Mör's sealer wallet, re-checked with no wallet, no key and no node
+date: 2026-12-20 06:58 UTC; testnet only; read-only HTTPS requests to the public CipherScan testnet API
+seal lists: proof/seals-all.testnet.json (exported from the sealer wallet at 06:55:36 UTC after seal 14,
+            viewing-key fingerprint cd34007cf666d89c) and every other *seals*.testnet.json in proof/ and examples/;
+            each transaction is checked once, lowest block first
+
+For each row the command asked the explorer for the transaction and for the block the seal list states,
+and passed the row only if: the transaction exists, is mined in the canonical chain, sits at that height,
+that block's hash matches the one the transaction names and the block lists the transaction, and it has at
+least 10 confirmations. Nothing was decrypted: the memos stay unreadable to the explorer and to this check.
+
+$ python -m mor check-explorer
+explorer: https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  #  transaction        block   conf  result seal list                                          detail
+------------------------------------------------------------------------------------------------------
+  1  dacf40f5…73b4    4762100   2940  PASS   proof/seals-all.testnet.json                       block 00000d99a9ba... lists it; final
+  2  975cd7e7…c080    4762217   2823  PASS   proof/seals-all.testnet.json                       block 00000d28838a... lists it; final
+  3  85baacf9…f89d    4762782   2258  PASS   proof/seals-all.testnet.json                       block 00001b3dd4c2... lists it; final
+  4  664ba365…4bc7    4763093   1948  PASS   proof/seals-all.testnet.json                       block 0000056ece56... lists it; final
+  5  f3fc8270…6eb3    4763167   1874  PASS   proof/seals-all.testnet.json                       block 0000254ae62b... lists it; final
+  6  66a988ce…ac5a    4763700   1341  PASS   proof/seals-all.testnet.json                       block 000020e443c5... lists it; final
+  7  2d0509e8…eae0    4763705   1336  PASS   proof/seals-all.testnet.json                       block 00000128ccb3... lists it; final
+  8  dbec1b5f…e41f    4763711   1330  PASS   proof/seals-all.testnet.json                       block 00000ee3fb35... lists it; final
+  9  e587969e…37d6    4764896    145  PASS   proof/seals-all.testnet.json                       block 000014766d85... lists it; final
+ 10  cf6e4d3a…1741    4764901    140  PASS   proof/seals-all.testnet.json                       block 00005aa791b2... lists it; final
+ 11  8d446516…e4d3    4764905    136  PASS   proof/seals-all.testnet.json                       block 0000153570e4... lists it; final
+ 12  be4a972d…8e47    4764913    128  PASS   proof/seals-all.testnet.json                       block 00000b306593... lists it; final
+ 13  2cf69ea2…4560    4765020     21  PASS   proof/seals-all.testnet.json                       block 000043fc74f2... lists it; final
+ 14  f0561dd1…d5c6    4765026     15  PASS   proof/seals-all.testnet.json                       block 00003588a8cd... lists it; final
+14 of 14 PASS
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0

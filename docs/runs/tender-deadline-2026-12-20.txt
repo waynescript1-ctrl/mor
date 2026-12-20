@@ -1,0 +1,92 @@
+A deadline by block height: two sealed bids against one call, live on Zcash testnet
+date: 2026-12-20 06:49-06:59 UTC
+wallet: Mör's published sealer wallet (morseal, zecd 0.11.0-rc1 on 127.0.0.1:18292, tools/zecd_wallet.py),
+        viewing key proof/sealer.ufvk.txt (fingerprint cd34007cf666d89c); balance 0.00605 TAZ before,
+        0.00585 after (2 seals x 0.0001 TAZ fee; the value went back to the wallet itself); stopped afterwards
+Testnet only; no mainnet node, wallet or endpoint was used. No key, seed or password is printed below. The
+salts are in the two receipts of examples/tender, published on purpose so anyone can re-check (in a real call
+each bidder keeps theirs until the reveal).
+
+Both bids, the call and the bidders are invented (DEMO DATA, first line of each file). Both bids were sealed
+from the same wallet; in a real call each bidder seals from their own.
+
+== 1. The call is published with a deadline block ==
+
+06:49:20 UTC, chain tip 4765017 (explorer). examples/tender/call.json: deadline_height 4765021
+("an entry counts if its seal transaction is mined in block 4765021 or earlier").
+
+== 2. Bid A is sealed before the deadline block ==
+
+$ python -m mor seal examples/tender/bid-a.md --salt --chain zecd --rpc http://127.0.0.1:18292/      # 06:49:33 UTC
+file:  bid-a.md (367 bytes)
+commitment: 327a9e1aff8cdaedd0f744c73965d72f132fc7347d9a7a18fc8fba7007459753  (salted)
+memo:  MOR1|327a9e1aff8cdaedd0f744c73965d72f132fc7347d9a7a18fc8fba7007459753|S
+txid:  2cf69ea2ef747695361431d9558792e0608290f1f01b298dbce2ed8e8b7a4560  (chain: zecd, network: test)
+receipt: examples\tender\bid-a.md.mor.json
+-> mined in block 4765020 (06:49:36 UTC)
+
+== 3. Bid B is sealed after it ==
+
+06:51:51 UTC, chain tip 4765024 (explorer), past the deadline block.
+$ python -m mor seal examples/tender/bid-b.md --salt --chain zecd --rpc http://127.0.0.1:18292/
+file:  bid-b.md (388 bytes)
+commitment: 16d33454537a7f0933d29bfa60c6120d1ffac3fc109891885741d6e3bfa2a7a3  (salted)
+memo:  MOR1|16d33454537a7f0933d29bfa60c6120d1ffac3fc109891885741d6e3bfa2a7a3|S
+txid:  f0561dd167a3dad3f82e96bfddd032a2bed5ac2cbcb969bdbd1d2cb8093fd5c6  (chain: zecd, network: test)
+receipt: examples\tender\bid-b.md.mor.json
+-> mined in block 4765026 (06:51:57 UTC)
+
+== 4. The organizer's check: files + receipts + call, public explorer only ==
+
+$ python -m mor tender examples/tender        # 06:58 UTC
+call: DEMO-TENDER-001: a public drinking fountain in a city park (DEMO DATA, invented call)
+deadline: block 4765021 (sealed in that block or earlier counts)
+explorer: https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  #  entry                    transaction        block  conf  verdict  detail
+-----------------------------------------------------------------------------
+  1  bid-a.md                 2cf69ea2…4560    4765020    21  ON TIME  block 4765020, 1 before the deadline block 4765021
+  2  bid-b.md                 f0561dd1…d5c6    4765026    15  LATE     block 4765026 is 5 after the deadline block 4765021
+2 entries: ON TIME 1, LATE 1
+The explorer shows each transaction and its block, not its encrypted memo: that the transaction holds the entry
+rests on the receipt until checked with the participant's viewing key (mor verify ... --ufvk-file KEY --deadline-height H)
+or a zreceipt of the output. The explorer sees your IP address and the transaction ids asked about.
+exit 0
+
+Control: the same folder with one number of bid A changed after sealing (price 4 200 000 -> 3 900 000 KZT):
+$ python -m mor tender <copy with bid-a.md edited>
+call: DEMO-TENDER-001: a public drinking fountain in a city park (DEMO DATA, invented call)
+deadline: block 4765021 (sealed in that block or earlier counts)
+explorer: https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  #  entry                    transaction        block  conf  verdict  detail
+-----------------------------------------------------------------------------
+  1  bid-a.md                 2cf69ea2…4560          -        FAIL     the file is not the one sealed (its hash differs from the receipt's commitment)
+  2  bid-b.md                 f0561dd1…d5c6    4765026    15  LATE     block 4765026 is 5 after the deadline block 4765021
+2 entries: ON TIME 0, LATE 1, FAIL 1
+The explorer shows each transaction and its block, not its encrypted memo: that the transaction holds the entry
+rests on the receipt until checked with the participant's viewing key (mor verify ... --ufvk-file KEY --deadline-height H)
+or a zreceipt of the output. The explorer sees your IP address and the transaction ids asked about.
+exit 1
+
+== 5. The same two verdicts with the viewing key (the memo itself is read) ==
+
+The explorer cannot read the encrypted memo, so in step 4 the link from a bid to its transaction rests on the
+receipt. With the sealer's viewing key the memo is read and the verdict no longer rests on the receipt. Here it
+was read through the sealer's own zecd wallet (which holds the same key); any watch-only wallet built from
+proof/sealer.ufvk.txt gives the same.
+
+$ python -m mor verify examples/tender/bid-a.md --salt <salt from bid-a.md.mor.json> --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/ --deadline-height 4765021
+SEALED  commitment 327a9e1aff8cdaedd0f744c73965d72f132fc7347d9a7a18fc8fba7007459753
+        existed no later than block 4765020 (2026-12-20T06:49:36+00:00 UTC), tx 2cf69ea2ef747695361431d9558792e0608290f1f01b298dbce2ed8e8b7a4560
+        18 confirmation(s); file is byte-for-byte unchanged since then
+VERSION 1  this document is version 1 of its seal chain
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+ON TIME  sealed at block 4765020, deadline block 4765021
+exit 0
+$ python -m mor verify examples/tender/bid-b.md --salt <salt from bid-b.md.mor.json> --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/ --deadline-height 4765021
+SEALED  commitment 16d33454537a7f0933d29bfa60c6120d1ffac3fc109891885741d6e3bfa2a7a3
+        existed no later than block 4765026 (2026-12-20T06:51:57+00:00 UTC), tx f0561dd167a3dad3f82e96bfddd032a2bed5ac2cbcb969bdbd1d2cb8093fd5c6
+        12 confirmation(s); file is byte-for-byte unchanged since then
+VERSION 1  this document is version 1 of its seal chain
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+LATE  sealed at block 4765026, deadline block 4765021
+exit 1

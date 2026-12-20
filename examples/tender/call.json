@@ -1,0 +1,9 @@
+{
+  "format": "mor-call/1",
+  "title": "DEMO-TENDER-001: a public drinking fountain in a city park (DEMO DATA, invented call)",
+  "network": "test",
+  "deadline_height": 4765021,
+  "published_at": "2026-12-20T06:49:20Z",
+  "published_at_tip": 4765017,
+  "rule": "an entry counts if its seal transaction is mined in block 4765021 or earlier; entries are handed in later as the file plus its mor seal receipt"
+}
