@@ -15,6 +15,8 @@
     statement -o FILE.csv                    per-transaction CSV of the zecd wallet (to seal, then disclose rows)
     verify ... --deadline-height H           sealed submission: ON TIME / LATE against a deadline (or --deadline T)
     tender DIR [--deadline-height H]         every entry of a call vs. its deadline block, via a public explorer
+    priority DIR [--rules R] [--ufvk-file F] who reported first: FIRST / SECOND / TIE by block, reports never shown
+    rules-at DIR --block N [--ufvk-file F]   which version of a sealed document (rules) was in force at block N
     verify FILE --zreceipt D.json            a seal disclosed with a zreceipt payment receipt, no viewing key
     grant-spend RECEIPT --grant G --line L --amount A   seal one grant spend (record of the receipt file's hash)
     grant-check REPORT --ufvk-file F | --seals S        reviewer: sealed spends vs. approved lines and reported total
@@ -666,6 +668,31 @@ def cmd_tender(a: argparse.Namespace) -> int:
     return run(a.dir, a.deadline_height, a.min_conf)
 
 
+def _key_memos(a: argparse.Namespace):
+    """The sealer's memos read with --ufvk-file (None: use the public explorer), and the confirmations to ask."""
+    if not a.ufvk_file:
+        return None, a.min_conf if a.min_conf is not None else finality.DEFAULT_MIN_CONF
+    key = read_viewing_key(a.ufvk_file)
+    chain = open_chain(a, key)
+    return chain.outgoing_memos(), a.min_conf if a.min_conf is not None else finality.default_min_conf(chain.name)
+
+
+def cmd_priority(a: argparse.Namespace) -> int:
+    from .priority import run
+    memos, min_conf = _key_memos(a)
+    return run(a.dir, min_conf, memos=memos, rules_dir=a.rules)
+
+
+def cmd_rules_at(a: argparse.Namespace) -> int:
+    from .rules import RulesError, run
+    memos, min_conf = _key_memos(a)
+    try:
+        return run(a.dir, a.block, min_conf, memos=memos)
+    except RulesError as e:
+        print(f"FAIL  {e}")
+        return 1
+
+
 def cmd_demo(a: argparse.Namespace) -> int:
     from .demo import run_demo
     return run_demo(Path(a.out))
@@ -801,6 +828,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--min-conf", type=int, default=finality.DEFAULT_MIN_CONF, metavar="N",
                    help=f"confirmations before an on-time entry counts (default {finality.DEFAULT_MIN_CONF})")
     p.set_defaults(fn=cmd_tender)
+
+    p = sub.add_parser("priority", parents=[common], help="who reported it first (bug report, invention, idea): "
+                       "sealed reports ranked FIRST, SECOND, ... by block, the reports themselves never shown")
+    p.add_argument("dir", help="folder with the report files and their .mor.json receipts (one issue per folder)")
+    p.add_argument("--rules", metavar="DIR", help="folder of sealed rule versions: show the version in force at "
+                   "each report's block (see rules-at)")
+    p.add_argument("--ufvk-file", help="read the memos with the sealer's viewing key instead of a public explorer")
+    p.set_defaults(fn=cmd_priority)
+
+    p = sub.add_parser("rules-at", parents=[common], help="which version of a sealed document (rules, terms, a "
+                       "policy) was in force at block N; versions chained with seal --replaces")
+    p.add_argument("dir", nargs="?", default=".", help="folder with the versions and their .mor.json receipts")
+    p.add_argument("--block", type=int, required=True, metavar="N", help="the block height to ask about")
+    p.add_argument("--ufvk-file", help="read the memos with the sealer's viewing key instead of a public explorer")
+    p.set_defaults(fn=cmd_rules_at)
 
     p = sub.add_parser("rows", help="one file per row of a CSV statement, to seal as a batch and disclose row by row")
     p.add_argument("file")

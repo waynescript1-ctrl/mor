@@ -1,0 +1,209 @@
+Who reported first, and which rules applied: two sealed reports and two sealed rule versions, live on Zcash testnet
+date: 2026-12-20 07:07-07:21 UTC
+wallet: Mör's published sealer wallet (morseal, zecd 0.11.0-rc1 on 127.0.0.1:18292, tools/zecd_wallet.py),
+        viewing key proof/sealer.ufvk.txt (fingerprint cd34007cf666d89c); balance 0.00585 TAZ before,
+        0.00545 after (4 seals x 0.0001 TAZ fee; the value went back to the wallet itself); stopped afterwards
+Testnet only; no mainnet node, wallet or endpoint was used. No key, seed or password is printed below. The
+salts of the two reports are in their receipts in examples/bug-bounty/reports, published on purpose so anyone
+can re-check (in a real program each reporter keeps theirs and hands it only to the maintainer).
+
+The program, its rules, both reports and both researchers are invented (DEMO DATA, first line of each file).
+Both reports describe the same invented issue, so the question is who was first. All four seals were made
+from the same wallet; in a real program each researcher seals from their own.
+
+== 1. Rules version 1 is sealed (public, no salt) ==
+
+$ python -m mor seal examples/bug-bounty/rules/rules-v1.md --chain zecd --rpc http://127.0.0.1:18292/      # 07:07:48 UTC
+file:  rules-v1.md (821 bytes)
+commitment: b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04
+memo:  MOR1|b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04
+txid:  43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542  (chain: zecd, network: test)
+receipt: examples\bug-bounty\rules\rules-v1.md.mor.json
+-> mined in block 4765057 (07:08 UTC)
+
+== 2. Researcher 1 seals a report (salted: only the hash goes on chain, no text, no advisory ID) ==
+
+$ python -m mor seal examples/bug-bounty/reports/report-1.md --salt --chain zecd --rpc http://127.0.0.1:18292/      # 07:08:28 UTC
+file:  report-1.md (712 bytes)
+commitment: 81a1ce8e27b7effc8b597add3e2d57ace73663b133fe71b5a7f6564a12f5a5da  (salted)
+memo:  MOR1|81a1ce8e27b7effc8b597add3e2d57ace73663b133fe71b5a7f6564a12f5a5da|S
+txid:  6f282524b328cf4bc58b2fb4e61d9fb527179071b93099dbfea0ed3133e01f73  (chain: zecd, network: test)
+receipt: examples\bug-bounty\reports\report-1.md.mor.json
+-> mined in block 4765059 (07:09 UTC)
+
+== 3. The program publishes rules version 2, naming version 1's seal ==
+
+$ python -m mor seal examples/bug-bounty/rules/rules-v2.md --replaces 43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542 --chain zecd --rpc http://127.0.0.1:18292/
+The first try at 07:09:04 UTC was refused by the wallet ("Insufficient funds: 0 zatoshis spendable": the
+change of seal 2 was not spendable yet); nothing was sent. The rerun at 07:10:49 UTC resumed the recorded
+intent (mor/pending.py), with the same memo:
+resuming an unfinished seal recorded in examples\bug-bounty\rules\rules-v2.md.mor.json.mor-pending.json (idempotency key b3373691...)
+file:  rules-v2.md (1016 bytes)
+commitment: c4344ffdc3f0588a93d0afc772d93f01ed10a53754597209058312718c645e7a
+memo:  MOR1|c4344ffdc3f0588a93d0afc772d93f01ed10a53754597209058312718c645e7a|R43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542
+txid:  863bb0a78e948e0bc52bfdfe4d0b6469a75899745742757a900e1cbd8e914628  (chain: zecd, network: test)
+receipt: examples\bug-bounty\rules\rules-v2.md.mor.json
+-> mined in block 4765062 (07:11 UTC)
+
+== 4. Researcher 2 seals a report of the same issue ==
+
+$ python -m mor seal examples/bug-bounty/reports/report-2.md --salt --chain zecd --rpc http://127.0.0.1:18292/      # 07:12:11 UTC
+file:  report-2.md (574 bytes)
+commitment: 0a94465424258198b4afd61be6263f09d3f0e5397eb97042ad9d2983b4c6a720  (salted)
+memo:  MOR1|0a94465424258198b4afd61be6263f09d3f0e5397eb97042ad9d2983b4c6a720|S
+txid:  19fa202650c44a9b9a6001be385de1e847c8a84369791e465090b184f9f34e62  (chain: zecd, network: test)
+receipt: examples\bug-bounty\reports\report-2.md.mor.json
+-> mined in block 4765069 (07:14 UTC)
+
+$ python -m mor export --ufvk-file proof/sealer.ufvk.txt -o proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18292/      # 07:18:42 UTC
+18 seal(s) -> proof/seals-all.testnet.json
+(seals 1 to 14 unchanged apart from their confirmation counts)
+
+== 5. The maintainer's check: both reports and receipts, public explorer only (07:20 UTC) ==
+
+$ python -m mor priority examples/bug-bounty/reports --rules examples/bug-bounty/rules
+reports: examples\bug-bounty\reports
+source: explorer https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+shown: file name, the first 8 characters of each commitment, its transaction and block; never the text, the advisory ID or the salt
+  #  report                 commitment   transaction        block  conf  verdict       detail
+---------------------------------------------------------------------------------------------
+  1  report-1.md            81a1ce8e…    6f282524…1f73    4765059    21  FIRST         block 4765059, 10 block(s) before the next report; rules in force: version 1 (rules-v1.md)
+  2  report-2.md            0a944654…    19fa2026…4e62    4765069    11  SECOND        block 4765069, 10 block(s) after the first report; rules in force: version 2 (rules-v2.md)
+2 reports: 2 ranked
+The explorer shows each transaction and its block, not its encrypted memo: that a transaction holds the report
+rests on the receipt until checked with the reporter's viewing key (mor priority DIR --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+A seal proves a report existed no later than its block, not who found the issue or that it is valid.
+exit 0
+
+== 6. Which rules were in force at a block ==
+
+$ python -m mor rules-at examples/bug-bounty/rules --block 4765056
+versions: examples\bug-bounty\rules
+source: explorer https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  version 1  rules-v1.md          sha256 b43418e6fd2c65c8…  tx 43005c79…0542  block 4765057
+             FINAL  in force from block 4765057 to block 4765061
+  version 2  rules-v2.md          sha256 c4344ffdc3f0588a…  tx 863bb0a7…4628  block 4765062, replaces version 1 (tx 43005c79…)
+             FINAL  in force from block 4765062 on
+at block 4765056: NO VERSION YET (version 1 is sealed in block 4765057)
+A seal shows a version existed no later than its block; that it was announced is up to the publisher.
+exit 1
+
+$ python -m mor rules-at examples/bug-bounty/rules --block 4765060
+versions: examples\bug-bounty\rules
+source: explorer https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  version 1  rules-v1.md          sha256 b43418e6fd2c65c8…  tx 43005c79…0542  block 4765057
+             FINAL  in force from block 4765057 to block 4765061
+  version 2  rules-v2.md          sha256 c4344ffdc3f0588a…  tx 863bb0a7…4628  block 4765062, replaces version 1 (tx 43005c79…)
+             FINAL  in force from block 4765062 on
+at block 4765060: VERSION 1 (rules-v1.md)
+  sha256 b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04
+  sealed in block 4765057, tx 43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542
+A seal shows a version existed no later than its block; that it was announced is up to the publisher.
+exit 0
+
+$ python -m mor rules-at examples/bug-bounty/rules --block 4765070
+versions: examples\bug-bounty\rules
+source: explorer https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  version 1  rules-v1.md          sha256 b43418e6fd2c65c8…  tx 43005c79…0542  block 4765057
+             FINAL  in force from block 4765057 to block 4765061
+  version 2  rules-v2.md          sha256 c4344ffdc3f0588a…  tx 863bb0a7…4628  block 4765062, replaces version 1 (tx 43005c79…)
+             FINAL  in force from block 4765062 on
+at block 4765070: VERSION 2 (rules-v2.md)
+  sha256 c4344ffdc3f0588a93d0afc772d93f01ed10a53754597209058312718c645e7a
+  sealed in block 4765062, tx 863bb0a78e948e0bc52bfdfe4d0b6469a75899745742757a900e1cbd8e914628
+A seal shows a version existed no later than its block; that it was announced is up to the publisher.
+exit 0
+
+== 7. Controls ==
+
+Report 1 changed after sealing ("Severity claimed: critical" -> "high") in a copy of the folder:
+$ python -m mor priority <copy with report-1.md edited>
+reports: <copy with report-1.md edited>
+source: explorer https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+shown: file name, the first 8 characters of each commitment, its transaction and block; never the text, the advisory ID or the salt
+  #  report                 commitment   transaction        block  conf  verdict       detail
+---------------------------------------------------------------------------------------------
+  1  report-2.md            0a944654…    19fa2026…4e62    4765069    13  FIRST         block 4765069
+  2  report-1.md            81a1ce8e…    6f282524…1f73          -        FAIL          the file is not the one sealed (its hash differs from the receipt's commitment)
+2 reports: 1 ranked, FAIL 1
+The explorer shows each transaction and its block, not its encrypted memo: that a transaction holds the report
+rests on the receipt until checked with the reporter's viewing key (mor priority DIR --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+A seal proves a report existed no later than its block, not who found the issue or that it is valid.
+exit 1
+
+Report 2's receipt pointed at report 1's transaction (someone else's receipt) in another copy:
+$ python -m mor priority <copy with a borrowed receipt>
+reports: <copy with a borrowed receipt>
+source: explorer https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+shown: file name, the first 8 characters of each commitment, its transaction and block; never the text, the advisory ID or the salt
+  #  report                 commitment   transaction        block  conf  verdict       detail
+---------------------------------------------------------------------------------------------
+  1  report-1.md            81a1ce8e…    6f282524…1f73          -        FAIL          the same seal as report-2.md: one transaction or commitment cannot be two reports (someone else's receipt)
+  2  report-2.md            0a944654…    6f282524…1f73          -        FAIL          the same seal as report-1.md: one transaction or commitment cannot be two reports (someone else's receipt)
+2 reports: 0 ranked, FAIL 2
+The explorer shows each transaction and its block, not its encrypted memo: that a transaction holds the report
+rests on the receipt until checked with the reporter's viewing key (mor priority DIR --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+A seal proves a report existed no later than its block, not who found the issue or that it is valid.
+exit 1
+
+== 8. The same answers with the viewing key (each memo is read, not taken from the receipt) ==
+
+Read through the sealer's own zecd wallet (which holds the same key); any watch-only wallet built from
+proof/sealer.ufvk.txt gives the same.
+$ python -m mor priority examples/bug-bounty/reports --rules examples/bug-bounty/rules --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/
+reports: examples\bug-bounty\reports
+source: viewing key: the sealer's own memos, read through the wallet
+shown: file name, the first 8 characters of each commitment, its transaction and block; never the text, the advisory ID or the salt
+  #  report                 commitment   transaction        block  conf  verdict       detail
+---------------------------------------------------------------------------------------------
+  1  report-1.md            81a1ce8e…    6f282524…1f73    4765059    22  FIRST         block 4765059, 10 block(s) before the next report; rules in force: version 1 (rules-v1.md)
+  2  report-2.md            0a944654…    19fa2026…4e62    4765069    12  SECOND        block 4765069, 10 block(s) after the first report; rules in force: version 2 (rules-v2.md)
+2 reports: 2 ranked
+A seal proves a report existed no later than its block, not who found the issue or that it is valid.
+exit 0
+
+$ python -m mor rules-at examples/bug-bounty/rules --block 4765060 --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/
+versions: examples\bug-bounty\rules
+source: viewing key: the sealer's own memos, read through the wallet
+  version 1  rules-v1.md          sha256 b43418e6fd2c65c8…  tx 43005c79…0542  block 4765057
+             FINAL  in force from block 4765057 to block 4765061
+  version 2  rules-v2.md          sha256 c4344ffdc3f0588a…  tx 863bb0a7…4628  block 4765062, replaces version 1 (tx 43005c79…)
+             FINAL  in force from block 4765062 on
+at block 4765060: VERSION 1 (rules-v1.md)
+  sha256 b43418e6fd2c65c87f8c43bd55c3974c1b1d9a3ea7001b42cc900cec2f8eed04
+  sealed in block 4765057, tx 43005c7978cbe72ab5e7f36e3c7a09499fdd69eb31cc08cdd2c184b325ab0542
+A seal shows a version existed no later than its block; that it was announced is up to the publisher.
+exit 0
+
+== 9. Every seal of the wallet on the public explorer, no wallet ==
+
+$ python -m mor check-explorer      # 07:20 UTC
+explorer: https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  #  transaction        block   conf  result seal list                                          detail
+------------------------------------------------------------------------------------------------------
+  1  dacf40f5…73b4    4762100   2981  PASS   proof/seals-all.testnet.json                       block 00000d99a9ba... lists it; final
+  2  975cd7e7…c080    4762217   2864  PASS   proof/seals-all.testnet.json                       block 00000d28838a... lists it; final
+  3  85baacf9…f89d    4762782   2299  PASS   proof/seals-all.testnet.json                       block 00001b3dd4c2... lists it; final
+  4  664ba365…4bc7    4763093   1988  PASS   proof/seals-all.testnet.json                       block 0000056ece56... lists it; final
+  5  f3fc8270…6eb3    4763167   1914  PASS   proof/seals-all.testnet.json                       block 0000254ae62b... lists it; final
+  6  66a988ce…ac5a    4763700   1381  PASS   proof/seals-all.testnet.json                       block 000020e443c5... lists it; final
+  7  2d0509e8…eae0    4763705   1376  PASS   proof/seals-all.testnet.json                       block 00000128ccb3... lists it; final
+  8  dbec1b5f…e41f    4763711   1370  PASS   proof/seals-all.testnet.json                       block 00000ee3fb35... lists it; final
+  9  e587969e…37d6    4764896    185  PASS   proof/seals-all.testnet.json                       block 000014766d85... lists it; final
+ 10  cf6e4d3a…1741    4764901    180  PASS   proof/seals-all.testnet.json                       block 00005aa791b2... lists it; final
+ 11  8d446516…e4d3    4764905    176  PASS   proof/seals-all.testnet.json                       block 0000153570e4... lists it; final
+ 12  be4a972d…8e47    4764913    168  PASS   proof/seals-all.testnet.json                       block 00000b306593... lists it; final
+ 13  2cf69ea2…4560    4765020     61  PASS   proof/seals-all.testnet.json                       block 000043fc74f2... lists it; final
+ 14  f0561dd1…d5c6    4765026     55  PASS   proof/seals-all.testnet.json                       block 00003588a8cd... lists it; final
+ 15  43005c79…0542    4765057     24  PASS   proof/seals-all.testnet.json                       block 00000d235d39... lists it; final
+ 16  6f282524…1f73    4765059     22  PASS   proof/seals-all.testnet.json                       block 0000587f8248... lists it; final
+ 17  863bb0a7…4628    4765062     19  PASS   proof/seals-all.testnet.json                       block 00000b75837b... lists it; final
+ 18  19fa2026…4e62    4765069     12  PASS   proof/seals-all.testnet.json                       block 0000188118db... lists it; final
+18 of 18 PASS
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.
+exit 0

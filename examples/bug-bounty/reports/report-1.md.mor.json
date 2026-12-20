@@ -1,0 +1,14 @@
+{
+  "format": "mor-receipt/1",
+  "file": "report-1.md",
+  "size": 712,
+  "commitment": "81a1ce8e27b7effc8b597add3e2d57ace73663b133fe71b5a7f6564a12f5a5da",
+  "salted": true,
+  "salt": "69dcd349e1bd6a187ce529af931e9994a664c2cbceb7194dd72141df8c247238",
+  "memo": "MOR1|81a1ce8e27b7effc8b597add3e2d57ace73663b133fe71b5a7f6564a12f5a5da|S",
+  "txid": "6f282524b328cf4bc58b2fb4e61d9fb527179071b93099dbfea0ed3133e01f73",
+  "replaces": null,
+  "chain": "zecd",
+  "network": "test",
+  "sent_at": "2026-12-20T07:08:29+00:00"
+}
