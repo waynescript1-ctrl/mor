@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Pages Functions of mor-seal.pages.dev: /api/check and /api/health (no dependencies)"
+}

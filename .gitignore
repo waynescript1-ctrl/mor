@@ -16,3 +16,4 @@ demo-out/
 !examples/**/*.mor-proof.json
 !dist/site/example/**/*.mor-proof.json
 !examples/**/*.mor.json
+.wrangler/
