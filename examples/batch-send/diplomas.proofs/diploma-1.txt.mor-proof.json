@@ -1,0 +1,16 @@
+{
+  "format": "mor-proof/1",
+  "file": "diploma-1.txt",
+  "commitment": "a28eb4e5b907a57b0baded2b904e4de3cda6657a447b5afad01509d768d720cb",
+  "salt": "611e89056f1b6d1c04ef502b93f37b04a395046963e796ae6315bcf7e2e64599",
+  "index": 0,
+  "size": 3,
+  "path": [
+    "7cec56d72366b36f513789f28e6ad9fb06edd5c2c69f200bdc31ee692ad419a2",
+    "2c7b567cf487cd0dc240c114badd33e5847bd01eeaae922efc42381139f4c64c"
+  ],
+  "root": "ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576",
+  "memo": "MOR1|ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576|B3",
+  "txid": "4165d1ebb00aeb813b8d8bd5047312de15cc96b99da60fec095017e09ba25e23",
+  "proof_memo": "MOR1P|ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576|0|3|fOxW1yNms29RN4nyjmrZ-wbt1cLGnyAL3DHuaSrUGaILHtWfPSHzQ3CQMEUut0z5YR70B7qrpIu_EI4ETn0xkw"
+}

@@ -1,0 +1,11 @@
+DEMO DATA: an invented diploma of an invented university; the graduate is invented.
+
+DEMO STATE UNIVERSITY
+Diploma MSc
+
+This certifies that Saule Demo-Student
+completed the programme Data Science
+and was awarded the degree of MSc
+on 20 December 2026.
+
+Register number: DEMO-2026-0003

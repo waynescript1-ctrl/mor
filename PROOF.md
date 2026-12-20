@@ -1,6 +1,6 @@
 # Proof: real Zcash testnet transactions
 
-Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 18 on 2026-12-20) from one dedicated sealer wallet made only
+Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 19 on 2026-12-20) from one dedicated sealer wallet made only
 for seals (viewing key [`proof/sealer.ufvk.txt`](proof/sealer.ufvk.txt), fingerprint `cd34007cf666d89c`,
 birthday [`proof/sealer.birthday.txt`](proof/sealer.birthday.txt) = 4761985). A seal is a shielded
 transaction to the wallet's own address, so an explorer shows only an ordinary shielded transaction: the
@@ -118,6 +118,23 @@ every one of them on the public explorer with no wallet, one row each: 18 of 18 
 ([`docs/runs/priority-2026-12-20.txt`](docs/runs/priority-2026-12-20.txt), step 9; the 14-seal table before them:
 [`docs/runs/explorer-table-2026-12-20.txt`](docs/runs/explorer-table-2026-12-20.txt)).
 
+## Seal 19: one transaction seals three diplomas and delivers each graduate's proof
+
+Made on 2026-12-20 with `python -m mor batch-send` (log: [`docs/runs/batch-send-2026-12-20.txt`](docs/runs/batch-send-2026-12-20.txt)):
+one shielded transaction with the root memo to the sealer's own address and, to each of three graduates' wallets
+(three fresh throwaway testnet wallets of ours, viewing keys in [`examples/batch-send/recipients/`](examples/batch-send/recipients)),
+a memo `MOR1P|<root>|<index>|3|<path>` holding that diploma's Merkle path. Each graduate's wallet listed exactly one
+memo, its own, and `mor verify FILE --inbox --seals proof/seals-all.testnet.json` gave `IN BATCH` and `SEALED` for
+its own diploma, `NOT FOUND` for another graduate's diploma and for a diploma with one letter changed. The
+proof memos are not seals: the sealer's export kept only the root.
+
+| # | Transaction | Block (UTC) | Memo | What was sealed | Delivered |
+|---|---|---|---|---|---|
+| 19 | [`4165d1eb…5e23`](https://testnet.cipherscan.app/tx/4165d1ebb00aeb813b8d8bd5047312de15cc96b99da60fec095017e09ba25e23) | 4765122 (07:33:42) | `MOR1\|ccf060fe…d576\|B3` | salted batch of 3 diplomas of an invented university ([`examples/batch-send/diplomas/`](examples/batch-send/diplomas), DEMO DATA) | 3 proof memos (161, 161 and 118 bytes) to 3 wallets in the same transaction; fee 0.00025 TAZ (ZIP 317, 5 logical actions) |
+
+The list was exported again at 07:36:00 UTC after seal 19 (19 seals); `python -m mor check-explorer` gave 19 of 19
+PASS at 07:39 UTC (step 4 of the log).
+
 ## Two more transactions on the same wallet, not seals
 
 [`9f76e7ed…3817`](https://testnet.zcashexplorer.app/transactions/9f76e7ed02d46e7eb6901926d2b4aaf52960d4c2c45a2acec072cfa5bce23817)
@@ -127,7 +144,7 @@ funding. In block 4764016 (2026-12-19 23:48:14 UTC) it also sent 0.0015 TAZ (fee
 test wallet, to try that tool on the file of seal 1:
 [`589ad662…b12f`](https://testnet.zcashexplorer.app/transactions/589ad6622ca95245a9277658c750283a600dda3dd455b090d02b3cd5fb19b12f),
 no memo ([docs/runs/zots-2026-12-20.txt](docs/runs/zots-2026-12-20.txt)). A viewing key shows
-all of this: that is why the wallet is used for nothing else. Apart from the eighteen seals, these two payments
+all of this: that is why the wallet is used for nothing else. Apart from the nineteen seals, these two payments
 and the funding, these files record no other transaction of the wallet.
 
 ## What the independent check found
@@ -148,7 +165,7 @@ pass).
 
 ```
 python -m mor check-testnet --offline     # documents + proofs against the published seal list, no network
-python -m mor check-explorer              # all 18 seal txs, one PASS/FAIL row each, per a public explorer (no wallet)
+python -m mor check-explorer              # all 19 seal txs, one PASS/FAIL row each, per a public explorer (no wallet)
 python -m mor tender examples/tender      # bid A ON TIME, bid B LATE against deadline block 4765021 (no wallet)
 python -m mor check-testnet               # also: a separate watch-only wallet, synced from the chain
 ```

@@ -5,6 +5,8 @@
     verify FILE --ufvk-file F [--salt S]     find the seal with the sealer's viewing key
     who FILE --ufvk-file F | --ufvk KEY      confirm the seal is in the organization's published wallet
     batch DIR [--salt] [--proofs OUT]        one Merkle root for every file in DIR, one memo
+    batch-send DIR --to recipients.json      the same root, AND each file's proof in a memo to its recipient: one tx
+    verify FILE --inbox [--seals S]          recipient: the batch-send proof memo in their own wallet (or --memo TEXT)
     prove FILE --batch B [--ufvk-file F]     inclusion proof of one file in a batch (+ chain check)
     proofs B [--ufvk-file F] [--out DIR]     a proof for every file of a batch (+ tx and height once mined)
     supersede OLD NEW                        mark an earlier commitment as replaced
@@ -44,8 +46,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import __version__, finality, hashing, memo, pending, records
-from .chain import ChainError, MockChain, ZecdChain
+from . import __version__, batchsend, finality, hashing, memo, pending, records
+from .chain import ChainError, ChainMemo, MockChain, ZecdChain
 from .verify import (NOTE as NOTE_LINE, TRUST_NOTE, check_proof, describe, find, key_network, parse_viewing_key,
                      read_viewing_key, sealer_report)
 
@@ -246,6 +248,12 @@ def _verify_disclosed(a: argparse.Namespace, c: str, proof: dict[str, Any] | Non
 
 
 def cmd_verify(a: argparse.Namespace) -> int:
+    if a.inbox is not None or a.memo:
+        salt = _salt_from(a)
+        proof = json.loads(Path(a.proof).read_text(encoding="utf-8")) if a.proof else None
+        if proof and not salt:
+            salt = proof.get("salt")
+        return _verify_inbox(a, hashing.commit_file(a.file, salt), proof)
     if not a.ufvk_file and not a.proof and not a.zreceipt:
         raise ValueError("verify needs --ufvk-file (or, for the offline batch check only, --proof)")
     salt = _salt_from(a)
@@ -334,7 +342,7 @@ def _batch_files(d: Path) -> list[Path]:
                   key=lambda p: p.relative_to(d).as_posix())
 
 
-def cmd_batch(a: argparse.Namespace) -> int:
+def _batch_dir(a: argparse.Namespace) -> tuple[Path, list[Path], Path, Path, dict[str, Any] | None]:
     d = Path(a.dir)
     if not d.is_dir():
         raise ValueError(f"{d} is not a directory")
@@ -344,6 +352,11 @@ def cmd_batch(a: argparse.Namespace) -> int:
     out = Path(a.out) if a.out else d.parent / (d.name + BATCH_SUFFIX)
     intent_file = pending.pending_path(out)
     intent = None if a.dry_run else _resume(intent_file)
+    return d, files, out, intent_file, intent
+
+
+def _batch_manifest(a: argparse.Namespace, d: Path, files: list[Path], intent_file: Path,
+                    intent: dict[str, Any] | None) -> dict[str, Any]:
     if intent:  # the interrupted run's salts and root, so its memo can be found in the wallet's sent list
         manifest = intent["manifest"]
         now = {p.relative_to(d).as_posix(): p for p in files}
@@ -351,18 +364,21 @@ def cmd_batch(a: argparse.Namespace) -> int:
                 hashing.commit_file(now[e["name"]], e.get("salt")) != e["commitment"] for e in manifest["files"]):
             raise ValueError(f"{d} changed since the interrupted seal recorded in {intent_file}; "
                              "check the wallet's sent list for its memo, then delete that file and seal again")
-        root, text, entries = manifest["root"], manifest["memo"], manifest["files"]
-    else:
-        entries = []
-        for p in files:
-            salt = hashing.new_salt() if a.salt else None
-            entries.append({"name": p.relative_to(d).as_posix(), "commitment": hashing.commit_file(p, salt), "salt": salt})
-        commitments = [e["commitment"] for e in entries]
-        root = hashing.merkle_root(commitments)
-        text = memo.batch_memo(root, len(entries), prev=a.replaces)
-        manifest = {"format": "mor-batch/1", "dir": d.name, "size": len(entries), "root": root,
-                    "salted": bool(a.salt), "memo": text, "replaces": a.replaces or None, "files": entries,
-                    "txid": None, "chain": None, "created_at": _now()}
+        return manifest
+    entries = []
+    for p in files:
+        salt = hashing.new_salt() if a.salt else None
+        entries.append({"name": p.relative_to(d).as_posix(), "commitment": hashing.commit_file(p, salt), "salt": salt})
+    root = hashing.merkle_root([e["commitment"] for e in entries])
+    return {"format": "mor-batch/1", "dir": d.name, "size": len(entries), "root": root,
+            "salted": bool(a.salt), "memo": memo.batch_memo(root, len(entries), prev=a.replaces),
+            "replaces": a.replaces or None, "files": entries, "txid": None, "chain": None, "created_at": _now()}
+
+
+def cmd_batch(a: argparse.Namespace) -> int:
+    d, files, out, intent_file, intent = _batch_dir(a)
+    manifest = _batch_manifest(a, d, files, intent_file, intent)
+    root, text, entries = manifest["root"], manifest["memo"], manifest["files"]
     print(f"batch: {len(entries)} files in {d}")
     print(f"root:  {root}")
     if a.dry_run:
@@ -382,6 +398,108 @@ def cmd_batch(a: argparse.Namespace) -> int:
     return 0
 
 
+def _short(addr: str) -> str:
+    return addr[:10] + "…" + addr[-6:]
+
+
+def cmd_batch_send(a: argparse.Namespace) -> int:
+    """One transaction: the batch root to the sealer, each file's inclusion proof to its recipient's wallet."""
+    d, files, out, intent_file, intent = _batch_dir(a)
+    manifest = _batch_manifest(a, d, files, intent_file, intent)
+    if not manifest.get("outputs"):
+        recipients = batchsend.load_recipients(a.to, [e["name"] for e in manifest["files"]], mock=a.chain == "mock")
+        manifest["outputs"] = batchsend.outputs(manifest, recipients, a.each_zat, compact=a.compact)
+        manifest["delivery"] = "batch-send"
+    outs, n = manifest["outputs"], manifest["size"]
+    fee = batchsend.zip317_fee(n)
+    print(f"batch-send: {n} files in {d}, one transaction with {n + 1} outputs (+ change)")
+    print(f"root:  {manifest['root']}")
+    print(f"  output 0  sealer's own address  {manifest['memo']}")
+    for i, o in enumerate(outs, 1):
+        print(f"  output {i}  {_short(o['address'])}  {o['file']}: {o['form']} proof memo, {o['memo_bytes']} bytes")
+    print(f"cost: ZIP 317 fee {fee} zat ({max(2, n + 2)} logical actions x 5000, one input note) + {n} x "
+          f"{outs[0]['amount_zat']} zat to the recipients; the {a.amount_zat} zat of output 0 come back to the sealer")
+    if a.dry_run:
+        for o in outs:
+            print(f"memo {o['file']}: {o['memo']}")
+        print("(dry run: nothing sent)")
+        return 0
+    chain = _sealing_chain(a)
+    intent = intent or pending.new_intent(manifest["memo"], kind="batch-send", root=manifest["root"], manifest=manifest)
+
+    def send(text: str) -> str:
+        txid = chain.send_many(text, outs, amount_zat=a.amount_zat)
+        print(f"txid:  {txid}  (chain: {chain.name}, network: {chain.network()})")
+        return txid
+
+    txid, recovered = pending.send_once(chain, intent_file, intent, send)
+    if recovered:
+        print(f"txid:  {txid}  (already sent by the interrupted run; found in the wallet's sent list, nothing sent again)")
+    manifest["txid"], manifest["chain"] = txid, chain.name
+    _write_json(out, manifest)
+    pending.done(intent_file)
+    print(f"manifest: {out}  (holds the recipients' addresses" + (" and the salts" if manifest["salted"] else "")
+          + ": keep it private)")
+    if a.proofs:
+        paths = write_proofs(manifest, Path(a.proofs))
+        print(f"{len(paths)} proofs -> {a.proofs}  (each recipient's memo already holds the path"
+              + ("; hand each recipient their salt with their file" if manifest["salted"] else "") + ")")
+    print("each recipient: python -m mor verify FILE --inbox --seals SEALS.json --chain zecd --rpc THEIR_WALLET")
+    return 0
+
+
+def _verify_inbox(a: argparse.Namespace, c: str, proof: dict[str, Any] | None) -> int:
+    """A recipient checks a file against the batch-send proof memo in their own wallet (or pasted with --memo)."""
+    if a.memo:
+        memos = [ChainMemo(a.txid or "", a.memo, None, None, 0)]
+        where = "the pasted memo"
+    else:
+        key = read_viewing_key(a.inbox) if a.inbox else None
+        if a.chain == "mock" and not key:
+            raise ValueError("on the mock chain --inbox needs the recipient's own (mock) viewing key file")
+        chain = open_chain(a, key)
+        memos = chain.incoming_memos()
+        where = f"the memos this wallet received ({chain.name}, {chain.network()})"
+    candidates = [(m, pm) for m in memos if (pm := batchsend.parse_proof_memo(m.memo))]
+    hits = [(m, pm) for m, pm in candidates if batchsend.check_memo(c, pm, proof)]
+    hits.sort(key=lambda h: (h[0].height is None, h[0].height or 0, h[0].txid))
+    if not hits:
+        compact = sum(1 for _, pm in candidates if pm.path is None)
+        print(f"NOT FOUND  commitment {c}\n        no proof memo in {where} leads from this file to a batch root"
+              f" ({len(candidates)} proof memo(s) checked)")
+        if compact and not proof:
+            print(f"        {compact} of them are compact (path in the .mor-proof.json): add --proof FILE")
+        return 1
+    m, pm = hits[0]
+    print(f"IN BATCH  commitment {c}\n        leaf {pm.index + 1} of {pm.size} of batch root {pm.root}")
+    form = f"full path, {len(pm.path)} hash(es)" if pm.path is not None else "compact: path from the proof file"
+    mined = f"block {m.height} ({str(m.time).replace('+00:00', '')} UTC)" if m.height is not None else "not mined yet"
+    print(f"        proof memo ({form}) from {where}" + (f": tx {m.txid}, {mined}" if m.txid else ""))
+    if not a.seals:
+        print("        a proof memo can be sent by anyone: the root counts only if the SEALER's own output of that"
+              " transaction carries it; add --seals SEALS.json (the sealer's published list)"
+              + (f" or run python -m mor check-explorer {m.txid}" if m.txid else ""))
+        print(NOTE_LINE)
+        return 0
+    seals = json.loads(Path(a.seals).read_text(encoding="utf-8"))
+    if m.txid:
+        s = batchsend.anchor(seals, m.txid, pm.root, pm.size)
+    else:
+        s = next((x for x in seals.get("seals", []) if x.get("kind") == "batch" and x.get("digest") == pm.root
+                  and int(x.get("leaves") or 0) == pm.size), None)
+    if not s:
+        print(f"NOT SEALED  the sealer's list {Path(a.seals).name} has no batch seal of root {pm.root[:16]}…"
+              + (f" in tx {m.txid}" if m.txid else "")
+              + "\n        this proof memo is not backed by the sealer (sent by someone else, or the list is older)")
+        return 1
+    same = " in the same transaction" if m.txid else f" in tx {s['txid']}"
+    print(f"SEALED    the sealer's own output{same} carries MOR1|{pm.root[:16]}…|B{pm.size}:"
+          f" block {s.get('height')} ({str(s.get('time')).replace('+00:00', '')} UTC), list {Path(a.seals).name}"
+          f" (viewing key {seals.get('viewing_key_sha256')}, {seals.get('network')})")
+    print(NOTE_LINE)
+    return 0
+
+
 def make_proof(manifest: dict[str, Any], index: int, sealed: dict[str, Any] | None = None) -> dict[str, Any]:
     """Inclusion proof of one manifest entry. It carries this file's name, commitment and salt and the
     sibling hashes on its Merkle path; nothing else of the batch (no other name, salt or commitment)."""
@@ -391,6 +509,8 @@ def make_proof(manifest: dict[str, Any], index: int, sealed: dict[str, Any] | No
              "salt": entry.get("salt"), "index": index, "size": len(files),
              "path": hashing.merkle_path([f["commitment"] for f in files], index), "root": manifest["root"],
              "memo": manifest.get("memo"), "txid": manifest.get("txid")}
+    if manifest.get("outputs"):  # batch-send: the memo this file's recipient received in that transaction
+        proof["proof_memo"] = manifest["outputs"][index]["memo"]
     if sealed:
         # where the root was found mined; a claim of the proof's maker, checked against the seal list
         # (web page) or the viewing key (mor verify --ufvk-file), never taken on trust
@@ -747,6 +867,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--deadline", metavar="TIME", help="the same by block time, e.g. 2026-12-20T18:59:00Z (approximate)")
     p.add_argument("--zreceipt", metavar="FILE", help="what `zreceipt verify` printed for one output of the seal"
                    " transaction: check the file against it without any viewing key")
+    p.add_argument("--inbox", nargs="?", const="", metavar="MY_UFVK_FILE",
+                   help="recipient of a batch-send: find the proof memo among the memos THIS wallet received "
+                        "(--chain zecd --rpc YOUR_WALLET; on the mock chain give your own mock viewing key file)")
+    p.add_argument("--memo", help="recipient: the proof memo text (MOR1P|...) as any wallet app shows it")
+    p.add_argument("--txid", help="with --memo: the transaction it arrived in")
+    p.add_argument("--seals", metavar="LIST", help="with --inbox/--memo: the sealer's published seal list "
+                   "(mor-seals/1); the root must be the sealer's own seal in that same transaction")
     p.set_defaults(fn=cmd_verify)
 
     p = sub.add_parser("who", parents=[common], help="was this sealed by the wallet whose viewing key an organization published?")
@@ -768,6 +895,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--proofs", metavar="DIR", help="also write one inclusion proof per file into DIR")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(fn=cmd_batch)
+
+    p = sub.add_parser("batch-send", parents=[common], help="one transaction: the batch root to the sealer, and each "
+                       "file's inclusion proof in a memo to its recipient's wallet")
+    p.add_argument("dir")
+    p.add_argument("--to", required=True, metavar="recipients.json",
+                   help="file name -> recipient's unified address (u1... / utest1...), one distinct address per file")
+    p.add_argument("--salt", action="store_true", help="salted commitments (hand each recipient their salt)")
+    p.add_argument("--proofs", metavar="OUT", help="also write one .mor-proof.json per file into OUT")
+    p.add_argument("--out", help=f"manifest path (default DIR{BATCH_SUFFIX})")
+    p.add_argument("--replaces", metavar="TXID", help="txid of the earlier batch seal this one replaces")
+    p.add_argument("--each-zat", type=int, default=batchsend.EACH_ZAT,
+                   help="value of each recipient output in zatoshi (the recipient keeps it)")
+    p.add_argument("--compact", action="store_true", help="compact proof memos (path hash) even when the path fits")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(fn=cmd_batch_send)
 
     p = sub.add_parser("prove", parents=[common], help="inclusion proof of one file in a batch")
     p.add_argument("file")

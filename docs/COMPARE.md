@@ -161,3 +161,28 @@ not pay or refund anything. Where Mör is stronger: the report, its advisory ID,
 not visible to anyone, and every claim in the example is a transaction id anyone can check without a wallet.
 The two fit together: a board like ShieldedBounty could accept a Mör seal instead of a GHSA memo, and keep the
 advisory ID private until the fix is out.
+
+## Fair Mafia: one transaction, a personal output for each
+
+Fair Mafia (Natalidae; a Games-category project, not Category III). Read: its README as summarised in our notes on
+2026-12-20; not run, its transactions not checked. Its DEAL step is one shielded transaction with N+1 outputs: a
+Merkle root of the dealt roles to the game's registry, and to each player an output whose memo is that player's
+own role and its Merkle proof, so a player can prove their role later without showing anyone else's.
+
+What Mör took: the shape of that transaction. `mor batch-send` seals a batch (output 0, the usual
+`MOR1|<root>|B<n>`) and, in the same transaction, sends each recipient their own inclusion proof
+(`MOR1P|<root>|<index>|<n>|<path>`, [PROTOCOL.md](../PROTOCOL.md#10-batch-send-the-proof-delivered-in-the-sealing-transaction-mor1p)).
+Live: three diplomas to three separate wallets in `4165d1eb…5e23`, block 4765122
+([log](runs/batch-send-2026-12-20.txt)).
+
+| | Fair Mafia (per our notes on its README) | Mör `batch-send` |
+|---|---|---|
+| What each output carries | the player's role and its Merkle proof | the leaf index, the batch size, the root and the Merkle path, base64url-packed: the whole path fits in 512 bytes up to 1024 files, a compact path hash above that; no file, name, salt or commitment (the sealer's published viewing key shows every output it sent) |
+| How a recipient checks | reveals the role with its proof | `mor verify FILE --inbox --seals LIST` in their own wallet: the path must lead from the file (with its salt) to the root, and the sealer's own output in the same txid must carry that root, from the sealer's published seal list |
+| A forged proof memo | not in our notes | anyone can send a `MOR1P` memo to anyone: without the sealer's seal of that root in that transaction it is `NOT SEALED` (`tests/test_batch_send.py::test_a_strangers_proof_memo_is_not_sealed`) |
+| Live evidence and cost | 4 txids in its README | 1 txid with 3 recipients and their 3 checks in the log; the ZIP 317 fee is computed before sending (N+2 logical actions): 0.00025 TAZ for 3 recipients, as charged |
+| Crash safety | not in our notes | the same intent record as `mor batch`: a rerun finds the sent transaction by its root memo and pays nothing twice |
+
+Where Fair Mafia is ahead: the idea, and a game in which delivery and secrecy are the point. Where Mör goes
+further: the root is only trusted from the sealer's own output, a recipient's check runs from their own wallet
+with one command, and the memo is designed for what a published viewing key reveals.

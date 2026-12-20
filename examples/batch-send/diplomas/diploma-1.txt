@@ -1,0 +1,11 @@
+DEMO DATA: an invented diploma of an invented university; the graduate is invented.
+
+DEMO STATE UNIVERSITY
+Diploma BSc
+
+This certifies that Aigerim Demo-Student
+completed the programme Computer Science
+and was awarded the degree of BSc
+on 20 December 2026.
+
+Register number: DEMO-2026-0001

@@ -192,6 +192,17 @@ export default {
    "memo": "MOR1|0a94465424258198b4afd61be6263f09d3f0e5397eb97042ad9d2983b4c6a720|S",
    "source": "proof/seals-all.testnet.json",
    "viewing_key_sha256": "cd34007cf666d89c"
+  },
+  {
+   "txid": "4165d1ebb00aeb813b8d8bd5047312de15cc96b99da60fec095017e09ba25e23",
+   "height": 4765122,
+   "time": "2026-12-20T07:33:42+00:00",
+   "kind": "batch",
+   "digest": "ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576",
+   "leaves": 3,
+   "memo": "MOR1|ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576|B3",
+   "source": "proof/seals-all.testnet.json",
+   "viewing_key_sha256": "cd34007cf666d89c"
   }
  ]
 };

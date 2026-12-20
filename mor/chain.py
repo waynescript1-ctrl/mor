@@ -114,10 +114,20 @@ def outgoing_from_entries(entries: list[dict[str, Any]]) -> list[ChainMemo]:
     # self-send as "send" + "receive" rows and the memo may sit on either, so every memo of such a tx is
     # taken; a tx with only "receive" rows came from someone else and is ignored.
     authored = {e.get("txid") for e in entries if e.get("category") == "send"}
+    return _memos(entries, lambda e: e["txid"] in authored)
+
+
+def incoming_from_entries(entries: list[dict[str, Any]]) -> list[ChainMemo]:
+    """Memos of transactions this wallet did NOT spend in: what someone else sent it (one per txid+memo)."""
+    authored = {e.get("txid") for e in entries if e.get("category") == "send"}
+    return _memos(entries, lambda e: e["txid"] not in authored and e.get("category") == "receive")
+
+
+def _memos(entries: list[dict[str, Any]], keep) -> list[ChainMemo]:
     out: list[ChainMemo] = []
     seen: set[tuple[str, str]] = set()
     for e in entries:
-        if not e.get("txid") or e["txid"] not in authored:
+        if not e.get("txid") or not keep(e):
             continue
         if e.get("status") == "expired" or (e.get("confirmations") or 0) < 0:
             continue
@@ -193,7 +203,24 @@ class ZecdChain:
             raise ChainError(f"z_sendmany {opid}: no txid")
         return str(txid)
 
-    def outgoing_memos(self) -> list[ChainMemo]:
+    def send_many(self, root_memo: str, outputs: list[dict[str, Any]], amount_zat: int = 10_000,
+                  wait_secs: int = 600) -> str:
+        """ONE transaction: the root memo to the sealer's own address, and each output (address, memo,
+        amount_zat) to its recipient (mor/batchsend.py)."""
+        recipients = [{"address": self.own_address(), "amount": float(Decimal(amount_zat) / ZAT_PER_ZEC),
+                       "memo": root_memo.encode("utf-8").hex()}]
+        recipients += [{"address": o["address"], "amount": float(Decimal(o["amount_zat"]) / ZAT_PER_ZEC),
+                        "memo": o["memo"].encode("utf-8").hex()} for o in outputs]
+        opid = self.rpc.call("z_sendmany", "ANY_ORCHARD", recipients)
+        res = self.rpc.call("z_waitforoperation", opid, wait_secs) if opid else None
+        if not isinstance(res, dict) or res.get("status") != "success":
+            raise ChainError(f"z_sendmany {opid}: {json.dumps(res)[:400]}")
+        txid = (res.get("result") or {}).get("txid")
+        if not txid:
+            raise ChainError(f"z_sendmany {opid}: no txid")
+        return str(txid)
+
+    def _entries(self) -> list[dict[str, Any]]:
         entries: list[dict[str, Any]] = []
         skip = 0
         while True:
@@ -202,7 +229,14 @@ class ZecdChain:
             if len(page) < PAGE:
                 break
             skip += PAGE
-        return outgoing_from_entries(entries)
+        return entries
+
+    def outgoing_memos(self) -> list[ChainMemo]:
+        return outgoing_from_entries(self._entries())
+
+    def incoming_memos(self) -> list[ChainMemo]:
+        """Memos OTHERS sent to this wallet (a recipient reading its batch-send proof)."""
+        return incoming_from_entries(self._entries())
 
 
 # --- mock ---------------------------------------------------------------------
@@ -296,15 +330,42 @@ class MockChain:
     def seal(self, memo: str, amount_zat: int = 10_000, wait_secs: int = 0) -> str:
         return self._add(self.key, memo, "out")
 
+    def send_many(self, root_memo: str, outputs: list[dict[str, Any]], amount_zat: int = 10_000,
+                  wait_secs: int = 0) -> str:
+        """One mock transaction with N+1 outputs. The sealer's own rows (root and, as an outgoing viewing key
+        shows them, every recipient memo) are 'out'; each recipient gets an 'in' row under its address, which
+        on the mock chain is the recipient's mock key."""
+        doc = self._load()
+        doc["tip"] += 1
+        h = doc["tip"]
+        txid = hashlib.sha256(f"{h}|{self.key}|{root_memo}|{time.time_ns()}".encode()).hexdigest()
+        bt = MOCK_GENESIS_TIME + h * MOCK_BLOCK_SECS
+        rows = [{"txid": txid, "key": self.key, "direction": "out", "memo": root_memo, "height": h, "blocktime": bt}]
+        for o in outputs:
+            rows.append({"txid": txid, "key": self.key, "direction": "out", "memo": o["memo"], "height": h,
+                         "blocktime": bt})
+            rows.append({"txid": txid, "key": o["address"], "direction": "in", "memo": o["memo"], "height": h,
+                         "blocktime": bt})
+        doc["txs"].extend(rows)
+        self._save(doc)
+        return txid
+
+    def incoming_memos(self) -> list[ChainMemo]:
+        """Memos others sent to this key (mock)."""
+        return self._rows("in")
+
     def receive(self, memo: str, key: str | None = None) -> str:
         """Someone else pays the sealer with a memo (tests: such memos must never count as seals)."""
         return self._add(key or self.key, memo, "in")
 
     def outgoing_memos(self) -> list[ChainMemo]:
+        return self._rows("out")
+
+    def _rows(self, direction: str) -> list[ChainMemo]:
         doc = self._load()
         out = []
         for t in doc["txs"]:
-            if t["key"] != self.key or t["direction"] != "out":
+            if t["key"] != self.key or t["direction"] != direction:
                 continue
             h = t["height"]
             out.append(ChainMemo(t["txid"], t["memo"], h, _iso(t["blocktime"]) if h is not None else None,

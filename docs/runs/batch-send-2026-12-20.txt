@@ -1,0 +1,123 @@
+One transaction seals a batch of diplomas AND delivers each graduate their own inclusion proof, live on Zcash testnet
+date: 2026-12-20 07:32-07:39 UTC
+wallet: Mör's published sealer wallet (morseal, zecd 0.11.0-rc1 on 127.0.0.1:18292, tools/zecd_wallet.py),
+        viewing key proof/sealer.ufvk.txt (fingerprint cd34007cf666d89c); balance 0.00545 TAZ before, 0.00517 after
+        (ZIP 317 fee 0.00025 for 5 logical actions, as `batch-send` computed before sending, plus 3 x 0.00001 to the
+        graduates; the 0.0001 of output 0 went back to the wallet itself); stopped afterwards
+graduates: three fresh throwaway testnet wallets of ours (mordip1/2/3 on ports 18311/18313/18315, created with
+        tools/zecd_wallet.py create at birthday 4765006), standing in for three graduates. Their viewing keys are in
+        examples/batch-send/recipients/ so anyone can rebuild what each graduate's wallet sees; their addresses are in
+        examples/batch-send/recipients.json. Stopped afterwards.
+Testnet only; no mainnet node, wallet or endpoint was used. No key, seed or password is printed below. The salts
+are in examples/batch-send/diplomas.mor-batch.json and the proofs, published on purpose so anyone can re-check
+(a real university hands each graduate only their own diploma and salt).
+
+The university, its diplomas and the graduates are invented (DEMO DATA, first line of each file).
+
+== 1. The registrar: one transaction, root to itself, each proof to its graduate ==
+
+$ python -m mor batch-send examples/batch-send/diplomas --to examples/batch-send/recipients.json --salt --proofs examples/batch-send/diplomas.proofs --chain zecd --rpc http://127.0.0.1:18292/      # 07:32:34 UTC
+batch-send: 3 files in examples\batch-send\diplomas, one transaction with 4 outputs (+ change)
+root:  ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576
+  output 0  sealer's own address  MOR1|ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576|B3
+  output 1  utest1rn2u…elc5ha  diploma-1.txt: full proof memo, 161 bytes
+  output 2  utest1zpzc…th8edh  diploma-2.txt: full proof memo, 161 bytes
+  output 3  utest1vqs4…nrgmvd  diploma-3.txt: full proof memo, 118 bytes
+cost: ZIP 317 fee 25000 zat (5 logical actions x 5000, one input note) + 3 x 1000 zat to the recipients; the 10000 zat of output 0 come back to the sealer
+txid:  4165d1ebb00aeb813b8d8bd5047312de15cc96b99da60fec095017e09ba25e23  (chain: zecd, network: test)
+manifest: examples\batch-send\diplomas.mor-batch.json  (holds the recipients' addresses and the salts: keep it private)
+3 proofs -> examples/batch-send/diplomas.proofs  (each recipient's memo already holds the path; hand each recipient their salt with their file)
+each recipient: python -m mor verify FILE --inbox --seals SEALS.json --chain zecd --rpc THEIR_WALLET
+-> mined in block 4765122 (07:33:42 UTC), one transaction: zecd's gettransaction lists outputs 0, 2 and 4 (the
+   three proof memos) and output 3 (the root, sent and received by the sealer), fee 0.00025
+   (the "output N" numbers above are the order of the z_sendmany request; the wallet chose the order inside the
+   transaction: graduates 1, 2, 3 at outputs 0, 2, 4, the root at 3; output 1 has no row there, it is
+   the wallet's change)
+
+== 2. What each wallet holds for that transaction (z_listtransactions, memo shortened) ==
+
+sealer    (18292): send 0 MOR1P|ccf060fe…, send 2 MOR1P|ccf060fe…, send 3 + receive 3 MOR1|ccf060fe…|B3, send 4 MOR1P|ccf060fe…
+graduate 1 (18311): receive 0 MOR1P|ccf060fe…|0|3|…   (one memo; nothing of outputs 2, 3, 4)
+graduate 2 (18313): receive 2 MOR1P|ccf060fe…|1|3|…   (one memo)
+graduate 3 (18315): receive 4 MOR1P|ccf060fe…|2|3|…   (one memo)
+Each graduate's wallet decrypts its own output only. The sealer's wallet (and so its published viewing key, which
+includes the outgoing viewing key) shows all three proof memos: that is why a proof memo carries no salt, file name
+or commitment, only the leaf index, the batch size, the root and sibling hashes of salted commitments.
+`mor export` keeps only MOR1 seals, so the published list gained exactly one seal (the root), not the proof memos:
+
+$ python -m mor export --ufvk-file proof/sealer.ufvk.txt -o proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18292/      # 07:36:00 UTC
+19 seal(s) -> proof/seals-all.testnet.json
+(seals 1 to 18 unchanged apart from their confirmation counts; seal 19 is MOR1|ccf060fe…|B3 in tx 4165d1eb…5e23)
+
+== 3. Each graduate checks their own diploma from their own wallet ==
+
+$ python -m mor verify examples/batch-send/diplomas/diploma-1.txt --salt <salt of diploma-1.txt> --inbox --seals proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18311/      # graduate 1's own wallet, 07:36:16 UTC
+IN BATCH  commitment a28eb4e5b907a57b0baded2b904e4de3cda6657a447b5afad01509d768d720cb
+        leaf 1 of 3 of batch root ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576
+        proof memo (full path, 2 hash(es)) from the memos this wallet received (zecd, test): tx 4165d1ebb00aeb813b8d8bd5047312de15cc96b99da60fec095017e09ba25e23, block 4765122 (2026-12-20T07:33:42 UTC)
+SEALED    the sealer's own output in the same transaction carries MOR1|ccf060fe8a5019b2…|B3: block 4765122 (2026-12-20T07:33:42 UTC), list seals-all.testnet.json (viewing key cd34007cf666d89c, test)
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ python -m mor verify examples/batch-send/diplomas/diploma-2.txt --salt <salt of diploma-2.txt> --inbox --seals proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18313/      # graduate 2's own wallet, 07:36:17 UTC
+IN BATCH  commitment 04409e350df7689f95040bf7b5d4c8bb25a6d1ec86dcf25e14ebffb7ff3b1c68
+        leaf 2 of 3 of batch root ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576
+        proof memo (full path, 2 hash(es)) from the memos this wallet received (zecd, test): tx 4165d1ebb00aeb813b8d8bd5047312de15cc96b99da60fec095017e09ba25e23, block 4765122 (2026-12-20T07:33:42 UTC)
+SEALED    the sealer's own output in the same transaction carries MOR1|ccf060fe8a5019b2…|B3: block 4765122 (2026-12-20T07:33:42 UTC), list seals-all.testnet.json (viewing key cd34007cf666d89c, test)
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ python -m mor verify examples/batch-send/diplomas/diploma-3.txt --salt <salt of diploma-3.txt> --inbox --seals proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18315/      # graduate 3's own wallet, 07:36:17 UTC
+IN BATCH  commitment d329a0c4ef62938a73febdb00037b0bd9f1e8e8d76b3f12720da0af4b2e981af
+        leaf 3 of 3 of batch root ccf060fe8a5019b2df9f34581f9802e735d155a056fa231211a977fe7ee2d576
+        proof memo (full path, 1 hash(es)) from the memos this wallet received (zecd, test): tx 4165d1ebb00aeb813b8d8bd5047312de15cc96b99da60fec095017e09ba25e23, block 4765122 (2026-12-20T07:33:42 UTC)
+SEALED    the sealer's own output in the same transaction carries MOR1|ccf060fe8a5019b2…|B3: block 4765122 (2026-12-20T07:33:42 UTC), list seals-all.testnet.json (viewing key cd34007cf666d89c, test)
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+exit 0
+
+$ python -m mor verify examples/batch-send/diplomas/diploma-2.txt --salt <salt of diploma-2.txt> --inbox --seals proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18311/      # diploma 2 in graduate 1's wallet
+NOT FOUND  commitment 04409e350df7689f95040bf7b5d4c8bb25a6d1ec86dcf25e14ebffb7ff3b1c68
+        no proof memo in the memos this wallet received (zecd, test) leads from this file to a batch root (1 proof memo(s) checked)
+exit 1
+
+$ python -m mor verify examples/batch-send/diplomas/diploma-1.txt --salt <salt of diploma-1.txt> --inbox --seals proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18315/      # diploma 1 in graduate 3's wallet
+NOT FOUND  commitment a28eb4e5b907a57b0baded2b904e4de3cda6657a447b5afad01509d768d720cb
+        no proof memo in the memos this wallet received (zecd, test) leads from this file to a batch root (1 proof memo(s) checked)
+exit 1
+
+$ python -m mor verify forged-diploma-2.txt --salt <salt of diploma-2.txt> --inbox --seals proof/seals-all.testnet.json --chain zecd --rpc http://127.0.0.1:18313/      # one letter of the programme changed, graduate 2's own wallet
+NOT FOUND  commitment 980a392b32360f72a4334b959a855ecfeea4736e6e66c9d60a99ab342402c505
+        no proof memo in the memos this wallet received (zecd, test) leads from this file to a batch root (1 proof memo(s) checked)
+exit 1
+
+(forged-diploma-2.txt: diploma-2.txt with "Applied Mathematics" changed to "Applied Mathematicz", kept outside the repository)
+
+== 4. The public explorer, no wallet (07:39 UTC) ==
+
+$ python -m mor check-explorer
+explorer: https://api.testnet.cipherscan.app (Zcash testnet); read-only: no wallet, no key, no node
+  #  transaction        block   conf  result seal list                                          detail
+------------------------------------------------------------------------------------------------------
+  1  dacf40f5…73b4    4762100   3033  PASS   proof/seals-all.testnet.json                       block 00000d99a9ba... lists it; final
+  2  975cd7e7…c080    4762217   2916  PASS   proof/seals-all.testnet.json                       block 00000d28838a... lists it; final
+  3  85baacf9…f89d    4762782   2351  PASS   proof/seals-all.testnet.json                       block 00001b3dd4c2... lists it; final
+  4  664ba365…4bc7    4763093   2040  PASS   proof/seals-all.testnet.json                       block 0000056ece56... lists it; final
+  5  f3fc8270…6eb3    4763167   1966  PASS   proof/seals-all.testnet.json                       block 0000254ae62b... lists it; final
+  6  66a988ce…ac5a    4763700   1433  PASS   proof/seals-all.testnet.json                       block 000020e443c5... lists it; final
+  7  2d0509e8…eae0    4763705   1428  PASS   proof/seals-all.testnet.json                       block 00000128ccb3... lists it; final
+  8  dbec1b5f…e41f    4763711   1422  PASS   proof/seals-all.testnet.json                       block 00000ee3fb35... lists it; final
+  9  e587969e…37d6    4764896    237  PASS   proof/seals-all.testnet.json                       block 000014766d85... lists it; final
+ 10  cf6e4d3a…1741    4764901    232  PASS   proof/seals-all.testnet.json                       block 00005aa791b2... lists it; final
+ 11  8d446516…e4d3    4764905    228  PASS   proof/seals-all.testnet.json                       block 0000153570e4... lists it; final
+ 12  be4a972d…8e47    4764913    220  PASS   proof/seals-all.testnet.json                       block 00000b306593... lists it; final
+ 13  2cf69ea2…4560    4765020    113  PASS   proof/seals-all.testnet.json                       block 000043fc74f2... lists it; final
+ 14  f0561dd1…d5c6    4765026    107  PASS   proof/seals-all.testnet.json                       block 00003588a8cd... lists it; final
+ 15  43005c79…0542    4765057     76  PASS   proof/seals-all.testnet.json                       block 00000d235d39... lists it; final
+ 16  6f282524…1f73    4765059     74  PASS   proof/seals-all.testnet.json                       block 0000587f8248... lists it; final
+ 17  863bb0a7…4628    4765062     71  PASS   proof/seals-all.testnet.json                       block 00000b75837b... lists it; final
+ 18  19fa2026…4e62    4765069     64  PASS   proof/seals-all.testnet.json                       block 0000188118db... lists it; final
+ 19  4165d1eb…5e23    4765122     11  PASS   proof/seals-all.testnet.json                       block 00000d89048e... lists it; final
+19 of 19 PASS
+What this proves: the transaction exists and is mined at that height. What it cannot prove: what its memo
+says (encrypted; read it with the sealer's viewing key: mor verify --ufvk-file KEY --chain zecd).
+The explorer sees your IP address and the transaction ids asked about.

@@ -162,3 +162,42 @@ off the canonical chain), `height` (equals the stated height), `block` (its `has
 an `error`, never a verdict. A txid that is not 64 lower-case hex, or a network other than testnet, sends no
 request. This confirms the transaction and its block, not the memo: a memo is encrypted and only the viewing key
 (section 8) shows which commitment it carries.
+
+## 10. Batch-send: the proof delivered in the sealing transaction (`MOR1P`)
+
+`python -m mor batch-send DIR --to recipients.json` (`mor/batchsend.py`) builds the batch of section 3 and sends
+ONE shielded transaction (one `z_sendmany`) with N+1 outputs: the batch seal `MOR1|<root>|B<n>` to the sealer's own
+address, and to each recipient's unified address a proof memo:
+
+```
+MOR1P|<root, 64 hex>|<index>|<n>|<path>            full form
+MOR1P|<root, 64 hex>|<index>|<n>|H<64 hex>         compact form
+```
+
+`index` is the leaf (0-based, no leading zero), `n` the batch size (`[1-9][0-9]{0,6}`, `index < n`). In the full
+form `path` is the leaf's RFC 9162 audit path, each 32-byte sibling as 43 base64url characters without padding,
+concatenated with no separator (empty for `n = 1`). The longest full memo, with 10 siblings (`n` up to 1024), is
+511 bytes; a leaf whose path does not fit gets the compact form, `H` + sha256 of its siblings' raw bytes
+concatenated in order, and the path travels in the recipient's `.mor-proof.json` (field `path`; the proof file
+also carries the delivered memo as `proof_memo`). Anything else starting with `MOR1P` is ignored. Section 2's
+parser reads every `MOR1P` memo as foreign, so a proof memo is never a seal and `export` never lists one.
+
+The memo holds no file, name, salt or commitment, because the sealer's viewing key (UFVK) includes the outgoing
+viewing key and shows every output the sealer sent: whoever holds the published key sees every proof memo. In a
+salted batch the sibling hashes reveal nothing; the recipient gets their salt with their file.
+
+Recipient's check (`mor verify FILE [--salt S] --inbox --seals LIST`, or `--memo TEXT --txid T` for a memo
+copied from any wallet app):
+
+1. read the memos this wallet **received** from others (`category == "receive"`, transactions the wallet did
+   not spend in), keep the ones that parse as `MOR1P`;
+2. `c` = the commitment of the file (section 1); for each memo, recompute the root from `c`, `index`, `n` and
+   the path (full form) or the proof file's path whose hash equals `H` (compact form); a match is `IN BATCH`;
+3. with `LIST` (a `mor-seals/1` list exported with the sealer's UFVK, which holds only the sealer's outgoing
+   memos, section 7): `SEALED` only if the list has a batch seal with this root and `n` **in the same txid** the
+   memo arrived in. Otherwise `NOT SEALED`: anyone can send a `MOR1P` memo for a root of their own.
+
+The txid of the root is not in the memo (a memo cannot name its own transaction): it is the transaction the memo
+arrived in. Fee: ZIP 317, 5000 zatoshi per logical action; the Orchard actions are max(spends, outputs), here
+N recipients + the sealer's output + change, so N + 2 actions with one input note (25000 zatoshi for N = 3,
+measured on testnet).
