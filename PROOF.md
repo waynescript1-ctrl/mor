@@ -1,6 +1,6 @@
 # Proof: real Zcash testnet transactions
 
-Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 19 on 2026-12-20) from one dedicated sealer wallet made only
+Everything here ran on the public Zcash **testnet** on 2026-12-19 (seals 9 to 20 on 2026-12-20) from one dedicated sealer wallet made only
 for seals (viewing key [`proof/sealer.ufvk.txt`](proof/sealer.ufvk.txt), fingerprint `cd34007cf666d89c`,
 birthday [`proof/sealer.birthday.txt`](proof/sealer.birthday.txt) = 4761985). A seal is a shielded
 transaction to the wallet's own address, so an explorer shows only an ordinary shielded transaction: the
@@ -135,6 +135,27 @@ proof memos are not seals: the sealer's export kept only the root.
 The list was exported again at 07:36:00 UTC after seal 19 (19 seals); `python -m mor check-explorer` gave 19 of 19
 PASS at 07:39 UTC (step 4 of the log).
 
+## Seal 20: the spend report of the five-project path
+
+Made on 2026-12-20 with `python -m mor grant-spend` (log: [`docs/runs/pathseal-2026-12-20.txt`](docs/runs/pathseal-2026-12-20.txt)).
+It is step 5 of the five-project path of Ashyq Qor (its `docs/PATH.md` and `docs/runs/full-path-2026-12-20.txt`):
+step 4 paid proposal P41 of campaign `bir-jol` in
+[`c7ba0744…7f4d`](https://testnet.cipherscan.app/tx/c7ba0744048d684483cb2d23066e6fa74bab0b5a326dccda74560d51f5397f4d)
+(block 4765159, 30000 zat, authorized by FROST 2 of 3), and its payout report
+[`examples/ashyq-qor-full-path/payout-P41.txt`](examples/ashyq-qor-full-path/payout-P41.txt) is a copy of the fund's
+file. The spend record [`payout-P41.txt.spend.json`](examples/ashyq-qor-full-path/payout-P41.txt.spend.json)
+(grant `ashyq-qor/bir-jol`, line P41, 0.0003 ZEC, the report's sha256 `09ef5844…b4a2` and the payment txid) is
+byte-for-byte the record the fund prepared with `--dry-run`; this run sealed it, salted. The salt is in the
+receipt next to it, published on purpose so anyone can re-check.
+
+| # | Transaction | Block (UTC) | Memo | What was sealed | Answer |
+|---|---|---|---|---|---|
+| 20 | [`a3f14616…66fb`](https://testnet.cipherscan.app/tx/a3f146160f7f26bdddcce2b97b91dddb087b49d298d50e42f796e15a9b3f66fb) | 4765291 (08:44:19) | `MOR1\|e9b3c847…b46e\|S` | the spend record of the P41 payout (salted) | `mor verify` with the viewing key: `SEALED`, the record unchanged since block 4765291 |
+
+The list was exported again at 08:45:58 UTC after seal 20 (20 seals); `python -m mor check-explorer` gave 20 of 20
+PASS (08:54 UTC, step 3 of the log). A seal shows the record existed unchanged by its block; it does not show
+the shop's invoice is genuine (on testnet there is none: the recipient is a test wallet).
+
 ## Two more transactions on the same wallet, not seals
 
 [`9f76e7ed…3817`](https://testnet.zcashexplorer.app/transactions/9f76e7ed02d46e7eb6901926d2b4aaf52960d4c2c45a2acec072cfa5bce23817)
@@ -144,7 +165,7 @@ funding. In block 4764016 (2026-12-19 23:48:14 UTC) it also sent 0.0015 TAZ (fee
 test wallet, to try that tool on the file of seal 1:
 [`589ad662…b12f`](https://testnet.zcashexplorer.app/transactions/589ad6622ca95245a9277658c750283a600dda3dd455b090d02b3cd5fb19b12f),
 no memo ([docs/runs/zots-2026-12-20.txt](docs/runs/zots-2026-12-20.txt)). A viewing key shows
-all of this: that is why the wallet is used for nothing else. Apart from the nineteen seals, these two payments
+all of this: that is why the wallet is used for nothing else. Apart from the twenty seals, these two payments
 and the funding, these files record no other transaction of the wallet.
 
 ## What the independent check found
@@ -165,7 +186,7 @@ pass).
 
 ```
 python -m mor check-testnet --offline     # documents + proofs against the published seal list, no network
-python -m mor check-explorer              # all 19 seal txs, one PASS/FAIL row each, per a public explorer (no wallet)
+python -m mor check-explorer              # all 20 seal txs, one PASS/FAIL row each, per a public explorer (no wallet)
 python -m mor tender examples/tender      # bid A ON TIME, bid B LATE against deadline block 4765021 (no wallet)
 python -m mor check-testnet               # also: a separate watch-only wallet, synced from the chain
 ```
