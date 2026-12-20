@@ -1,10 +1,28 @@
 # mor — private file seals on Zcash
 
-![Looping preview of the mor-seal.pages.dev page: a sealed report checks as SEALED, a copy with one changed number as NOT IN BATCH, then on the Certificate tab the real diploma is VALID and a forged copy with one grade changed is NOT IN BATCH](docs/screens/preview.gif)
-
 [![ci](https://github.com/waynescript1-ctrl/mor/actions/workflows/ci.yml/badge.svg)](https://github.com/waynescript1-ctrl/mor/actions/workflows/ci.yml)
 
-*mor* is Kazakh «мөр», a seal. It records that a file existed no later than a given Zcash block and has not changed since, without putting the file, or even its hash, in public view.
+**For anyone who issues a document that must not change later, and anyone who has to trust it:** universities, grant funds, tender committees, bug-bounty programs, the people who hire or sign. An applicant shows a diploma with one grade changed; a counterparty swears the contract you signed said something else. *mor* (Kazakh «мөр», a seal) records in a shielded Zcash transaction that a file existed no later than a given block and has not changed since, without putting the file, or even its hash, in public view. The real file checks as `VALID`; a copy with one changed character does not.
+
+**Three things you can check today**
+- **20 real seals on Zcash testnet**, each a shielded transaction, for example the diploma batch [`66a988ce…ac5a`](https://testnet.cipherscan.app/tx/66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a) at block 4763700. `python -m mor check-explorer` re-checks every one against a public explorer, no wallet, key or node: `20 of 20 PASS` ([log](docs/runs/pathseal-2026-12-20.txt); re-run 2026-12-20, 20 of 20 again).
+- **One transaction, one viewing key, no wallet sync:** `python -m mor verify --file proof/sealed-on-testnet.txt --ufvk-file proof/sealer.ufvk.txt --txid dacf40f5…73b4` fetches only tx [`dacf40f5…73b4`](https://testnet.cipherscan.app/tx/dacf40f5e30d0ce08d5f9e69baa09e75bdd70ccfcfd6cdc9946b7ba0bf2773b4), opens its outputs on your machine with [`tools/mor-vk`](tools/mor-vk) (official `orchard` / `sapling-crypto` crates, built once) and answers `VALID` in 1.4 s. The same check verifies the stamps another project, ProofStamp, published, and rejects their edited copy ([log](docs/runs/lightvk-2026-12-20.txt)).
+- **A live page and an API:** [mor-seal.pages.dev](https://mor-seal.pages.dev/) checks a file or a [diploma](https://mor-seal.pages.dev/#certificate) in the browser, nothing uploaded; [`/api/check?txid=e587969e…`](https://mor-seal.pages.dev/api/check?txid=e587969ee0537ffc4925dfe61823675632afaf5eb1e6a81d7bff287664c337d6) answers `"verdict": "MATCH"` as JSON ([`functions/`](functions/_lib/check.js)).
+
+**Check it yourself in 1 command** (Python 3.10+, nothing to install, works offline):
+```
+python -m mor scenarios
+```
+15 attacks a doubting verifier would try (a changed byte, someone else's wallet, a swapped salt, a backdated proof, a tampered explorer answer, …), each run offline; the last line is
+`15/15 PASS (offline); live: 3 not run (add --live; skipped without network)`. For the full seal → verify → forge → reject cycle: `python -m mor demo` ends with `DEMO OK: every step behaved as expected`.
+
+**Category:** III Records & Verification ([what is asked → where it is](#category-iii-what-is-asked--where-it-is-in-mör)) · [Existing work and AI assistance](#8-existing-work-and-ai-assistance) · Docs: [PROOF.md](PROOF.md) (every transaction) · [PROTOCOL.md](PROTOCOL.md) · [SECURITY.md](SECURITY.md) · [docs/SEAL_YOURSELF.md](docs/SEAL_YOURSELF.md)
+
+---
+
+![Looping preview of the mor-seal.pages.dev page: a sealed report checks as SEALED, a copy with one changed number as NOT IN BATCH, then on the Certificate tab the real diploma is VALID and a forged copy with one grade changed is NOT IN BATCH](docs/screens/preview.gif)
+
+*mor* records that a file existed no later than a given Zcash block and has not changed since, without putting the file, or even its hash, in public view.
 
 **Check our 20 real testnet seals yourself, with no wallet, no key and no node** (Python 3.10+, nothing to install):
 ```
