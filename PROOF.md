@@ -156,6 +156,17 @@ The list was exported again at 08:45:58 UTC after seal 20 (20 seals); `python -m
 PASS (08:54 UTC, step 3 of the log). A seal shows the record existed unchanged by its block; it does not show
 the shop's invoice is genuine (on testnet there is none: the recipient is a test wallet).
 
+## 21 and 22: a diploma sealed, then revoked
+
+| # | Transaction | Block (UTC) | Memo | What it is | Answer |
+|---|---|---|---|---|---|
+| 21 | [`9d00cbf8…fac9`](https://testnet.cipherscan.app/tx/9d00cbf855548b0514ac4596901e774a3085be43e15e82b99cc916cf3833fac9) | 4766258 (2026-12-20 15:32:44) | `MOR1\|a558d5f9…1da3` | seal of [`examples/revocation/diploma-revoked.md`](examples/revocation/diploma-revoked.md) (DEMO DATA) | `SEALED` at block 4766258 |
+| 22 | [`cf5862c3…7601`](https://testnet.cipherscan.app/tx/cf5862c395988b2380096ced3b09d3149609f017bb421d78a6a2c73bbfa57601) | 4766267 (2026-12-20 15:34:25) | `MOR1\|REVOKE\|a558d5f9…1da3\|issued-in-error` | the issuer withdraws that diploma | `verify` and `who`: `REVOKED by the sealer at block 4766267`, exit 1; the five diplomas of `examples/certificates` still `SEALED`, exit 0 |
+
+Log: [docs/runs/revoke-2026-12-20.txt](docs/runs/revoke-2026-12-20.txt). Seal list exported after both:
+[`examples/revocation/seals-after-revoke.testnet.json`](examples/revocation/seals-after-revoke.testnet.json) (22 entries); the web checker
+answers REVOKED for that file with it, offline (`tests/test_revoke.py`).
+
 ## Two more transactions on the same wallet, not seals
 
 [`9f76e7ed…3817`](https://testnet.zcashexplorer.app/transactions/9f76e7ed02d46e7eb6901926d2b4aaf52960d4c2c45a2acec072cfa5bce23817)
@@ -165,7 +176,7 @@ funding. In block 4764016 (2026-12-19 23:48:14 UTC) it also sent 0.0015 TAZ (fee
 test wallet, to try that tool on the file of seal 1:
 [`589ad662…b12f`](https://testnet.zcashexplorer.app/transactions/589ad6622ca95245a9277658c750283a600dda3dd455b090d02b3cd5fb19b12f),
 no memo ([docs/runs/zots-2026-12-20.txt](docs/runs/zots-2026-12-20.txt)). A viewing key shows
-all of this: that is why the wallet is used for nothing else. Apart from the twenty seals, these two payments
+all of this: that is why the wallet is used for nothing else. Apart from the twenty-one seals, the revocation, these two payments
 and the funding, these files record no other transaction of the wallet.
 
 ## What the independent check found

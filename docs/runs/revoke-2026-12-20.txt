@@ -1,0 +1,73 @@
+Revocation of a sealed diploma, live on Zcash testnet
+date: 2026-12-20 15:32-15:37 UTC
+wallet: Mör's published sealer wallet (morseal, zecd 0.11.0-rc1 on 127.0.0.1:18292, tools/zecd_wallet.py),
+        viewing key proof/sealer.ufvk.txt (fingerprint cd34007cf666d89c); 2 transactions x 0.0001 TAZ fee,
+        the value went back to the wallet itself; RPC password read from --env-file, not shown
+Testnet only; no mainnet node, wallet or endpoint was used. No key, seed or password is printed below.
+The diploma, the institute and the graduate are invented (DEMO DATA, first lines of the file).
+
+== 1. The issuer seals the diploma ==
+
+$ python -m mor seal examples/revocation/diploma-revoked.md --chain zecd --rpc http://127.0.0.1:18292/      # 15:32:36 UTC
+file:  diploma-revoked.md (779 bytes)
+commitment: a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3
+memo:  MOR1|a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3
+txid:  9d00cbf855548b0514ac4596901e774a3085be43e15e82b99cc916cf3833fac9  (chain: zecd, network: test)
+receipt: examples\revocation\diploma-revoked.md.mor.json
+-> mined in block 4766258 (15:32:44 UTC)
+
+== 2. The issuer revokes it (reason code: issued-in-error) ==
+
+$ python -m mor revoke a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3 --reason issued-in-error --chain zecd --rpc http://127.0.0.1:18292/      # 15:34:16 UTC
+memo:  MOR1|REVOKE|a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3|issued-in-error
+txid:  cf5862c395988b2380096ced3b09d3149609f017bb421d78a6a2c73bbfa57601  (chain: zecd, network: test)
+-> mined in block 4766267 (15:34:25 UTC)
+
+== 3. Anyone with the viewing key checks the diploma: REVOKED, exit 1 ==
+
+$ python -m mor verify examples/revocation/diploma-revoked.md --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/
+SEALED  commitment a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3
+        existed no later than block 4766258 (2026-12-20T15:32:44+00:00 UTC), tx 9d00cbf855548b0514ac4596901e774a3085be43e15e82b99cc916cf3833fac9
+        13 confirmation(s); file is byte-for-byte unchanged since then
+VERSION 1  this document is version 1 of its seal chain
+REVOKED by the sealer at block 4766267 (2026-12-20T15:34:25+00:00 UTC), tx cf5862c395988b2380096ced3b09d3149609f017bb421d78a6a2c73bbfa57601, reason: issued-in-error
+        the file is still the one sealed at block 4766258, but its issuer has withdrawn it: do not accept it as valid
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+rc=1
+
+$ python -m mor who examples/revocation/diploma-revoked.md --ufvk-file proof/sealer.ufvk.txt --org "Demo Institute of Records (fictional)" --chain zecd --rpc http://127.0.0.1:18292/
+SEALED BY the wallet with viewing-key fingerprint cd34007cf666d89c (published by Demo Institute of Records (fictional))
+        earliest seal: tx 9d00cbf855548b0514ac4596901e774a3085be43e15e82b99cc916cf3833fac9, block 4766258 (2026-12-20T15:32:44+00:00 UTC)
+SEALED  commitment a558d5f9aaf322ef13c082e31fc13b6f188526b0e55bf36e67d61b833d2f1da3
+        existed no later than block 4766258 (2026-12-20T15:32:44+00:00 UTC), tx 9d00cbf855548b0514ac4596901e774a3085be43e15e82b99cc916cf3833fac9
+        13 confirmation(s); file is byte-for-byte unchanged since then
+VERSION 1  this document is version 1 of its seal chain
+REVOKED by the sealer at block 4766267 (2026-12-20T15:34:25+00:00 UTC), tx cf5862c395988b2380096ced3b09d3149609f017bb421d78a6a2c73bbfa57601, reason: issued-in-error
+        the file is still the one sealed at block 4766258, but its issuer has withdrawn it: do not accept it as valid
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+What this shows: the seal is in the history of the wallet behind that viewing key, as a transaction the wallet
+spent in, so only the holder of its spending key could have made it. No spending key was needed or read.
+What it does not show: that the key really belongs to the organization (that rests on where you got the key:
+its own website over HTTPS, not a copy someone sent you); that a named person approved the seal; that the key
+holder has not shared or lost control of the wallet; or anything about the content. Anyone holding a viewing key
+can also see that wallet's whole history, so an organization should publish the key of a wallet used only for seals.
+rc=1
+
+== 4. A diploma of the same issuer that was not revoked still verifies (leaf 5 of the certificates batch) ==
+
+$ python -m mor verify examples/certificates/documents/diploma-05.md --proof examples/certificates/proofs/diploma-05.md.mor-proof.json --ufvk-file proof/sealer.ufvk.txt --chain zecd --rpc http://127.0.0.1:18292/
+SEALED  commitment 5c10741f002cd7e42cc55f28d42eed979701e2021a031e7e12116a9476396971
+        in batch root 9dc58505ceab98d3622c1e2d151cf289eb86adbe2b7544f36db17ea556ca9143 (leaf 5 of 5)
+        existed no later than block 4763700 (2026-12-19T21:23:59+00:00 UTC), tx 66a988ce0031327c012f41d2dcca18d65027e9dddd1c9f3a16e9d88081b0ac5a
+        2571 confirmation(s); file is byte-for-byte unchanged since then
+VERSION 1  this document is version 1 of its seal chain
+Note: a seal proves existence and integrity at a time, not truth, authorship or ownership.
+rc=0
+
+== 5. Seal list exported for the web checker ==
+
+$ python -m mor export --ufvk-file proof/sealer.ufvk.txt -o examples/revocation/seals.testnet.json --chain zecd --rpc http://127.0.0.1:18292/
+22 seal(s) -> examples/revocation/seals.testnet.json
+(exported first as seals.testnet.json, the name the sealed diploma text uses, then renamed so it is not taken for
+a batch example; only MOR1 memos leave the wallet; the last entry is the REVOKE record. With this list and the file, web/index.html
+answers "REVOKED by its issuer" offline; tests/test_revoke.py checks the same list in Python and in Node.)

@@ -69,6 +69,8 @@ class Result:
     pending: list[SealHit] = field(default_factory=list)
     superseded_by: list[SealHit] = field(default_factory=list)  # SUPERSEDE memos naming this as old
     replaces: list[SealHit] = field(default_factory=list)  # SUPERSEDE memos naming this as new
+    revoked_by: list[SealHit] = field(default_factory=list)  # mined REVOKE memos naming this, at or after the seal
+    revoke_pending: list[SealHit] = field(default_factory=list)  # REVOKE memos naming this, not mined yet
     batch: dict[str, Any] | None = None
     version: dict[str, Any] | None = None  # see versions(): number, replaces, replaced_by, superseded
 
@@ -106,10 +108,14 @@ def find(commitment: str, memos: Iterable[ChainMemo], *, batch_root: str | None 
                 # the supersede memo itself puts the new hash on chain
                 r.replaces.append(h)
                 (r.hits if m.height is not None else r.pending).append(h)
-    for lst in (r.hits, r.pending, r.superseded_by, r.replaces):
+        if s.kind == "revoke" and s.digest in (commitment, target):
+            (r.revoked_by if m.height is not None else r.revoke_pending).append(h)
+    for lst in (r.hits, r.pending, r.superseded_by, r.replaces, r.revoked_by, r.revoke_pending):
         lst.sort(key=_order)
     r.found = bool(r.hits)
     r.first = r.hits[0] if r.hits else None
+    # a revocation mined before the first seal names a hash that was not sealed yet: it does not count
+    r.revoked_by = [h for h in r.revoked_by if r.first and h.height >= r.first.height]
     if r.first:
         r.version = versions(r.first, target, memos)
     return r
@@ -256,6 +262,15 @@ def describe(r: Result, fin: Any = None) -> list[str]:
     for s in r.replaces:
         old = memo.parse(s.memo).old
         lines.append(f"REPLACES {old} (supersede at block {s.height})")
+    if r.revoked_by and r.first:
+        s = r.revoked_by[0]
+        why = memo.parse(s.memo).reason
+        lines.append(f"REVOKED by the sealer at block {s.height} ({s.time} UTC), tx {s.txid}"
+                     + (f", reason: {why}" if why else ""))
+        lines.append(f"        the file is still the one sealed at block {r.first.height}, but its issuer has withdrawn"
+                     " it: do not accept it as valid")
+    elif r.revoke_pending and r.first:
+        lines.append(f"REVOCATION PENDING  tx {r.revoke_pending[0].txid} withdraws this seal, not mined yet")
     lines.append(NOTE)
     return lines
 

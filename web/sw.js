@@ -5,7 +5,7 @@
  * paths on this origin. Every other request (the optional explorer button, any other path) goes to the
  * network untouched and is not cached. */
 "use strict";
-const VERSION = "4c22ed2bf7e3c5b0";
+const VERSION = "b4ad056d404e8218";
 const CACHE = "mor-shell-" + VERSION;
 const SHELL = [
  "./",
