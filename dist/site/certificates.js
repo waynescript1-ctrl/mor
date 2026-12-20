@@ -316,7 +316,58 @@
     "replace": "Final GPA: 3.65"
    }
   }
- ]
+ ],
+ "departments": {
+  "source": "examples/departments",
+  "command": "python -m mor verify DOC --ufvk-file KEY --txid TX",
+  "log": "docs/runs/departments-2026-12-20.txt",
+  "departments": [
+   {
+    "name": "Registrar",
+    "fingerprint": "d53e349793f27b4e",
+    "keyFile": "examples/departments/registrar.ufvk.txt",
+    "txid": "faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe",
+    "height": 4765899,
+    "time": "2026-12-20T12:49:37+00:00",
+    "explorerTx": "https://testnet.cipherscan.app/tx/faa461bf78659a5b250ccb47aab16ad9aafa6297fbf79002a2b4e8dfd536fbbe"
+   },
+   {
+    "name": "Finance",
+    "fingerprint": "f8b1fc515dab53af",
+    "keyFile": "examples/departments/finance.ufvk.txt",
+    "txid": "1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369",
+    "height": 4765899,
+    "time": "2026-12-20T12:49:37+00:00",
+    "explorerTx": "https://testnet.cipherscan.app/tx/1fb112ee5d51579498476f2b2318d0a94be10ef9a9775e577c61f186f642b369"
+   }
+  ],
+  "matrix": [
+   {
+    "key": "Registrar",
+    "seal": "Registrar",
+    "valid": true,
+    "memoSeen": true
+   },
+   {
+    "key": "Registrar",
+    "seal": "Finance",
+    "valid": false,
+    "memoSeen": false
+   },
+   {
+    "key": "Finance",
+    "seal": "Registrar",
+    "valid": false,
+    "memoSeen": false
+   },
+   {
+    "key": "Finance",
+    "seal": "Finance",
+    "valid": true,
+    "memoSeen": true
+   }
+  ]
+ }
 };
   if (typeof module !== "undefined" && module.exports) module.exports = CERTS;
   else root.MOR_CERTS = CERTS;

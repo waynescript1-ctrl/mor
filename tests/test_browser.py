@@ -153,6 +153,45 @@ def test_a_checked_file_never_leaves_the_page(server, browser, tmp_path):
     context.close()
 
 
+def test_story_plays_by_itself_and_its_verdicts_are_computed_in_the_page(server, browser):
+    """The top of the page: the real batch seal, the one-character copy, VALID and REJECTED from Mor.verifyCertificate."""
+    url, log = server
+    context, page, problems, _ = _open(browser, url)
+    page.wait_for_function("() => window.MorStory && window.MorStory.state().res")
+    s = page.evaluate("() => window.MorStory.state()")
+    assert s["playing"] and s["res"] == {"orig": True, "copy": False}
+    assert page.locator("#story").get_attribute("data-orig") == "VALID"
+    assert page.locator("#story").get_attribute("data-copy") == "REJECTED"
+    assert "66a988ce" in page.locator("#sChain").inner_text() and "4763700" in page.locator("#sChain").inner_text()
+    assert page.locator("#dCGpa ins").count() == 1 and len(page.locator("#dCGpa ins").inner_text()) == 1
+    page.wait_for_function("() => window.MorStory.state().scene >= 1", timeout=8000)    # it advances by itself
+    page.click("#sSkip")
+    assert not page.evaluate("() => window.MorStory.state().playing")
+    assert page.evaluate("() => document.activeElement.id") == "tabSeal"
+    page.evaluate("() => window.MorStory.go(4)")
+    href = page.locator("#sOwn a").first.get_attribute("href")
+    assert href.startswith("https://mor-seal.pages.dev/api/check?txid=66a988ce") and "height=4763700" in href
+    assert problems == []
+    assert all(r["method"] == "GET" for r in log)
+    context.close()
+
+
+def test_story_with_reduced_motion_waits_and_steps_with_the_keyboard(server, browser):
+    url, _ = server
+    context, page, problems, _ = _open(browser, url, reduced_motion="reduce", locale="kk-KZ")
+    page.wait_for_function("() => window.MorStory && window.MorStory.state().res")
+    page.wait_for_timeout(4500)
+    assert page.evaluate("() => window.MorStory.state()")["scene"] == 0     # no autoplay
+    page.focus("#sNext")
+    page.keyboard.press("Enter")
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("() => window.MorStory.state()")["scene"] == 2
+    assert page.locator("#vO").inner_text() == "ЖАРАМДЫ" and page.locator("#vC").inner_text() == "ҚАБЫЛДАНБАДЫ"
+    assert page.locator("#sCap").get_attribute("aria-live") == "polite"
+    assert problems == []
+    context.close()
+
+
 @pytest.mark.parametrize("lang,valid,forged", [("en", "VALID", "NOT IN BATCH"), ("ru", "ДЕЙСТВИТЕЛЕН", "НЕТ В ПАКЕТЕ"),
                                                ("kk", "ЖАРАМДЫ", "ТОПТАМАДА ЖОҚ")])
 def test_certificate_mode_in_three_languages_without_console_errors(server, browser, lang, valid, forged):

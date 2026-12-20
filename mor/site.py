@@ -24,13 +24,14 @@ CERTS = ROOT / "examples" / "certificates"
 RECEIPTS = ROOT / "docs" / "receipts"
 GRANT = ROOT / "examples" / "grant-milestone"
 FUNDS = ROOT / "examples" / "proof-of-funds"
+DEPTS = ROOT / "examples" / "departments"
 EXPLORER = "https://testnet.zcashexplorer.app"
 CIPHERSCAN = "https://testnet.cipherscan.app/tx/"
 ICONS = ("icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
          "icons/apple-touch-icon.png")
 # The static shell: what the service worker keeps for offline use. Nothing a person checks is ever in it.
-SHELL = ("index.html", "mor.js", "app.js", "example.js", "certificates.js", "cert.js", "records.js", "grants.js",
-         "pwa.js", "manifest.webmanifest") + ICONS
+SHELL = ("index.html", "mor.js", "story.js", "app.js", "example.js", "certificates.js", "cert.js", "records.js",
+         "grants.js", "pwa.js", "manifest.webmanifest") + ICONS
 PAGE_FILES = SHELL + ("sw.js", "mor-poster.png")
 
 # What the "changed copy" button changes in each document: one character, same length, in memory only.
@@ -145,7 +146,36 @@ def certificates_data() -> dict:
         "batches": {manifest["txid"]: {"leaves": leaves, "salted": bool(manifest["salted"])}},
         "receipts": receipts,
         "docs": docs,
+        "departments": departments_data(),
     }
+
+
+def departments_data() -> dict:
+    """One viewing key per department (examples/departments): each key's fingerprint is recomputed from the
+    published key file, and the key-by-seal matrix must name every pair, as the run of check_matrix.py wrote it."""
+    from .verify import key_fingerprint, read_viewing_key
+    d = json.loads((DEPTS / "disclosure.json").read_text(encoding="utf-8"))
+    depts = []
+    for x in d["departments"]:
+        if key_fingerprint(read_viewing_key(ROOT / x["ufvk_file"])) != x["key_fingerprint"]:
+            raise ValueError(f"department {x['name']}: fingerprint does not match {x['ufvk_file']}")
+        depts.append({"name": x["name"], "fingerprint": x["key_fingerprint"], "keyFile": x["ufvk_file"],
+                      "txid": x["txid"], "height": x["height"], "time": x["time"],
+                      "explorerTx": CIPHERSCAN + x["txid"]})
+    names = [x["name"] for x in depts]
+    by_tx = {x["txid"]: x["name"] for x in depts}
+    matrix = []
+    for m in d["matrix"]:
+        if by_tx.get(m["txid"]) != m["seal_of"]:
+            raise ValueError("department matrix: a txid is not the seal it names")
+        if (m["result"] == "VALID") != (m["key"] == m["seal_of"]) or (m["memo_seen"] is None) != (m["key"] != m["seal_of"]):
+            raise ValueError("department matrix: a key opens a seal that is not its own, or not its own")
+        matrix.append({"key": m["key"], "seal": m["seal_of"], "valid": m["result"] == "VALID",
+                       "memoSeen": m["memo_seen"] is not None})
+    if sorted((m["key"], m["seal"]) for m in matrix) != sorted((a, b) for a in names for b in names):
+        raise ValueError("department matrix: not every key was tried on every seal")
+    return {"source": "examples/departments", "command": d["command"], "log": "docs/runs/departments-2026-12-20.txt",
+            "departments": depts, "matrix": matrix}
 
 
 def certificates_js() -> str:
