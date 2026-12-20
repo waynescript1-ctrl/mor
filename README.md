@@ -61,13 +61,14 @@ Certificate mode and installing, on a desktop (1366 px) and a phone-sized screen
 | `python -m mor demo` | ends with `DEMO OK: every step behaved as expected` |
 | `python -m mor check-testnet --offline` | one `OK` line per sealed document in `examples/`, a rejected `CONTROL changed copy` per batch, and last `OFFLINE OK` |
 | `python -m mor verify examples/certificates/documents/diploma-02.md --proof examples/certificates/proofs/diploma-02.md.mor-proof.json` | `IN BATCH`, `leaf 2 of 5 of batch root 9dc58505…`, `the proof says: root sealed in tx 66a988ce… at block 4763700`; exit code 0 |
-| `python -m mor site` | `web/example.js regenerated; 36 file(s) -> dist/site` (on Windows `dist\site`) |
+| `python -m mor site` | `web/example.js regenerated; 38 file(s) -> dist/site` (on Windows `dist\site`) |
 | open `dist/site/index.html#certificate`, press **Load the real diploma**, then **Load a forged copy** | `VALID` (diploma 1 of 5, block 4763700), then `NOT IN BATCH` |
+| open `dist/site/index.html#grants` ([mor-seal.pages.dev/#grants](https://mor-seal.pages.dev/#grants) once redeployed), press **Check the milestone report**, **Edit one invoice**, **Check as the verifier**, **Check with another verifier's challenge** | `MATCHED` (seals 9 to 11, each linked to testnet.cipherscan.app), `MISMATCH` (the edited invoice's sha256 differs, total 2120.00 ≠ 3020.00), `FUNDS SHOWN` (0.005 TAZ at block 4764913, seal 12), `NOT SHOWN`; in Kazakh, Russian and English, with the same command line under each result |
 | `python -m http.server -d dist/site 8000`, open `http://localhost:8000/#certificate` | the same page; once loaded it registers its service worker, and with the network off a reload still opens and checks |
 | `python -m mor check-explorer` (needs the internet) | for each seal transaction `tx … block H (…): MATCH` and four `OK` lines (exists, mined, in block H, the block lists it); exit code 0 |
 | `python -m mor resources` | each listed resource with `[USED]`, `[PARTIAL]`, `[COMPARED]` or `[NOT DONE]`, what Mör does (a command and its tests) and what not; last `PASS: 9 resources (3 USED, 4 PARTIAL, 1 COMPARED, 1 NOT DONE), …`; exit code 1 if a test it names is missing |
 | `python -m mor disclosure-check examples/proof-of-funds/zip311-disclosure.json --recovered examples/proof-of-funds/zreceipt.verified.json --challenge nonce-48d5f049c99f719c` | `OUTPUTS DISCLOSED` (ironwood output 1 of seal 12, 500000 zat), then the line that it is not a complete ZIP 311 disclosure (no spend) |
-| `python -m pytest -q` | `264 passed` (see [Testing](#6-testing) for setups that skip some) |
+| `python -m pytest -q` | `284 passed` (see [Testing](#6-testing) for setups that skip some) |
 
 ### If it does not run
 
@@ -246,7 +247,7 @@ Also in Mör beyond the page: versions of a record (`seal --replaces TXID`, `tes
   python -m mor demo
   ```
   GitHub Actions (`.github/workflows/ci.yml`) runs both on Ubuntu, Windows and macOS with Python 3.10, 3.12 and 3.13, Node 20 and Playwright's Chromium.
-- **Expected results:** `pytest` ends with `264 passed` and no failures (`263 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; where Playwright or its Chromium is missing, the 8 browser tests are skipped too: `255 passed, 9 skipped`; `tests/test_readme.py` checks these numbers against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
+- **Expected results:** `pytest` ends with `284 passed` and no failures (`283 passed, 1 skipped` where no zip321-kit checkout or install is present, as in CI: that test runs zip321-kit's parser; where Playwright or its Chromium is missing, the 11 browser tests are skipped too: `272 passed, 12 skipped`; `tests/test_readme.py` checks these numbers against the collected tests), and the demo ends with `DEMO OK: every step behaved as expected`. What the tests cover: [docs/TESTING.md](docs/TESTING.md).
 
 ### Proof (live testnet)
 The first of the wallet's twelve live seals (all of them in [PROOF.md](PROOF.md#every-seal-of-the-wallet)), made on 2026-12-19 from a dedicated zecd testnet sealer wallet (funded with 0.01 TAZ) to its own address and verified through a separate **watch-only** zecd wallet created from the viewing key alone:

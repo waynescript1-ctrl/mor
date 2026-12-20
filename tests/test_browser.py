@@ -172,6 +172,35 @@ def test_certificate_mode_in_three_languages_without_console_errors(server, brow
     context.close()
 
 
+@pytest.mark.parametrize("lang,matched,mismatch,shown,not_shown", [
+    ("en", "MATCHED", "MISMATCH", "FUNDS SHOWN", "NOT SHOWN"),
+    ("ru", "СОВПАДАЕТ", "НЕ СОВПАДАЕТ", "СРЕДСТВА ПОКАЗАНЫ", "НЕ ПОКАЗАНО"),
+    ("kk", "СӘЙКЕС", "СӘЙКЕС ЕМЕС", "ҚАРАЖАТ КӨРСЕТІЛДІ", "КӨРСЕТІЛМЕДІ")])
+def test_grants_and_funds_mode_in_three_languages(server, browser, lang, matched, mismatch, shown, not_shown):
+    url, log = server
+    context, page, problems, requests = _open(browser, url + "#grants",
+                                              locale={"en": "en-US", "ru": "ru-RU", "kk": "kk-KZ"}[lang])
+    assert page.locator("#panelGrants").is_visible() and page.locator("#panelSeal").is_hidden()
+    links = page.eval_on_selector_all("#gSealsV a, #fTxV a", "els => els.map(e => e.href)")
+    assert len(links) == 4 and all(h.startswith("https://testnet.cipherscan.app/tx/") for h in links)
+    assert links[-1].endswith("be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47")
+    before = len(requests)
+    for button, verdict, title in (("#gCheck", "OK", matched), ("#gEdit", "FAIL", mismatch), ("#gRaise", "FAIL", mismatch)):
+        page.click(button)
+        page.wait_for_selector(f"#gResult[data-verdict={verdict}]")
+        assert page.locator("#gResult h3").inner_text() == title
+    for button, verdict, title in (("#fCheck", "OK", shown), ("#fOther", "FAIL", not_shown), ("#fRaise", "FAIL", not_shown)):
+        page.click(button)
+        page.wait_for_selector(f"#fResult[data-verdict={verdict}]")
+        assert page.locator("#fResult h3").inner_text() == title
+    assert "4764913" in page.locator("#fTxV").inner_text()
+    page.click("#tabCert")
+    assert page.evaluate("() => location.hash") == "#certificate" and page.locator("#panelGrants").is_hidden()
+    assert len(requests) == before                        # checking made no request at all
+    assert problems == []
+    context.close()
+
+
 def test_install_hint_for_iphone_says_share_then_add_to_home_screen(server, browser):
     url, _ = server
     iphone = browser.new_context(locale="en-US", user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 "

@@ -124,8 +124,16 @@
   #certResult.ok h3 { color:var(--ok); } #certResult.bad h3 { color:var(--bad); }
   #certResult dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:8px 0 0; font:13px system-ui, sans-serif; }
   #certResult dt { color:var(--muted); } #certResult dd { margin:0; font-family:ui-monospace, Consolas, monospace; word-break:break-all; }
+  .grants h2 + .lead { margin-top:0; } .grants #fTitle { margin-top:30px; }
+  .grants .samples .check { width:auto; margin-top:0; background:var(--ok); border-color:var(--ok); color:#fff; font-size:14px; }
+  .grants ul.seals { margin:0; padding-left:18px; }
+  .verdict { margin-top:16px; padding:16px; border:2px solid var(--line); background:#fff; }
+  .verdict.ok { border-color:var(--ok); background:#f1f8f3; } .verdict.bad { border-color:var(--bad); background:#fbf0ef; }
+  .verdict h3 { margin:0 0 6px; font-size:24px; letter-spacing:.5px; }
+  .verdict.ok h3 { color:var(--ok); } .verdict.bad h3 { color:var(--bad); }
+  .verdict ol.steps li { word-break:break-word; }
   @media (max-width:520px) {
-    .modes button { flex:1 1 50%; padding:10px 8px; }
+    .modes button { flex:1 1 33%; padding:10px 6px; font-size:14px; }
     #certResult dl { grid-template-columns:1fr; } #certResult dt { margin-top:6px; }
     main { padding:18px 14px 48px; }
     header { flex-wrap:wrap; gap:10px; }
@@ -158,6 +166,7 @@
   <div class="modes" role="tablist" aria-label="Mode">
     <button type="button" role="tab" id="tabSeal" aria-controls="panelSeal" aria-selected="true" data-c18n="modeSeal"></button>
     <button type="button" role="tab" id="tabCert" aria-controls="panelCert" aria-selected="false" tabindex="-1" data-c18n="modeCert"></button>
+    <button type="button" role="tab" id="tabGrants" aria-controls="panelGrants" aria-selected="false" tabindex="-1" data-g18n="modeGrants"></button>
   </div>
 
   <div id="panelSeal" role="tabpanel" aria-labelledby="tabSeal">
@@ -269,6 +278,39 @@
     <section id="certResult" aria-live="polite" tabindex="-1"></section>
   </section>
 
+  <section class="try cert grants" id="panelGrants" role="tabpanel" aria-labelledby="tabGrants" hidden>
+    <h2 id="gTitle" data-g18n="gTitle"></h2>
+    <p class="lead" data-g18n="gLead"></p>
+    <dl class="facts">
+      <dt data-g18n="gGrant"></dt><dd id="gGrantV"></dd>
+      <dt data-g18n="gMilestone"></dt><dd id="gMilestoneV"></dd>
+      <dt data-g18n="gTotal"></dt><dd id="gTotalV"></dd>
+      <dt data-g18n="gSeals"></dt><dd><ul class="seals" id="gSealsV"></ul></dd>
+    </dl>
+    <div class="samples">
+      <button type="button" class="check" id="gCheck" data-g18n="gCheck"></button>
+      <button type="button" class="forge" id="gEdit" data-g18n="gEdit"></button>
+      <button type="button" class="forge" id="gRaise" data-g18n="gRaise"></button>
+    </div>
+    <section id="gResult" aria-live="polite" tabindex="-1"></section>
+
+    <h2 id="fTitle" data-g18n="fTitle"></h2>
+    <p class="lead" data-g18n="fLead"></p>
+    <dl class="facts">
+      <dt data-g18n="fThreshold"></dt><dd id="fThresholdV"></dd>
+      <dt data-g18n="fChallenge"></dt><dd id="fChallengeV"></dd>
+      <dt data-g18n="fVerifier"></dt><dd id="fVerifierV"></dd>
+      <dt data-g18n="fTx"></dt><dd id="fTxV"></dd>
+    </dl>
+    <div class="samples">
+      <button type="button" class="check" id="fCheck" data-g18n="fCheck"></button>
+      <button type="button" class="forge" id="fOther" data-g18n="fOther"></button>
+      <button type="button" class="forge" id="fRaise" data-g18n="fRaise"></button>
+    </div>
+    <section id="fResult" aria-live="polite" tabindex="-1"></section>
+    <p class="hint" id="gLog"></p>
+  </section>
+
   <footer><span data-i18n="footer"></span></footer>
 </main>
 <script src="mor.js"></script>
@@ -276,6 +318,8 @@
 <script src="app.js"></script>
 <script src="certificates.js"></script>
 <script src="cert.js"></script>
+<script src="records.js"></script>
+<script src="grants.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>

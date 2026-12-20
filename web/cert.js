@@ -117,30 +117,33 @@
   function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
   const short = (tx) => `${tx.slice(0, 8)}…${tx.slice(-4)}`;
 
-  /* --- the two modes, as tabs; #certificate opens this one directly ---------------------------------------- */
-  const tabs = [$("tabSeal"), $("tabCert")];
-  function select(cert, focus) {
+  /* --- the three modes, as tabs; #certificate and #grants open theirs directly --------------------------------- */
+  const tabs = [$("tabSeal"), $("tabCert"), $("tabGrants")].filter(Boolean);
+  const HASHES = ["", "#certificate", "#grants"];
+  function select(n, focus) {
     tabs.forEach((b, i) => {
-      const on = (i === 1) === cert;
+      const on = i === n;
       b.setAttribute("aria-selected", String(on));
       b.tabIndex = on ? 0 : -1;
       $(b.getAttribute("aria-controls")).hidden = !on;
     });
-    if (focus) tabs[cert ? 1 : 0].focus();
+    if (focus) tabs[n].focus();
   }
+  const fromHash = () => Math.max(0, HASHES.indexOf(location.hash));
   tabs.forEach((b, i) => {
     b.addEventListener("click", () => {
-      select(i === 1);
-      history.replaceState(null, "", i === 1 ? "#certificate" : location.pathname + location.search);
+      select(i);
+      history.replaceState(null, "", i ? HASHES[i] : location.pathname + location.search);
     });
     b.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
-      tabs[1 - i].click();
-      tabs[1 - i].focus();
+      const j = (i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+      tabs[j].click();
+      tabs[j].focus();
     });
   });
-  window.addEventListener("hashchange", () => select(location.hash === "#certificate"));
+  window.addEventListener("hashchange", () => select(fromHash()));
 
   /* --- inputs ------------------------------------------------------------------------------------------------ */
   function candidates() {
@@ -288,5 +291,5 @@
   $("cCheck").addEventListener("click", () => { st.asked = true; run(true); });
   new MutationObserver(applyLang).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   applyLang();
-  select(location.hash === "#certificate");
+  select(fromHash());
 })();

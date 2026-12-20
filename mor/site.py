@@ -3,7 +3,8 @@
 Writes web/example.js (the five documents of examples/ashyq-qor-q4, their proofs and the seal list,
 as one script the page loads without any network request), web/certificates.js (the five diplomas of
 examples/certificates, the issuer's seal list and the zreceipts of docs/receipts, for the page's Certificate
-mode) and web/sw.js (the service worker that keeps the page's static shell for offline use), and copies the
+mode), web/records.js (the grant milestone of examples/grant-milestone and the proof of funds of
+examples/proof-of-funds, seals 9 to 12, for the page's Grants and funds mode) and web/sw.js (the service worker that keeps the page's static shell for offline use), and copies the
 page into dist/site/, ready to upload to any static host as it is. Run it from a checkout of the repository.
 """
 
@@ -21,12 +22,15 @@ WEB = ROOT / "web"
 EXAMPLE = ROOT / "examples" / "ashyq-qor-q4"
 CERTS = ROOT / "examples" / "certificates"
 RECEIPTS = ROOT / "docs" / "receipts"
+GRANT = ROOT / "examples" / "grant-milestone"
+FUNDS = ROOT / "examples" / "proof-of-funds"
 EXPLORER = "https://testnet.zcashexplorer.app"
+CIPHERSCAN = "https://testnet.cipherscan.app/tx/"
 ICONS = ("icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
          "icons/apple-touch-icon.png")
 # The static shell: what the service worker keeps for offline use. Nothing a person checks is ever in it.
-SHELL = ("index.html", "mor.js", "app.js", "example.js", "certificates.js", "cert.js", "pwa.js",
-         "manifest.webmanifest") + ICONS
+SHELL = ("index.html", "mor.js", "app.js", "example.js", "certificates.js", "cert.js", "records.js", "grants.js",
+         "pwa.js", "manifest.webmanifest") + ICONS
 PAGE_FILES = SHELL + ("sw.js", "mor-poster.png")
 
 # What the "changed copy" button changes in each document: one character, same length, in memory only.
@@ -156,6 +160,76 @@ def certificates_js() -> str:
             '})(typeof globalThis !== "undefined" ? globalThis : this);\n')
 
 
+# What the Grants and funds mode's "edit" buttons change, in memory only (the same edits as the live run log).
+GRANT_EDIT = ("review-invoice-2026-11.txt", "900.00 USD", "1900.00 USD")
+GRANT_TOTAL_EDIT = "3500.00"
+FUNDS_OTHER_CHALLENGE = "nonce-of-another-verifier"
+FUNDS_RAISED_THRESHOLD = 5_000_000
+
+
+def _b64(path: Path) -> str:
+    return base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def records_data() -> dict:
+    """Seals 9 to 12: the demo grant milestone (report, spend records, receipt files, their salts and the seal
+    list) and the proof of funds (claim, its salt, the zreceipt of the sealing output), as published in
+    examples/. Every txid is checked against the seal list or the receipt here, so the page cannot drift."""
+    rep = json.loads((GRANT / "report.json").read_text(encoding="utf-8"))
+    seals = json.loads((GRANT / "spend-seals.testnet.json").read_text(encoding="utf-8"))
+    by_memo = {x["memo"]: x for x in seals["seals"]}
+    spends = []
+    for item in rep["spends"]:
+        rec_path = GRANT / item["record"]
+        rec = json.loads(rec_path.read_text(encoding="utf-8"))
+        receipt = json.loads((GRANT / (item["record"] + ".mor.json")).read_text(encoding="utf-8"))
+        seal = by_memo.get(receipt["memo"])
+        if seal is None or seal["txid"] != receipt["txid"]:
+            raise ValueError(f"{item['record']}: its seal is not in the published seal list")
+        spends.append({"record": item["record"], "recordB64": _b64(rec_path), "salt": receipt["salt"],
+                       "receiptFile": rec["receipt_file"], "receiptB64": _b64(rec_path.parent / rec["receipt_file"]),
+                       "line": rec["line"], "amount": rec["amount"], "description": rec["description"],
+                       "txid": seal["txid"], "height": seal["height"], "time": seal["time"],
+                       "explorerTx": CIPHERSCAN + seal["txid"]})
+    name, find, replace = GRANT_EDIT
+    if not any(s["receiptFile"] == name and find.encode() in base64.b64decode(s["receiptB64"]) for s in spends):
+        raise ValueError("grant edit rule does not apply")
+    claim_receipt = json.loads((FUNDS / "funds-claim.json.mor.json").read_text(encoding="utf-8"))
+    z = json.loads((FUNDS / "zreceipt.verified.json").read_text(encoding="utf-8"))
+    claim = json.loads((FUNDS / "funds-claim.json").read_text(encoding="utf-8"))
+    if z["txid"] != claim_receipt["txid"] or z["memo"] != claim_receipt["memo"]:
+        raise ValueError("proof of funds: the zreceipt is not of the claim's seal")
+    challenge = (FUNDS / "challenge.txt").read_text(encoding="utf-8").strip()
+    return {
+        "format": "mor-records/1",
+        "grant": {"source": "examples/grant-milestone", "report": rep, "sealKey": seals["viewing_key_sha256"],
+                  "seals": seals, "spends": spends,
+                  "edit": {"receiptFile": name, "find": find, "replace": replace}, "totalEdit": GRANT_TOTAL_EDIT,
+                  "command": "python -m mor grant-check examples/grant-milestone/report.json "
+                             "--seals examples/grant-milestone/spend-seals.testnet.json"},
+        "funds": {"source": "examples/proof-of-funds", "claimB64": _b64(FUNDS / "funds-claim.json"),
+                  "claim": claim, "salt": claim_receipt["salt"], "challenge": challenge, "zreceipt": z,
+                  "height": 4764913, "explorerTx": CIPHERSCAN + z["txid"],
+                  "otherChallenge": FUNDS_OTHER_CHALLENGE, "raisedThreshold": FUNDS_RAISED_THRESHOLD,
+                  "command": "python -m mor funds-check examples/proof-of-funds/funds-claim.json --receipt "
+                             "examples/proof-of-funds/funds-claim.json.mor.json --challenge " + challenge +
+                             " --zreceipt examples/proof-of-funds/zreceipt.verified.json --height 4764913"},
+        "runLog": "docs/runs/grants-and-funds-2026-12-20.txt",
+    }
+
+
+def records_js() -> str:
+    body = json.dumps(records_data(), indent=1, ensure_ascii=True)
+    return ("/* Generated by `python -m mor site` from examples/grant-milestone and examples/proof-of-funds. Do not edit\n"
+            " * by hand. Seals 9 to 12 of the published sealer wallet: three grant spend records and a proof-of-funds\n"
+            " * claim, with the salts and the zreceipt that examples/ already publishes so anyone can re-check them. */\n"
+            "(function (root) {\n"
+            f"  const RECORDS = {body};\n"
+            '  if (typeof module !== "undefined" && module.exports) module.exports = RECORDS;\n'
+            "  else root.MOR_RECORDS = RECORDS;\n"
+            '})(typeof globalThis !== "undefined" ? globalThis : this);\n')
+
+
 def shell_version() -> str:
     """Changes whenever a file of the shell changes, so an installed copy picks up a new version."""
     h = hashlib.sha256()
@@ -203,10 +277,11 @@ self.addEventListener("fetch", (event) => {{
 
 
 def build(out: Path) -> list[Path]:
-    """Regenerate web/example.js, web/certificates.js and web/sw.js and write the uploadable folder `out`.
+    """Regenerate web/example.js, web/certificates.js, web/records.js and web/sw.js and write the uploadable folder `out`.
     Returns the files written."""
     (WEB / "example.js").write_bytes(example_js().encode("utf-8"))
     (WEB / "certificates.js").write_bytes(certificates_js().encode("utf-8"))
+    (WEB / "records.js").write_bytes(records_js().encode("utf-8"))
     (WEB / "sw.js").write_bytes(sw_js().encode("utf-8"))
     if out.exists():
         shutil.rmtree(out)
