@@ -18,6 +18,9 @@
     grant-check REPORT --ufvk-file F | --seals S        reviewer: sealed spends vs. approved lines and reported total
     funds-claim --min ZEC --challenge C      proof of funds: seal a claim in a self-send worth exactly that amount
     funds-check CLAIM --zreceipt D | --ufvk-file F      verifier: was at least that amount controlled, at which block
+    disclose ZRCPT... --msg C -o D.json      ZIP 311 output disclosure from zreceipts, with a preview of what it shows
+    disclosure-check D --recovered V.json    verifier: ZIP 311 structure, challenge, outputs recovered by zreceipt
+    resources                                each listed resource: what it offers, what Mör does (test), what not
     demo                                     the whole flow offline on the mock chain
 
 Chain: --chain mock (default, offline file) or --chain zecd (a zecd wallet over JSON-RPC: --rpc URL,
@@ -611,6 +614,32 @@ def cmd_funds_check(a: argparse.Namespace) -> int:
     return 0 if r.ok else 1
 
 
+def cmd_disclose(a: argparse.Namespace) -> int:
+    from . import disclosure
+    texts = [Path(r).read_text(encoding="utf-8").strip() if Path(r).is_file() else r for r in a.receipts]
+    d = disclosure.build(texts, a.msg)
+    print("\n".join(disclosure.preview(d)))
+    print(f"digest: {disclosure.digest(d)}  (ZIP 311 BLAKE2b-256 personalisation; unsigned: no spend)")
+    if a.out:
+        _write_json(Path(a.out), d)
+        print(f"written: {a.out}")
+    return 0
+
+
+def cmd_disclosure_check(a: argparse.Namespace) -> int:
+    from . import disclosure
+    d = disclosure.load(a.disclosure)
+    rec = [records.load_disclosed(f) for f in a.recovered or []]
+    r = disclosure.check(d, rec, a.challenge, a.file, a.salt)
+    print("\n".join(r.lines()))
+    return 0 if r.ok else 1
+
+
+def cmd_resources(a: argparse.Namespace) -> int:
+    from .resources import main as run
+    return run((["--run"] if a.run else []) + (["--json"] if a.json else []))
+
+
 def cmd_site(a: argparse.Namespace) -> int:
     from .site import build
     out = Path(a.out)
@@ -809,6 +838,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--height", type=int, help="block of the transaction (from mor check-explorer)")
     p.add_argument("--ufvk-file", help="the wallet's viewing key (also shows the wallet itself sent it)")
     p.set_defaults(fn=cmd_funds_check)
+
+    p = sub.add_parser("disclose", help="ZIP 311 output disclosure built from zreceipt receipts, with a preview")
+    p.add_argument("receipts", nargs="+", help="zrcpt1... text or a .zrcpt.txt file (one transaction)")
+    p.add_argument("--msg", default="", help="ZIP 311 msg, e.g. the verifier's challenge")
+    p.add_argument("-o", "--out", help="write the disclosure JSON here")
+    p.set_defaults(fn=cmd_disclose)
+
+    p = sub.add_parser("disclosure-check", help="verifier: check a ZIP 311 output disclosure")
+    p.add_argument("disclosure")
+    p.add_argument("--recovered", action="append", metavar="V.json",
+                   help="zreceipt verify output for a disclosed output (step 5)")
+    p.add_argument("--challenge", help="the challenge you gave (compared with msg)")
+    p.add_argument("--file", help="a file whose seal should be one of the disclosed memos")
+    p.add_argument("--salt", help="that file's salt")
+    p.set_defaults(fn=cmd_disclosure_check)
+
+    p = sub.add_parser("resources", help="each listed resource: what it offers, what Mör does with a test, what not; "
+                       "fails if a test or run named is missing")
+    p.add_argument("--run", action="store_true", help="also run every mapped test")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_resources)
 
     p = sub.add_parser("demo", help="full offline demo on the mock chain")
     p.add_argument("--out", default="demo-out")

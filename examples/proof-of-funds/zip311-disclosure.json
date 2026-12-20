@@ -1,0 +1,16 @@
+{
+  "format": "mor-zip311-outputs/1",
+  "zip": "ZIP 311 (Draft), output part; encoding is Mör's own (ZIP 311: TODO)",
+  "net": "test",
+  "txid": "be4a972dbb3514dfa45a6c46364ff69c80d3b09e3551bff5ac66173284858e47",
+  "msg": "nonce-48d5f049c99f719c",
+  "transparentInputs": [],
+  "saplingSpends": [],
+  "outputs": [
+    {
+      "pool": "ironwood",
+      "index": 1,
+      "ock": "482fffd6c5758b2803b9cb58fb4f67d69ef15bbda018169e04d2568b67dd9ac0"
+    }
+  ]
+}

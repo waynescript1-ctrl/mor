@@ -84,9 +84,11 @@ commitment.
 
 [zips.z.cash/zip-0311](https://zips.z.cash/zip-0311), Draft. Payment disclosures: Sapling spends (with spend
 proof and spend authorization signature) and Sapling outputs (with their outgoing cipher key); Orchard is TODO.
-Mör does not implement ZIP 311. It uses the output half of it through zreceipt above (which extends the output
-step to Orchard and Ironwood). The spend-authority half is what would let a receipt also say *who* sealed,
-without a viewing key; today `mor who` needs the UFVK for that.
+Mör implements the output part on top of zreceipt (which extends the output step to Orchard and Ironwood):
+`mor disclose` builds a disclosure (`txid`, `msg`, each output's pool, index and `ock`) with a preview and the
+ZIP 311 digest, `mor disclosure-check` runs step 1, the challenge and step 5 ([RESOURCES.md](RESOURCES.md#zip-311--partial),
+`tests/test_disclosure.py`). The spend-authority half is not implemented: it is what would let a receipt also
+say *who* sealed, and sign `msg`, without a viewing key; today `mor who` needs the UFVK for that.
 
 ## Selected-Payment Receipts SDK
 
